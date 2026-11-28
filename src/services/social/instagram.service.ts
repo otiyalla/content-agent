@@ -133,9 +133,9 @@ export class InstagramService {
   }
 
   /** Polls a container until FINISHED. Meta recommends checking ~once a minute for up to 5 minutes. */
-  private async waitForContainer(id: string, maxWaitMs = 5 * 60_000): Promise<void> {
+  private async waitForContainer(id: string, maxWaitMs = 5 * 60_000, firstDelayMs = 3_000): Promise<void> {
     const started = Date.now();
-    let delay = 3_000;
+    let delay = firstDelayMs;
     while (Date.now() - started < maxWaitMs) {
       const { status_code } = await this.call<{ status_code: string }>('GET', id, { fields: 'status_code' });
       if (status_code === 'FINISHED' || status_code === 'PUBLISHED') return;
@@ -245,7 +245,68 @@ export class InstagramService {
     return { mediaId };
   }
 
-  async getInsights(mediaId: string): Promise<PostInsights> {
+  /**
+   * Publishes a Reel from a public MP4 URL, with its own cover image. is_ai_generated is Meta's self-disclosure:
+   * the voice is AI, so the Reel shows the "AI info" label. Videos are processed asynchronously, so the container is
+   * polled for up to 10 minutes (Meta suggests once a minute; a short Reel is usually ready in one or two).
+   */
+  async publishReel(videoUrl: string, caption: string, coverUrl: string | undefined, match: LiveMatch = {}): Promise<{ mediaId: string; permalink?: string }> {
+    const creationId = await this.createContainer({
+      media_type: 'REELS',
+      video_url: videoUrl,
+      caption,
+      share_to_feed: 'true',
+      is_ai_generated: 'true',
+      ...(coverUrl ? { cover_url: coverUrl } : {}),
+    });
+    await this.waitForContainer(creationId, 10 * 60_000, 20_000);
+    let mediaId: string;
+    try {
+      ({ id: mediaId } = await this.call<{ id: string }>('POST', `${env.IG_USER_ID}/media_publish`, { creation_id: creationId }));
+    } catch (err) {
+      const live = await this.findPublishedAfterError(caption, match);
+      if (!live) throw err;
+      console.warn(`  media_publish reported an error (${err instanceof Error ? err.message : err}) but the Reel is live`);
+      return live;
+    }
+    let permalink: string | undefined;
+    try {
+      ({ permalink } = await this.call<{ permalink?: string }>('GET', mediaId, { fields: 'permalink' }));
+    } catch {
+      // permalink is nice-to-have
+    }
+    return { mediaId, permalink };
+  }
+
+  /**
+   * Reel numbers. Reels have their own metric set (watch time, no follows or profile visits), and Meta rejects a
+   * whole request over one metric a media type lacks, so each is asked for on its own and a refused one is skipped.
+   */
+  private async getReelInsights(mediaId: string): Promise<PostInsights> {
+    const metrics: Record<string, keyof PostInsights> = {
+      reach: 'reach', saved: 'saved', shares: 'shares', likes: 'likes', comments: 'comments', views: 'views',
+      ig_reels_avg_watch_time: 'avgWatchMs', ig_reels_video_view_total_time: 'totalWatchMs',
+    };
+    const out: PostInsights = { fetchedAt: new Date().toISOString() };
+    const refused: string[] = [];
+    await Promise.all(
+      Object.entries(metrics).map(async ([metric, key]) => {
+        try {
+          const res = await this.call<{ data: Array<{ values?: Array<{ value: number }>; total_value?: { value: number } }> }>('GET', `${mediaId}/insights`, { metric });
+          const value = res.data[0]?.total_value?.value ?? res.data[0]?.values?.[0]?.value;
+          if (typeof value === 'number') (out as unknown as Record<string, number>)[key] = value;
+        } catch {
+          refused.push(metric);
+        }
+      }),
+    );
+    if (refused.length === Object.keys(metrics).length) throw new Error(`no Reel insights for ${mediaId}`);
+    if (refused.length) console.warn(`[Instagram] Reel metrics not available for ${mediaId}: ${refused.join(', ')}`);
+    return out;
+  }
+
+  async getInsights(mediaId: string, kind: 'feed' | 'reel' = 'feed'): Promise<PostInsights> {
+    if (kind === 'reel') return this.getReelInsights(mediaId);
     const metrics = ['reach', 'saved', 'shares', 'likes', 'comments', 'views', 'follows', 'profile_visits'];
     const out: PostInsights = { fetchedAt: new Date().toISOString() };
     const names: Record<string, keyof PostInsights> = { profile_visits: 'profileVisits' };

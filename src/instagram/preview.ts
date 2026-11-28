@@ -2,7 +2,8 @@ import path from 'path';
 import { emailService } from '../services/email.service';
 import { postAltTexts } from './alt-text';
 import { qaPost } from './qa';
-import { renderPost } from './renderer';
+import { renderHash, renderPost } from './renderer';
+import { ensureReelVideo } from './reel';
 import type { CalendarPost } from './types';
 
 // HTML for one post in a review email (the Sunday plan and change notices).
@@ -18,7 +19,7 @@ export function postSectionHtml(
   blocking: string[],
   cidPrefix = post.id,
 ): string {
-  const alts = postAltTexts(post);
+  const alts = post.reel ? [`Cover of the Reel ${post.id}`] : postAltTexts(post);
   const imgs = images
     .map((content, i) => {
       const cid = `${cidPrefix}-${i + 1}`;
@@ -32,12 +33,34 @@ export function postSectionHtml(
     : '';
   return `<div style="margin:28px 0;padding-top:16px;border-top:1px solid #e5e7eb">
 <h3 style="margin:0 0 4px">${when} — ${esc(post.topic)}</h3>${qaHtml}
-<div style="color:#667;font-size:13px;margin-bottom:10px">${post.pillar} · ${post.slides.length > 1 ? `carousel, ${post.slides.length} slides` : post.slides[0].layout} · id <code>${post.id}</code></div>
-<div>${imgs}</div>
+<div style="color:#667;font-size:13px;margin-bottom:10px">${post.pillar} · ${post.reel ? `Reel${post.reel.video ? `, ${post.reel.video.seconds}s` : ''}, made from <code>${esc(post.reel.from)}</code>` : post.slides.length > 1 ? `carousel, ${post.slides.length} slides` : post.slides[0].layout} · id <code>${post.id}</code></div>
+<div>${imgs}</div>${post.reel ? reelHtml(post) : ''}
 <pre style="white-space:pre-wrap;font-family:inherit;background:#f8fafc;padding:12px;border-radius:8px;font-size:14px">${esc(post.caption)}
 
 ${post.hashtags.map((t) => `#${t}`).join(' ')}</pre>
 <div style="color:#667;font-size:12px"><b>Why:</b> ${esc(post.rationale)}</div></div>`;
+}
+
+/** The Reel's watch link and its script, so the voiceover can be checked line by line. */
+function reelHtml(post: CalendarPost): string {
+  const reel = post.reel!;
+  const v = reel.video;
+  const watch = v?.url
+    ? `<p style="font-size:15px"><a href="${esc(v.url)}"><b>▶ Watch the Reel</b></a> (${v.seconds}s, the exact video that will be published)</p>`
+    : `<p style="font-size:14px;color:#92400e">${v?.file ? `Dry run: the video is in this run's preview artifact as <code>${esc(v.file)}</code>, not uploaded.` : 'The video has not been made yet.'}</p>`;
+  const lines = reel.scenes
+    .map((s, i) => `<li><span style="color:#667">slide ${s.slide + 1}${s.cards?.length ? `, cards: ${s.cards.map((c) => `${esc(c.label)} ${esc(c.value)}`).join(' · ')}` : ''}:</span> ${esc(s.say)}</li>`)
+    .join('');
+  return `${watch}
+<div style="font-size:13px;color:#667;margin:4px 0">Voiceover (also the on-screen captions). Published with Instagram's "AI info" label because the voice is AI.</div>
+<ol style="font-size:14px;margin-top:4px">${lines}</ol>`;
+}
+
+/** What a post looks like in a review email: a carousel's slides, or a Reel's cover (making its video if needed). */
+export async function previewImages(week: string, post: CalendarPost): Promise<Buffer[]> {
+  if (!post.reel) return renderPost(post);
+  const { cover } = await ensureReelVideo(week, post, await renderHash(post));
+  return [cover];
 }
 
 export function editLink(week: string): string | null {
@@ -56,7 +79,8 @@ export function repoLink(file: string): string | null {
 
 /** Emails a preview of a post that changed after the last preview, or was never previewed. Throws if the email couldn't be sent. */
 export async function sendChangePreview(week: string, post: CalendarPost, publishAfter: Date, reason = 'it changed since the last preview'): Promise<void> {
-  const images = await renderPost(post);
+  // For a Reel this records a new take if the script or frames changed; the email links to that exact video.
+  const images = await previewImages(week, post);
   const qa = await qaPost(post);
   const attachments: Attachment[] = [];
   const section = postSectionHtml(post, images, attachments, qa.blocking);

@@ -82,6 +82,53 @@ export const WeekPlanSchema = z.object({
   posts: z.array(PlannedPostSchema),
 });
 
+// ---------------------------------------------------------------------------
+// Reels. One carousel a week is also posted as a Reel: its slides, laid out for
+// 9:16, with a spoken script (AI voice) and captions burned in. The script is
+// written by a separate call (reel-script.ts), so a Reel can fail without
+// costing the week its plan.
+// ---------------------------------------------------------------------------
+
+export const ReelCardSchema = z.object({
+  label: z.string().describe('What the figure is, under 6 words, e.g. "10 losses at 1% risk".'),
+  value: z.string().describe('The figure itself, copied from the slide, e.g. "-9.6%".'),
+});
+
+export const ReelSceneSchema = z.object({
+  slide: z.number().int().describe('Which carousel slide this scene shows (0-based index).'),
+  say: z.string().describe('What the voice says over this scene: 6-30 words, spoken English, numbers as digits.'),
+  cards: z.array(ReelCardSchema).describe('Up to 2 figure cards shown under the slide, for slides that compare numbers. Empty array if none.'),
+});
+
+export const ReelScriptSchema = z.object({
+  scenes: z.array(ReelSceneSchema).describe('4-8 scenes, in slide order, starting on slide 0.'),
+  caption: z.string().describe('The Reel caption: a new hook line, 40-120 words, ends with the not-financial-advice line. No hashtags.'),
+  hashtags: z.array(z.string()).describe('3-5 targeted hashtags without the # symbol.'),
+});
+
+export type ReelScene = z.infer<typeof ReelSceneSchema>;
+export type ReelScript = z.infer<typeof ReelScriptSchema>;
+
+/** The rendered video: what was previewed is what publishes, so the take is kept, never re-recorded. */
+export interface ReelVideo {
+  /** reelFingerprint() of the post when this video was made. A different fingerprint means it's out of date. */
+  fingerprint: string;
+  /** Public URL (R2). Missing on dry runs, where the video only exists as a local file. */
+  url?: string;
+  coverUrl?: string;
+  /** Where the run saved it (out/...), for the dry-run artifact. */
+  file?: string;
+  seconds: number;
+  renderedAt: string;
+}
+
+export interface ReelPlan {
+  /** Id of the carousel this Reel was made from. */
+  from: string;
+  scenes: ReelScene[];
+  video?: ReelVideo;
+}
+
 export type Slide = z.infer<typeof SlideSchema>;
 export type PlannedPost = z.infer<typeof PlannedPostSchema>;
 export type WeekPlan = z.infer<typeof WeekPlanSchema>;
@@ -115,6 +162,9 @@ export interface PostInsights {
   linkTapsFrom?: string;
   /** All profile actions from this post; kept when Meta doesn't split them by type, so link taps stay unknown. */
   profileActions?: number;
+  /** Reels only: average and total time people watched, in milliseconds. */
+  avgWatchMs?: number;
+  totalWatchMs?: number;
 }
 
 export interface CalendarPost extends Omit<PlannedPost, 'slot' | 'topicId'> {
@@ -123,6 +173,9 @@ export interface CalendarPost extends Omit<PlannedPost, 'slot' | 'topicId'> {
   /** Opaque id of the reader-question brief this post answers, if any (brief.ts). */
   briefId?: string;
   id: string; // e.g. "2026-W48-mon"
+  /** Set on Reels (made from a carousel, see reel-script.ts). Feed posts have neither field. */
+  format?: 'reel';
+  reel?: ReelPlan;
   scheduledAt: string; // ISO timestamp (UTC)
   status: PostStatus;
   /** Why the planner held this post back (status "skipped"). Fix it, then set the status to "scheduled". */
@@ -141,6 +194,8 @@ export interface CalendarPost extends Omit<PlannedPost, 'slot' | 'topicId'> {
     permalink?: string;
     publishedAt: string;
     imageUrls: string[];
+    /** Reels: the video Instagram was given (imageUrls then holds the cover). */
+    videoUrl?: string;
     /** The Story that points at this post (see STORY_RESHARE_PILLARS in the publisher), if one went out. */
     storyMediaId?: string;
   };

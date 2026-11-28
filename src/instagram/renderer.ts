@@ -6,6 +6,7 @@ import { CANVAS, loadFonts } from './brand';
 import { PHONE_KEY, phoneWidthFor, slideElement, type Ask } from './templates';
 import { normalizeSlide } from './qa';
 import { postAltTexts } from './alt-text';
+import { reelFingerprint } from './reel';
 import type { CalendarPost, Slide } from './types';
 
 // ---------------------------------------------------------------------------
@@ -49,7 +50,9 @@ export async function renderSlideSvg(slide: Slide, index: number, total: number,
  * screenshot, the image conversion or any slide's alt text changes.
  * Throws if a slide can't be rendered.
  */
-export async function renderHash(post: Pick<CalendarPost, 'slides' | 'altText'> & Ask): Promise<string> {
+export async function renderHash(post: Pick<CalendarPost, 'slides' | 'altText' | 'reel'> & Ask): Promise<string> {
+  // A Reel is a video, not these images: its fingerprint covers the script, every frame and the voice settings.
+  if (post.reel) return reelFingerprint(post);
   const { slides } = post;
   const h = crypto.createHash('sha256');
   h.update(JSON.stringify([RASTERISER, postAltTexts(post)]));

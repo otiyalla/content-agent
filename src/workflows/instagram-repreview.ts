@@ -3,6 +3,7 @@ import { CHANGE_HOLD_MS, canStillPublish, markPreviewed, previewMismatch, schedu
 import { renderHash } from '../instagram/renderer';
 import { isoWeekId, loadCalendar, saveCalendar } from '../instagram/calendar';
 import { sendChangePreview } from '../instagram/preview';
+import { reelVideoMismatch } from '../instagram/reel';
 
 // ---------------------------------------------------------------------------
 // After editing a scheduled post, run this to email its preview straight away
@@ -30,7 +31,8 @@ async function main() {
         const problem = scheduleProblem(post);
         if (problem) throw new Error(problem);
         const fingerprint = await renderHash(post);
-        const mismatch = previewMismatch(post, fingerprint);
+        // A Reel also needs a video of exactly this script; the preview records it (needs ffmpeg and OPENAI_API_KEY).
+        const mismatch = previewMismatch(post, fingerprint) ?? reelVideoMismatch(post, fingerprint);
         if (!mismatch) continue;
         const after = new Date(Math.max(Date.parse(post.scheduledAt), now.getTime() + CHANGE_HOLD_MS));
         if (!canStillPublish(post, after)) {

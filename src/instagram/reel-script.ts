@@ -1,0 +1,173 @@
+import Anthropic from '@anthropic-ai/sdk';
+import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
+import * as z from 'zod/v4';
+import { env } from '../config/env';
+import { backupSteps, runChain } from '../services/llm-providers';
+import { REEL_SLOT, slotTime } from './calendar';
+import { qaPost } from './qa';
+import { BRAND_BRIEF, withFollowAsk } from './strategist';
+import { ReelScriptSchema, type CalendarPost, type ReelScript } from './types';
+
+// ---------------------------------------------------------------------------
+// One carousel a week is also posted as a Reel (REEL_SLOT, Friday), so the same
+// lesson reaches people who watch Reels rather than swipe carousels. The planner
+// plans the feed as usual; then this writes the Reel's voiceover script and its
+// own caption in a separate call, so a Reel problem never costs the week its plan.
+// The Reel is a calendar post of its own (format "reel"), previewed, held and
+// published by the same machinery as every other post. Rendering is reel.ts.
+// ---------------------------------------------------------------------------
+
+const MODEL = 'claude-opus-5-5';
+const claude = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
+
+/**
+ * The carousel to turn into a Reel: the week's first one that's going out, with at least 3 slides, that isn't the
+ * Zenlot post (its app screens don't fit a 9:16 frame, and it's the one post a week allowed to name Zenlot).
+ */
+export function pickReelSource(posts: CalendarPost[]): CalendarPost | undefined {
+  return [...posts]
+    .sort((a, b) => Date.parse(a.scheduledAt) - Date.parse(b.scheduledAt))
+    .find(
+      (p) =>
+        !p.reel &&
+        p.status === 'scheduled' &&
+        !p.held?.length &&
+        p.slides.length >= 3 &&
+        p.pillar !== 'product' &&
+        p.pillar !== 'founder' &&
+        !p.slides.some((s) => s.layout === 'screen'),
+    );
+}
+
+export function scriptPrompt(source: CalendarPost): string {
+  const slides = source.slides
+    .map((s, i) => `${i}: ${s.layout} | kicker "${s.kicker}" | title "${s.title}"${s.stat ? ` | stat "${s.stat}"` : ''}${s.body ? ` | body "${s.body}"` : ''}${s.items.length ? ` | items ${JSON.stringify(s.items)}` : ''}`)
+    .join('\n');
+  return `You turn one of Zenlot's Instagram carousels into a short Reel: the same slides, one per scene, laid out for 9:16,
+with an AI voiceover and the spoken words as on-screen captions.
+${BRAND_BRIEF}
+# The carousel
+Series: ${source.series || '(none)'} · pillar ${source.pillar}
+Slides (index: layout | fields). "**x**" marks highlighted words; never put ** in what is spoken.
+${slides}
+
+Its caption (write a new one; don't reuse it):
+${source.caption}
+
+# Write the Reel
+- 4-8 scenes in slide order. Scene 1 shows slide 0 and opens with the hook; say the most striking number early.
+  End on the cta slide if there is one. You may skip a slide or give one slide two scenes, but never go backwards.
+- Each "say" is 6-30 words of natural spoken English: short sentences, contractions, an upbeat trading coach talking
+  to a friend. No hype words, no "guys", no emojis, no hashtags.
+- The whole script is 90-150 words (35-60 seconds).
+- Only say numbers that are on the slides, written as digits the way the slides write them ("10,000", "11.1%").
+  Never add a statistic, a result or an example the slides don't have.
+- Education only: no signals, predictions or promises. Don't name Zenlot.
+- The last scene ends with "Educational, not financial advice."
+- cards: only for a slide whose body compares figures its title doesn't show (e.g. the damage at two risk levels).
+  Up to 2 per scene: label under 6 words, value copied from the slide. Otherwise [].
+- caption: written for Reels viewers. A different first line from the carousel's caption (a hook under 125
+  characters), 40-120 words in short paragraphs, one call to action, then the line
+  "Educational content, not financial advice." No hashtags in it.
+- hashtags: 3-5 specific ones without "#" (e.g. forextrading, riskmanagement, tradingpsychology).`;
+}
+
+async function scriptWithClaude(prompt: string): Promise<ReelScript> {
+  const response = await claude.beta.messages.parse({
+    model: MODEL,
+    max_tokens: 8000,
+    thinking: { type: 'adaptive' },
+    output_config: { effort: 'medium', format: betaZodOutputFormat(ReelScriptSchema) },
+    betas: ['server-side-fallback-2026-07-01'],
+    fallbacks: 'default',
+    messages: [{ role: 'user', content: prompt }],
+  });
+  if (response.stop_reason === 'refusal') throw new Error(`Claude declined to write the Reel (${response.stop_details?.category ?? 'unknown'})`);
+  if (!response.parsed_output) throw new Error('Reel script did not parse');
+  return response.parsed_output;
+}
+
+/** Claude, then OpenAI and Grok (JSON validated against the same schema). */
+export function writeScript(prompt: string): Promise<ReelScript> {
+  const schema = JSON.stringify(z.toJSONSchema(ReelScriptSchema));
+  const backups = backupSteps(`${prompt}\n\nReturn ONLY a JSON object matching this JSON Schema:\n${schema}`, { maxTokens: 6000, tier: 'complex', json: true }).map((step) => ({
+    name: step.name,
+    run: async () => ReelScriptSchema.parse(JSON.parse((await step.run()).match(/\{[\s\S]*\}/)?.[0] ?? '{}')),
+  }));
+  return runChain('writeReelScript', [{ name: 'anthropic', run: () => scriptWithClaude(prompt) }, ...backups]);
+}
+
+const norm = (s: string) => s.normalize('NFC').replace(/\s+/g, ' ').trim().toLowerCase();
+
+/** The Reel as a calendar post of its own, from its source carousel and script. */
+export function buildReelPost(week: string, weekMonday: Date, source: CalendarPost, script: ReelScript): CalendarPost {
+  let caption = script.caption.trim();
+  if (!/not financial advice/i.test(caption)) caption = `${caption}\n\nEducational content, not financial advice.`;
+  if (source.ctaType === 'follow' && source.series) caption = withFollowAsk(caption, source.series);
+  return {
+    id: `${week}-${REEL_SLOT.day}`,
+    format: 'reel',
+    scheduledAt: slotTime(weekMonday, REEL_SLOT).toISOString(),
+    status: 'scheduled',
+    pillar: source.pillar,
+    topic: `Reel: ${source.topic}`,
+    ...(source.topicId ? { topicId: source.topicId } : {}),
+    slides: structuredClone(source.slides),
+    caption,
+    hashtags: script.hashtags.map((t) => t.replace(/^#/, '').replace(/\s+/g, '')).filter(Boolean).slice(0, 5),
+    altText: source.altText, // Reels can't carry alt text; kept so the post reads like the others
+    hookType: source.hookType,
+    ctaType: source.ctaType,
+    series: source.series,
+    rationale: `Reel version of ${source.id}, so the same lesson reaches people who watch Reels.`,
+    reel: {
+      from: source.id,
+      scenes: script.scenes.map((s) => ({ slide: s.slide, say: s.say.replace(/\*\*/g, '').replace(/\s+/g, ' ').trim(), cards: s.cards.slice(0, 2) })),
+    },
+  };
+}
+
+/** Everything that stops the Reel from publishing as it is. */
+export async function reelProblems(post: CalendarPost, source: CalendarPost, weekStart: Date): Promise<string[]> {
+  const problems = [...(await qaPost(post, { fix: true, weekStart })).blocking];
+  // Instagram can't tell two posts with the same caption apart, and the publisher's live check matches on it.
+  if (norm(post.caption) === norm(source.caption)) problems.push("the Reel's caption is the carousel's caption; it needs its own");
+  else if (norm(post.caption.split('\n')[0]) === norm(source.caption.split('\n')[0])) problems.push("the Reel's caption opens with the carousel's first line; write a new hook");
+  return problems;
+}
+
+export interface PlannedReel {
+  post?: CalendarPost;
+  warnings: string[];
+}
+
+/**
+ * Writes the week's Reel. Never throws: without a usable carousel, or when the script can't be written, the
+ * week goes ahead without a Reel and the email says why. A script that still breaks a rule after one retry is
+ * kept but held, like any other post.
+ */
+export async function planReel(week: string, weekMonday: Date, posts: CalendarPost[], write: (prompt: string) => Promise<ReelScript> = writeScript): Promise<PlannedReel> {
+  const source = pickReelSource(posts);
+  if (!source) return { warnings: ['No Reel this week: no carousel that is going out can be turned into one (the Zenlot post never is).'] };
+  try {
+    const prompt = scriptPrompt(source);
+    let post = buildReelPost(week, weekMonday, source, await write(prompt));
+    let problems = await reelProblems(post, source, weekMonday);
+    if (problems.length) {
+      console.warn(`[Reel] script issues: ${problems.join('; ')} — asking for a corrected script`);
+      try {
+        const retry = `${prompt}\n\n# Your previous script\n${JSON.stringify({ scenes: post.reel!.scenes, caption: post.caption, hashtags: post.hashtags })}\n\nIt has these problems:\n- ${problems.join('\n- ')}\n\nReturn the whole script again. Fix every problem and leave the rest as it is.`;
+        const fixed = buildReelPost(week, weekMonday, source, await write(retry));
+        const fixedProblems = await reelProblems(fixed, source, weekMonday);
+        if (fixedProblems.length <= problems.length) [post, problems] = [fixed, fixedProblems];
+      } catch (err) {
+        console.warn(`[Reel] correction failed, keeping the first script: ${err instanceof Error ? err.message : err}`);
+      }
+    }
+    if (problems.length) return { post: { ...post, status: 'skipped', held: problems }, warnings: [] };
+    console.log(`[Reel] ${post.id}: ${post.reel!.scenes.length} scenes from ${source.id}`);
+    return { post, warnings: [] };
+  } catch (err) {
+    return { warnings: [`No Reel this week: its script could not be written (${err instanceof Error ? err.message : err}).`] };
+  }
+}

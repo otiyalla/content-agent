@@ -30,12 +30,17 @@ export class StorageService {
 
   /** Uploads a JPEG and returns its public URL. Keys are content-addressed, so re-uploads are idempotent. */
   async uploadJpeg(key: string, data: Buffer): Promise<string> {
+    return this.upload(key, data, 'image/jpeg');
+  }
+
+  /** Uploads a file (e.g. a Reel's MP4) and returns its public URL. Keys must be content-addressed. */
+  async upload(key: string, data: Buffer, contentType: string): Promise<string> {
     await this.getClient().send(
       new PutObjectCommand({
         Bucket: env.R2_BUCKET,
         Key: key,
         Body: data,
-        ContentType: 'image/jpeg',
+        ContentType: contentType,
         CacheControl: 'public, max-age=31536000, immutable',
       }),
     );

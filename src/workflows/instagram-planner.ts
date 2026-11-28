@@ -15,10 +15,12 @@ import { refreshInsights } from '../instagram/insights';
 import { FOLLOWER_GOAL, followerChange, latestFollowers, recordAccountDay } from '../instagram/account';
 import { recordAccountWeek } from '../instagram/account-metrics';
 import { readBrief, safeField } from '../instagram/brief';
-import { renderHash, renderPost } from '../instagram/renderer';
+import { renderHash } from '../instagram/renderer';
+import { planReel } from '../instagram/reel-script';
+import { reelCover } from '../instagram/reel';
 import { qaPost } from '../instagram/qa';
 import { markPreviewed } from '../instagram/approval';
-import { editLink, repoLink, esc, postSectionHtml, type Attachment } from '../instagram/preview';
+import { editLink, repoLink, esc, postSectionHtml, previewImages, type Attachment } from '../instagram/preview';
 import { planWeek } from '../instagram/strategist';
 import { reportSent, markReportSent } from '../instagram/report-state';
 import type { CalendarPost, WeekCalendar } from '../instagram/types';
@@ -29,7 +31,8 @@ import type { CalendarPost, WeekCalendar } from '../instagram/types';
 //   1. Pull fresh insights for recent posts (the "social media manager" loop)
 //   2. Ask the strategist (Claude Opus 5.5) to plan next week, informed by them
 //   3. Save the calendar to content/instagram/calendar/<week>.json
-//   4. Render every slide and email the team a full preview
+//   4. Turn one carousel into the week's Reel (Friday): script, voice, video
+//   5. Render every slide and email the team a full preview
 //
 // Last week's report is a separate email, sent before planning, so it arrives
 // even if planning fails or the week was planned by hand.
@@ -198,6 +201,12 @@ async function main() {
       return held.length ? { ...base, status: 'skipped' as const, held, ...post } : { ...base, status: 'scheduled' as const, ...post };
     }),
   };
+  // The week's Reel, from one of the carousels that's going out. Never stops the week (reel-script.ts).
+  console.log('🎬 Writing the week\'s Reel...');
+  const reel = await planReel(week, weekMonday, calendar.posts);
+  plan.warnings.push(...reel.warnings);
+  if (reel.post) calendar.posts.push(reel.post);
+
   const heldPosts = calendar.posts.filter((p) => p.held);
   for (const p of heldPosts) console.warn(`✋ ${p.id} held: ${p.held!.join('; ')}`);
   // Saved before rendering so a render or email failure never loses the plan. Posts are marked as
@@ -213,7 +222,8 @@ async function main() {
   for (const post of calendar.posts) {
     try {
       const fingerprint = await renderHash(post);
-      const images = await renderPost(post);
+      // A Reel's video is recorded here, once, and that take is what publishes. A held Reel shows only its cover.
+      const images = post.reel && post.held ? [await reelCover(post)] : await previewImages(week, post);
       const qa = await qaPost(post);
       sections.push(postSectionHtml(post, images, attachments, [...new Set([...(post.held ?? []), ...qa.blocking])]));
       // Held posts aren't marked as previewed, so releasing one sends a fresh preview and waits 3 hours.
@@ -226,7 +236,7 @@ async function main() {
   }
 
   const edit = editLink(week);
-  const ready = calendar.posts.length - heldPosts.length;
+  const ready = calendar.posts.filter((p) => !p.reel && !p.held).length; // feed posts; the Reel is extra
   const heldHtml = heldPosts.length
     ? `<p style="background:#fef2f2;border:1px solid #fca5a5;color:#991b1b;padding:10px 12px;border-radius:8px;font-size:14px"><b>Held, won't publish:</b> ${heldPosts.map((p) => `<code>${esc(p.id)}</code>`).join(', ')}. The reason is on each post below. Fix it in the calendar file and set <code>"status"</code> to <code>"scheduled"</code>; you'll get a fresh preview and it waits 3 hours.</p>`
     : '';

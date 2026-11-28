@@ -28,7 +28,7 @@ import { SNAPSHOTS } from './insights';
 const MODEL = 'claude-opus-5-5';
 const claude = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
 
-const BRAND_BRIEF = `
+export const BRAND_BRIEF = `
 # Zenlot
 ${ZENLOT_PRODUCT}
 
@@ -144,8 +144,11 @@ const AGE = '7d';
  * follows, posts are ranked on engagement only.
  */
 export function performanceSummary(posts: CalendarPost[], now = new Date()): string {
-  const published = posts.filter((p) => p.status === 'published');
-  if (published.length === 0) return 'No published posts yet — this is a fresh account. Follow the brief and the pillar mix.';
+  // Reels report no follows or profile visits, so they'd read as zero-follow posts and skew every follow rate,
+  // including the hook and CTA they copied from their carousel. They're listed on their own (reelSummary).
+  const published = posts.filter((p) => p.status === 'published' && !p.reel);
+  const reels = reelSummary(posts);
+  if (published.length === 0) return ['No published posts yet — this is a fresh account. Follow the brief and the pillar mix.', ...reels].join('\n');
 
   const aged = published.filter((p) => p.insightSnapshots?.[AGE]);
   const noReach = aged.filter((p) => typeof p.insightSnapshots![AGE]!.reach !== 'number');
@@ -214,6 +217,7 @@ export function performanceSummary(posts: CalendarPost[], now = new Date()): str
       'Do not infer what works or doesn\'t from these numbers, and don\'t cite them as evidence in rationales. Follow the brief and the pillar mix, and vary formats so future weeks can be compared.',
       ...(scored.length ? ['For reference only:', ...scored.map(line)] : []),
       ...flops,
+      ...reels,
     ].join('\n');
   }
 
@@ -229,7 +233,22 @@ export function performanceSummary(posts: CalendarPost[], now = new Date()): str
       ? [`Follows per 1k reach by hook: ${byTag('hookType')}.`, `Follows per 1k reach by CTA: ${byTag('ctaType')}.`, 'Groups with fewer than 3 posts are hints, not evidence.']
       : []),
     ...flops,
+    ...reels,
   ].join('\n');
+}
+
+/** The Reels, at 7 days, kept out of the rankings above: Instagram reports no follows for them. */
+function reelSummary(posts: CalendarPost[]): string[] {
+  const reels = posts.filter((p) => p.status === 'published' && p.reel && p.insightSnapshots?.[AGE]);
+  if (!reels.length) return [];
+  return [
+    'Reels (the weekly carousel retold as a video; not in the rankings or totals above, because Instagram reports no follows for Reels. Compare them only with each other):',
+    ...reels.map((p) => {
+      const i = p.insightSnapshots![AGE]!;
+      const watch = i.avgWatchMs === undefined ? 'unknown' : `${(i.avgWatchMs / 1000).toFixed(1)}s`;
+      return `- ${p.id.split('-').pop()} from ${p.reel!.from}, "${(p.slides[0]?.title ?? '').replace(/\*\*/g, '')}" — at 7 days: reach ${i.reach ?? '?'}, saves ${i.saved ?? 0}, shares ${i.shares ?? 0}, likes ${i.likes ?? 0}, comments ${i.comments ?? 0}, avg watch ${watch}`;
+    }),
+  ];
 }
 
 function followRule(min: number): string {

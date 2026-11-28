@@ -80,7 +80,7 @@ export async function refreshInsights(weeks = 4, opts: { mode?: 'all' | 'snapsho
       const wantLatest = mode === 'all' && ageOf(post, now) >= 24 * HOUR;
       if (!due.length && !wantLatest) continue;
       try {
-        const fresh = await instagramService.getInsights(post.published.mediaId);
+        const fresh = await instagramService.getInsights(post.published.mediaId, post.format === 'reel' ? 'reel' : 'feed');
         keepLinkTaps(fresh, post.insights);
         const warning = unsplitWarning(post.id, fresh, due);
         if (warning) console.warn(warning);

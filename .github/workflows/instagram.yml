@@ -1,6 +1,6 @@
 name: Zenlot Instagram
 
-# Sunday 16:00 UTC  → refresh token, pull insights, plan next week, email preview
+# Sunday 16:00 UTC  → refresh token, pull insights, plan next week (plus Friday's Reel), email preview
 # Daily 13:07/14:07 → publish posts that are due (slots are 13:00 Mon–Thu, 14:00 Sat)
 # Daily 18:07       → retry anything that failed earlier in the day
 # Daily :37 at 13–16, 19, 22 UTC → comment digest (~30 min, 2 h, 6 h after posts); emails only, posts nothing
@@ -109,6 +109,14 @@ jobs:
             rm -f "$RUNNER_TEMP/ig_token"
           fi
 
+      # Reels are recorded and assembled with ffmpeg (src/instagram/reel.ts): on Sunday, and by the publisher when a
+      # Reel changed after its preview. A no-op if the runner image already has it. Never stops the run: feed posts
+      # don't need it, and a Reel that does fails with "ffmpeg is not installed" and is retried next run.
+      - name: Install ffmpeg
+        if: steps.job.outputs.type == 'plan' || steps.job.outputs.type == 'publish'
+        continue-on-error: true
+        run: command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg)
+
       - name: Plan next week
         if: steps.job.outputs.type == 'plan'
         env:
@@ -132,8 +140,9 @@ jobs:
         if: steps.job.outputs.type == 'golive-check'
         run: npx ts-node src/workflows/golive-check.ts
 
+      # Preview emails as HTML, and on dry runs the Reel videos (which aren't uploaded anywhere else).
       - name: Upload preview
-        if: always() && steps.job.outputs.type == 'plan'
+        if: always() && (steps.job.outputs.type == 'plan' || steps.job.outputs.type == 'publish')
         uses: actions/upload-artifact@v4
         with:
           name: instagram-preview

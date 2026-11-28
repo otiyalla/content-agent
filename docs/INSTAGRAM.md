@@ -6,8 +6,9 @@ Plans, designs and publishes Zenlot's Instagram feed every week.
 Sunday 16:00 UTC ─ planner ──► pulls insights on recent posts (what got saved/shared)
                               ► emails last week's report on its own, so it arrives even if planning fails
                               ► Claude Opus 5.5 plans 5 posts for next week
+                              ► writes Friday's Reel from one of those carousels (see Reels below)
                               ► saves content/instagram/calendar/<week>.json (committed)
-                              ► renders every slide, emails the full preview
+                              ► renders every slide, records the Reel, emails the full preview
 
 Mon–Thu + Sat 13:07 ─ publisher ──► renders the post from the calendar JSON
                                        ► uploads JPEGs to Cloudflare R2
@@ -32,6 +33,7 @@ It ranks by follows per 1,000 reach once there are 10 follows; before that, by e
 | Wed | carousel | Inside Zenlot / From the Founder | the week's only Zenlot post, alternating |
 | Thu | single | Trader's Mind | psychology (often a hypothetical scenario) |
 | Sat | carousel | Weekend Review | journaling and weekly review |
+| Fri | Reel | (the source carousel's) | a carousel from that week, retold as a video |
 
 Until the account has 1,000 followers, at least 2 of the 5 posts ask people to follow, naming the series.
 The steps only a person can do are in [FIRST-FOLLOWERS.md](FIRST-FOLLOWERS.md).
@@ -58,6 +60,36 @@ edit `content/instagram/calendar/<week>.json` on GitHub (the email links straigh
 
 Use `**double asterisks**` in slide text to highlight words in teal.
 
+## Reels
+
+Every week one carousel is also posted as a **Reel**, on Friday at 13:00 UTC (`REEL_SLOT` in
+`src/instagram/calendar.ts`). It's the week's first carousel that's going out (normally Monday's Survival Maths),
+never the Zenlot post. Its slides are laid out for 9:16, a voice reads a script over them, and the spoken words are
+the on-screen captions, so it works with the sound off.
+
+- **Script** (`src/instagram/reel-script.ts`): a separate Claude call after the week is planned, so a Reel problem
+  never costs the week its plan. It writes 4-8 scenes (one slide each), up to 2 figure cards per scene, and the
+  Reel's own caption and hashtags. The script gets the slides' checks (font, brand, maths, market events) and may
+  only say numbers the slides show (`reelIssues` in `qa.ts`). One retry, then a Reel that still breaks a rule is
+  held like any other post.
+- **Voice**: OpenAI `gpt-4o-mini-tts`, voice "ash" (a brighter male voice), read lively, 6% faster (`REEL_VOICE` in
+  `src/instagram/reel.ts`; the owner chose it from three lively samples). Whisper word timings place each caption as its
+  first word is spoken; where it can't match a word, that caption is placed by length. Reels publish with Meta's
+  `is_ai_generated` self-disclosure, so they show the "AI info" label.
+- **Video**: ffmpeg (installed by the workflow; locally set `FFMPEG_PATH`). 1080x1920, H.264, 30 fps, AAC 48 kHz,
+  about -14 LUFS, moov atom first. Everything important stays clear of Instagram's header (top ~220px), caption
+  and buttons (bottom ~420px and the right edge).
+- **What you review is what ships**: a voice never reads a line the same way twice, so the Sunday run records the
+  Reel once, uploads it to R2 and the email links to that exact video. The publisher posts that take. Editing the
+  script (`reel.scenes[].say` or `cards`), the slides it shows or the look makes a new take: you get a fresh preview
+  with the new video, and it waits 3 hours, like any other change.
+- **Music**: the API can't add music from Instagram's library. Add a track by hand in the app after it's live, or
+  supply a royalty-free one to mix in.
+- **Results**: Reels report reach, saves, shares, likes, comments and watch time, but not follows or profile
+  visits; the planner sees them labelled as Reels.
+
+To veto a Reel, set its `"status"` to `"skipped"` like any post. To fix a line, edit `reel.scenes[].say`.
+
 ## Running locally
 
 ```bash
@@ -66,6 +98,9 @@ npm run ig:preview -- 2026-W48     # render a saved week
 npm run ig:plan                    # plan next week (DRY_RUN=true writes the email to out/…/preview.html)
 DRY_RUN=true npm run ig:publish -- --now 2026-11-23T13:07:00Z   # simulate a publish run
 ```
+
+A dry run that reaches a Reel records its voice (OpenAI) and needs ffmpeg: `brew install ffmpeg`, or point
+`FFMPEG_PATH` at a binary. The video lands in `out/instagram/<week>/`.
 
 ## One-time setup
 
@@ -144,4 +179,6 @@ Product facts used by every prompt live in `src/config/zenlot.ts` (from info.zen
 
 - Claude Opus 5.5: one planning call per week (~3k in / ~10k out tokens): well under $1/month.
 - R2: free tier (10 GB storage, no egress fees). About 25 images/week ≈ 5 MB.
-- GitHub Actions: about 22 short runs/week.
+- GitHub Actions: about 22 short runs/week. Plan and publish runs install ffmpeg (about a minute) when the image lacks it.
+- Reels: one voice recording a week (about 150 words) plus Whisper timings and the script call: a few cents a week.
+  About 9 MB of video per Reel in R2.

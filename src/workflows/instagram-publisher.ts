@@ -12,6 +12,7 @@ import { CHANGE_HOLD_MS, MAX_LATENESS_MS, canStillPublish, markPreviewed, previe
 import { sendChangePreview, sendMissedNotice } from '../instagram/preview';
 import { AWAY_REASON, skipWhileAway } from '../instagram/away';
 import { renderReshareStory } from '../instagram/reshare-story';
+import { reelVideoMismatch } from '../instagram/reel';
 import type { CalendarPost, WeekCalendar } from '../instagram/types';
 
 // ---------------------------------------------------------------------------
@@ -39,6 +40,7 @@ async function publishPost(week: string, post: CalendarPost): Promise<void> {
   const qa = await qaPost(post);
   if (qa.fixes.length) console.log(`  QA swapped symbols: ${qa.fixes.join('; ')}`);
   if (qa.blocking.length) throw new Error(`Slide QA blocked publishing: ${qa.blocking.join('; ')}`);
+  if (post.reel) return publishReel(post);
 
   const images = await renderPost(post.slides);
   const caption = `${post.caption.trim()}${hashtagsBlock(post)}`;
@@ -79,6 +81,34 @@ async function publishPost(week: string, post: CalendarPost): Promise<void> {
   console.log(`  ✅ Published ${permalink ?? mediaId}`);
 
   await postReshareStory(week, post, images[0]);
+}
+
+/** A Reel publishes the take that was previewed (post.reel.video), never a new recording. */
+async function publishReel(post: CalendarPost): Promise<void> {
+  const stale = reelVideoMismatch(post, await renderHash(post));
+  const video = post.reel!.video;
+  const caption = `${post.caption.trim()}${hashtagsBlock(post)}`;
+  if (env.DRY_RUN) {
+    console.log(`  [DRY RUN] would publish the Reel ${video?.url ?? video?.file ?? '(no video yet)'} (${video?.seconds ?? '?'}s) with the AI label and caption:\n${caption.split('\n').map((l) => `    ${l}`).join('\n')}`);
+    return;
+  }
+  // The preview step makes the video; reaching here without it means the calendar was edited by hand.
+  if (stale || !video?.url) throw new Error(`the Reel can't publish: ${stale ?? 'it has no video'}`);
+
+  const match = { since: new Date(Date.parse(post.scheduledAt) - LIVE_MATCH_MS), exclude: publishedMediaIds(post.id) };
+  const live = await instagramService.findPublished(caption, match);
+  if (live) {
+    post.status = 'published';
+    post.published = { mediaId: live.mediaId, permalink: live.permalink, publishedAt: live.timestamp ? new Date(live.timestamp).toISOString() : new Date().toISOString(), imageUrls: [], videoUrl: video.url };
+    delete post.lastError;
+    console.warn(`  ⚠️  Already live at ${live.permalink ?? live.mediaId}; recorded it instead of publishing again`);
+    return;
+  }
+  const { mediaId, permalink } = await instagramService.publishReel(video.url, caption, video.coverUrl, match);
+  post.status = 'published';
+  post.published = { mediaId, permalink, publishedAt: new Date().toISOString(), imageUrls: video.coverUrl ? [video.coverUrl] : [], videoUrl: video.url };
+  delete post.lastError;
+  console.log(`  ✅ Published the Reel ${permalink ?? mediaId}`);
 }
 
 // Pillars whose posts also get a Story pointing at them, labelled for their Highlight.
@@ -224,7 +254,8 @@ async function main() {
         if (recordFailure(post, err)) await notifyMissed(cal, post);
         continue;
       }
-      const mismatch = previewMismatch(post, fingerprint);
+      // A Reel also needs a video made from exactly this script and these frames, and that video must have been seen.
+      const mismatch = previewMismatch(post, fingerprint) ?? reelVideoMismatch(post, fingerprint);
       if (mismatch) {
         const after = new Date(now.getTime() + CHANGE_HOLD_MS);
         if (!canStillPublish(post, after)) {

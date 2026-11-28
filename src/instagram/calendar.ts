@@ -37,6 +37,9 @@ export const WEEKLY_SLOTS: Slot[] = [
   { day: 'sat', hourUtc: 13, format: 'carousel', series: 'Weekend Review', pillars: ['journaling'], brief: 'Markets are closed: how to review the week, journal a trade, read your own record, judge process over outcome.' },
 ];
 
+// The week's Reel: a carousel from earlier in the week, retold as a 9:16 video (reel-script.ts). Friday has no feed post.
+export const REEL_SLOT: Pick<Slot, 'day' | 'hourUtc'> = { day: 'fri', hourUtc: 13 };
+
 const DAY_OFFSET: Record<Slot['day'], number> = { mon: 0, tue: 1, wed: 2, thu: 3, fri: 4, sat: 5, sun: 6 };
 
 // ---------------------------------------------------------------------------
@@ -78,7 +81,7 @@ export function weekToPlan(now: Date = new Date(), force = false): Date {
   return now.getUTCDay() === 1 && !force ? mondayOf(now) : nextWeekMonday(now);
 }
 
-export function slotTime(weekMonday: Date, slot: Slot): Date {
+export function slotTime(weekMonday: Date, slot: Pick<Slot, 'day' | 'hourUtc'>): Date {
   const d = new Date(weekMonday);
   d.setUTCDate(d.getUTCDate() + DAY_OFFSET[slot.day]);
   d.setUTCHours(slot.hourUtc, 0, 0, 0);

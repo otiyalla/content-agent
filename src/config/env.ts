@@ -58,6 +58,9 @@ const envSchema = z.object({
   R2_BUCKET: z.string().default('zenlot-social'),
   R2_PUBLIC_BASE_URL: z.string().optional(), // e.g. https://social.zenlot.net or https://pub-xxxx.r2.dev
 
+  // ffmpeg for Reels. Defaults to "ffmpeg" on PATH (CI installs it; docs/INSTAGRAM.md).
+  FFMPEG_PATH: z.string().optional(),
+
   DRY_RUN: z.string().default('true').transform((val) => val === 'true'),
   // X/Reddit only: post without owner approval. Off by default, so drafts are emailed for review.
   AGENTS_AUTOPOST: z.string().default('false').transform((val) => val === 'true'),

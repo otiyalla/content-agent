@@ -4,9 +4,9 @@ import { loadFonts } from './brand';
 import { mondayOf } from './calendar';
 import { eventIssues, postFields } from './events';
 import { layoutIssues } from './layout-check';
-import { mathIssues } from './math-check';
+import { mathIssues, textMathIssues } from './math-check';
 import { SCREENS } from './screens';
-import type { Slide } from './types';
+import type { ReelPlan, Slide } from './types';
 
 // ---------------------------------------------------------------------------
 // Slide QA: runs before a post is planned, previewed or published.
@@ -21,6 +21,8 @@ import type { Slide } from './types';
 // 5. Screen figures: a worked example must match the app screen it sits next
 //    to, or the screen slide must say what the screen's figures are.
 // 6. Market events: no wrong dates or market views beside a named event (events.ts).
+// 7. Reels: the spoken script gets the same checks, and may only say numbers
+//    that are on the slides (reelIssues).
 // ---------------------------------------------------------------------------
 
 /** Reads the set of code points a WOFF font can draw. */
@@ -135,6 +137,11 @@ function missingGlyphs(text: string, supported: Set<number>): string[] {
   return [...missing];
 }
 
+/** Text as the slide font will draw it, maths symbols swapped for plain text. Used for Reel captions. */
+export function drawableText(text: string): string {
+  return plainText(text, fontCoverage().body).text;
+}
+
 type TextField = 'kicker' | 'title' | 'body' | 'stat';
 const TEXT_FIELDS: TextField[] = ['kicker', 'title', 'body', 'stat'];
 
@@ -203,6 +210,74 @@ function screenFigureIssues(slides: Slide[]): string[] {
   return issues;
 }
 
+// ---------------------------------------------------------------------------
+// Reel script
+// ---------------------------------------------------------------------------
+
+const MAX_SCENE_WORDS = 40;
+const MAX_REEL_WORDS = 170; // about 70 seconds at the Reel's pace
+const words = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
+const numbersIn = (s: string) => (s.match(/\d[\d,]*(?:\.\d+)?/g) ?? []).map((n) => n.replace(/,/g, ''));
+
+// Numbers said as words, and the figure each stands for. Left out because they're mostly not numbers: "one"
+// ("the one who"), "second", "third" and "twice" ("think twice").
+const NUMBER_WORDS: Record<string, string[]> = {
+  two: ['2'], three: ['3'], four: ['4'], five: ['5'], six: ['6'], seven: ['7'], eight: ['8'], nine: ['9'], ten: ['10'],
+  eleven: ['11'], twelve: ['12'], thirteen: ['13'], fourteen: ['14'], fifteen: ['15'], sixteen: ['16'], seventeen: ['17'],
+  eighteen: ['18'], nineteen: ['19'], twenty: ['20'], thirty: ['30'], forty: ['40'], fifty: ['50'], sixty: ['60'],
+  seventy: ['70'], eighty: ['80'], ninety: ['90'], hundred: ['100'], thousand: ['1000'], million: ['1000000'], billion: ['1000000000'],
+  half: ['50', '2'], quarter: ['25', '4'], double: ['100', '2'], triple: ['200', '3'],
+};
+
+/**
+ * Problems with a Reel's script. The voice and the captions say exactly these words, so they get the slides'
+ * checks (font, brand, maths, market events), and every number spoken or shown on a card must be on the slides:
+ * the script retells the carousel, it never adds a figure of its own.
+ */
+export function reelIssues(post: { slides: Slide[]; reel?: ReelPlan; scheduledAt?: string }, opts: { weekStart?: Date } = {}): string[] {
+  const scenes = post.reel?.scenes ?? [];
+  const issues: string[] = [];
+  if (scenes.length < 3 || scenes.length > 8) issues.push(`Reel has ${scenes.length} scenes; it needs 3 to 8`);
+  if (scenes.length && scenes[0].slide !== 0) issues.push('Reel must open on slide 1 (the cover)');
+  const slideText = post.slides.map((sl) => [sl.kicker, sl.title, sl.body, sl.stat, ...sl.items].join(' ')).join(' ');
+  const onSlides = new Set(numbersIn(slideText));
+  const slideWords = new Set(slideText.toLowerCase().match(/[a-z]+/g) ?? []);
+  const { body } = fontCoverage();
+  let total = 0;
+  scenes.forEach((scene, i) => {
+    const where = `Reel scene ${i + 1}`;
+    if (!Number.isInteger(scene.slide) || !post.slides[scene.slide]) issues.push(`${where} shows slide ${scene.slide + 1}, which doesn't exist`);
+    const n = words(scene.say);
+    total += n;
+    if (n < 3) issues.push(`${where} says too little ("${scene.say}")`);
+    if (n > MAX_SCENE_WORDS) issues.push(`${where} has ${n} words; keep each scene under ${MAX_SCENE_WORDS}`);
+    if ((scene.cards ?? []).length > 2) issues.push(`${where} has ${scene.cards.length} cards; at most 2 fit`);
+    const texts = [scene.say, ...(scene.cards ?? []).flatMap((c) => [c.label, c.value])];
+    for (const text of texts) {
+      const missing = missingGlyphs(plainText(text, body).text, body);
+      if (missing.length) issues.push(`${where}: font can't draw ${missing.map((m) => `"${m}"`).join(', ')}`);
+      for (const issue of lintCopy(text)) issues.push(`${where}: ${issue}`);
+    }
+    for (const issue of textMathIssues(scene.say)) issues.push(`${where} ${issue}`);
+    for (const c of scene.cards ?? []) {
+      if (!c.value.trim()) issues.push(`${where} has a card with no figure`);
+      for (const issue of textMathIssues(`${c.label} ${c.value}`)) issues.push(`${where} card ${issue}`);
+    }
+    const added = [...new Set(numbersIn(texts.join(' ')).filter((num) => !onSlides.has(num)))];
+    // A number said in words passes if the slides use the same word or show the figure it stands for.
+    for (const w of (texts.join(' ').toLowerCase().match(/[a-z]+/g) ?? [])) {
+      const figures = NUMBER_WORDS[w];
+      if (figures && !slideWords.has(w) && !figures.some((f) => onSlides.has(f))) added.push(w);
+    }
+    if (added.length) issues.push(`${where} says ${[...new Set(added)].map((num) => `"${num}"`).join(', ')}, which no slide shows; a Reel only retells the slides' numbers, written as digits`);
+  });
+  if (total > MAX_REEL_WORDS) issues.push(`Reel script has ${total} words; keep it under ${MAX_REEL_WORDS} (about 70 seconds)`);
+  if (scenes.length && !/not financial advice/i.test(scenes[scenes.length - 1].say)) issues.push('Reel\'s last scene must say "not financial advice"');
+  const week = opts.weekStart ?? (post.scheduledAt ? mondayOf(new Date(post.scheduledAt)) : undefined);
+  for (const issue of eventIssues(scenes.map((s) => s.say), week).block) issues.push(`Reel script: ${issue}`);
+  return [...new Set(issues)];
+}
+
 export interface PostQa {
   fixes: string[]; // symbols swapped for plain text (fine to publish)
   blocking: string[]; // must be fixed before publishing
@@ -213,7 +288,7 @@ export interface PostQa {
  * otherwise fixes are only reported (the renderer applies them on the fly).
  */
 export async function qaPost(
-  post: { slides: Slide[]; caption: string; altText?: string; scheduledAt?: string },
+  post: { slides: Slide[]; caption: string; altText?: string; scheduledAt?: string; reel?: ReelPlan },
   opts: { fix?: boolean; weekStart?: Date } = {},
 ): Promise<PostQa> {
   const { body, mono } = fontCoverage();
@@ -251,6 +326,12 @@ export async function qaPost(
   for (const issue of lintCopy(post.caption)) blocking.push(`caption: ${issue}`);
   if (!/not financial advice/i.test(post.caption)) blocking.push('caption: missing "not financial advice" line');
   if (!post.altText?.trim()) blocking.push('missing alt text');
+  if (post.reel) {
+    blocking.push(...reelIssues(post, { weekStart: week }));
+    // Loaded here, not at the top: reel.ts uses this file's glyph helpers.
+    const { reelLayoutIssues } = await import('./reel');
+    blocking.push(...(await reelLayoutIssues(post)));
+  }
 
   return { fixes, blocking };
 }

@@ -58,7 +58,7 @@ function reelHtml(post: CalendarPost): string {
 
 /** What a post looks like in a review email: a carousel's slides, or a Reel's cover (making its video if needed). */
 export async function previewImages(week: string, post: CalendarPost): Promise<Buffer[]> {
-  if (!post.reel) return renderPost(post.slides);
+  if (!post.reel) return renderPost(post);
   const { cover } = await ensureReelVideo(week, post, await renderHash(post));
   return [cover];
 }

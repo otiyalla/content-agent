@@ -42,7 +42,7 @@ async function publishPost(week: string, post: CalendarPost): Promise<void> {
   if (qa.blocking.length) throw new Error(`Slide QA blocked publishing: ${qa.blocking.join('; ')}`);
   if (post.reel) return publishReel(post);
 
-  const images = await renderPost(post.slides);
+  const images = await renderPost(post);
   const caption = `${post.caption.trim()}${hashtagsBlock(post)}`;
 
   if (env.DRY_RUN) {

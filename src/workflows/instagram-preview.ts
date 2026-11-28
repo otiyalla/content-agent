@@ -39,7 +39,7 @@ async function main() {
       console.log(`Rendered Reel ${post.id} as stills (${post.reel.scenes.length} scenes; the video is made by ig:plan / ig:publish)`);
       continue;
     }
-    const images = await renderPost(post.slides);
+    const images = await renderPost(post);
     images.forEach((img, i) => fs.writeFileSync(path.join(outDir, `${post.id}-${i + 1}.jpg`), img));
     console.log(`Rendered ${post.id} (${images.length} slide${images.length > 1 ? 's' : ''})`);
   }

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { loadCalendar } from '../src/instagram/calendar';
 import { reelIssues, slideFigures } from '../src/instagram/qa';
-import { Motion, chartBeats, chartFor, reelFingerprint, reelLayoutIssues, reelMotionFrameSvg, reelSoundCues, type TimedScene } from '../src/instagram/reel';
+import { Motion, chartBeats, chartFor, endTops, reelFingerprint, reelLayoutIssues, reelMotionFrameSvg, reelSoundCues, type TimedScene } from '../src/instagram/reel';
 import { chartInputIssues, chartView, figureValue } from '../src/instagram/reel-chart';
 import { buildReelPost } from '../src/instagram/reel-script';
 import type { CalendarPost, ReelChart, ReelScene, ReelScript } from '../src/instagram/types';
@@ -194,4 +194,15 @@ test('a chart with bad inputs holds the Reel with a message, not a failed layout
   const post = reel(scenes({ chart: chart({ kind: 'streak', risks: [1], trades: -2 }) }));
   assert.deepEqual(await reelLayoutIssues(post), []);
   assert.match(reelIssues(post, { weekStart: MONDAY }).join(), /2-50 losses/);
+});
+
+test('two line-end figures never overlap, even when both lines end at the bottom or top of the chart', () => {
+  // Labels are 72px tall in a 330px plot; two must sit at least 76px apart and inside the plot.
+  for (const ends of [[300, 310], [310, 300], [330, 330], [5, 15], [0, 0], [160, 170], [40, 290]]) {
+    const tops = endTops(ends);
+    assert.ok(Math.abs(tops[0] - tops[1]) >= 76 - 1e-9, `${ends} → ${tops}`);
+    assert.ok(tops.every((t) => t >= 0 && t <= 330 - 72), `${ends} → ${tops}`);
+    // The lower line keeps the lower label.
+    if (ends[0] !== ends[1]) assert.equal(tops[0] < tops[1], ends[0] < ends[1], `${ends} → ${tops}`);
+  }
 });

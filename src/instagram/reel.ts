@@ -519,13 +519,15 @@ function linesSvg(lines: ChartLine[], progress: number[]): string {
 }
 
 /** Where each line's end figure sits (72px tall, centred on the line's end), nudged apart so two never overlap. */
-function endTops(ends: number[]): number[] {
+export function endTops(ends: number[]): number[] {
   const tops = ends.map((y) => Math.max(0, Math.min(CHART.plot - 72, y - 36)));
   if (tops.length === 2 && Math.abs(tops[0] - tops[1]) < 76) {
-    const [a, b] = tops[0] <= tops[1] ? [0, 1] : [1, 0];
+    const [a, b] = ends[0] <= ends[1] ? [0, 1] : [1, 0]; // by where the lines end: clamping can make the tops equal
+    // Spread them about their midpoint, then slide the pair (not one label) back inside the plot.
     const mid = (tops[a] + tops[b]) / 2;
-    tops[a] = Math.max(0, mid - 38);
-    tops[b] = Math.min(CHART.plot - 72, tops[a] + 76);
+    const top = Math.max(0, Math.min(CHART.plot - 72 - 76, mid - 38));
+    tops[a] = top;
+    tops[b] = top + 76;
   }
   return tops;
 }

@@ -27,8 +27,9 @@ calendar reminder to renew it before its expiry date.
 ## Warnings
 
 It emails when a publish or plan job can't be started (after 3 tries), and at 19:37 UTC when a post is 5 hours overdue,
-a plan is missing, comments couldn't be started, or `GITHUB_TOKEN` expires in 14, 7, 3 or fewer days. Until email is set
-up, these are only in the Worker's logs. It can't see `IG_LIVE`, so while publishing is paused each due post is reported for
+a plan is missing, comments couldn't be started, or `GITHUB_TOKEN` expires in 14, 7, 3 or fewer days. Email is switched on
+(deployed 29 Nov 2026): `wrangler.toml` has the `EMAIL` binding and `ALERT_FROM`, and `ALERT_TO` is a Worker secret. If
+the sending subdomain isn't onboarded, sending fails and the warnings are only in the Worker's logs. It can't see `IG_LIVE`, so while publishing is paused each due post is reported for
 about two days, then dropped.
 
 To set up email:
@@ -38,7 +39,8 @@ To set up email:
    handles that mail.
 2. Email Routing → Destination Addresses: add the address for the warnings and verify it. (Cloudflare says sending to verified
    addresses is free; onboarding a sending domain may need the Workers Paid plan.)
-3. Uncomment the email lines in `wrangler.toml`, run `npx wrangler secret put ALERT_TO`, then `npx wrangler deploy`.
+3. Run `npx wrangler secret put ALERT_TO` from this folder, then `npx wrangler deploy`. Set `ALERT_TO` as a **secret**, not a
+   plain variable in the dashboard: a deploy replaces plain variables with the ones in `wrangler.toml`, but keeps secrets.
 
 Separately, `.github/workflows/instagram-watch.yml` does the same checks from GitHub with the existing SMTP settings, and
 warns if this Worker has started nothing for 26 hours (runs you start by hand count as activity). GitHub can run it hours

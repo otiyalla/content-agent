@@ -49,7 +49,8 @@
   "sfx": {
     "whoosh": "sfx-whoosh.wav",
     "pop": "sfx-pop.wav",
-    "hit": "sfx-hit.wav"
+    "hit": "sfx-hit.wav",
+    "tick": "sfx-tick.wav"
   },
   "sfxSources": [
     {
@@ -66,14 +67,14 @@
       "id": "sfx-hit",
       "file": "sfx-hit.wav",
       "source": "ffmpeg: sine gliding 168 Hz to 48 Hz (tau 45 ms, 280 ms decay) + pink noise transient (seed 7, 2.5 kHz low-pass, 35 ms decay) + short echo"
+    },
+    {
+      "id": "sfx-tick",
+      "file": "sfx-tick.wav",
+      "source": "ffmpeg: 2.4 kHz sine, 0.5 ms attack, 6 ms decay, high-passed; one per step as a figure counts up"
     }
   ],
   "sfxLibrary": [
-    {
-      "id": "tick",
-      "file": "sfx-library/tick.wav",
-      "source": "ffmpeg: 2.4 kHz sine, 0.5 ms attack, 6 ms decay, high-passed; for a number counting up"
-    },
     {
       "id": "click",
       "file": "sfx-library/click.wav",

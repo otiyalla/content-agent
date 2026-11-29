@@ -208,6 +208,10 @@ const n4 = (x: number) => Number(x.toFixed(4));
 /** How long before a cut an entrance must have finished, and the longest entrance (pop), in seconds. */
 const CUT_MARGIN = 0.05;
 const ENTRANCE = 0.38;
+/** When a big figure starts counting up, seconds into its scene. */
+const COUNT_FROM = 0.12;
+/** The shortest count-up, in seconds: a figure said right at the cut still rolls, and lands (with its hit) after. */
+const COUNT_MIN = 0.35;
 
 /**
  * Where a scene is in its animation: `t` seconds in. Everything on screen asks it how far along it is.
@@ -225,6 +229,11 @@ export class Motion {
   ) {}
 
   static readonly settled = new Motion(Infinity, 0, true);
+
+  /** The same scene, `t` seconds in. */
+  at(t: number): Motion {
+    return new Motion(t, this.len, this.hook, this.said);
+  }
 
   get still(): boolean {
     return this.t === Infinity;
@@ -283,9 +292,22 @@ export class Motion {
     return from + i * spread;
   }
 
-  /** When a slide's big figure lands: as it's said, else early. */
+  /**
+   * When a slide's big figure lands: as it's said, else early, but never before it has had COUNT_MIN to roll up.
+   * The picture, the ticks and the hit all land here.
+   */
   statLands(stat: string): number {
-    return Math.min(this.cue(stat, 0.8), Math.max(0.5, this.len - 0.4));
+    return Math.min(Math.max(this.cue(stat, 0.8), COUNT_FROM + COUNT_MIN), Math.max(0.5, this.len - 0.4));
+  }
+
+  /**
+   * How far a big figure has counted up (0 → 1): it rolls from just after the scene starts, fast then slowing,
+   * and lands as the voice says it. Already done in the hook. The picture (countTo) and the ticks both use it.
+   */
+  counting(stat: string): number {
+    if (this.hook) return 1;
+    const lands = this.statLands(stat);
+    return 1 - Math.pow(1 - this.p(COUNT_FROM, Math.max(COUNT_MIN, lands - COUNT_FROM)), 2);
   }
 
   /**
@@ -373,10 +395,7 @@ function visual(s: Slide, m: Motion): El {
   const after = (text: string) => 0.12 + plain(text).split(/\s+/).length * 0.045 + 0.3; // when a title has risen in
   switch (s.layout) {
     case 'stat': {
-      const lands = m.statLands(s.stat);
-      // Rolls up from the moment the scene starts and lands as the voice says it.
-      const from = 0.12;
-      const counting = m.hook ? 1 : 1 - Math.pow(1 - m.p(from, Math.max(0.35, lands - from)), 2);
+      const counting = m.counting(s.stat);
       return div({ flexDirection: 'column' }, [
         h('div', { fontSize: figureSize(s.stat, 880, 290), fontWeight: 800, color: sign(s.stat), letterSpacing: -12, lineHeight: 1, ...m.rise(0, 40) }, countTo(s.stat, counting)),
         title(s.title, [[40, 70], [999, 58]], m, 0.25, { marginTop: 30, letterSpacing: -1.5, lineHeight: 1.1 }),
@@ -576,9 +595,41 @@ export function captionAt(timed: TimedScene, t: number): CaptionState | null {
   return { text: parts[j].text, active, pop: clamp01((t - timed.chunks[j]) / 0.14) };
 }
 
+/** A count-up ticks on this many even steps of the roll (fewer if the figure has fewer values to show). */
+const TICK_STEPS = 12;
+/** No ticks this close to the landing (the hit covers it), and none closer together: a quick roll patters, not buzzes. */
+const TICK_GAP = 0.06;
+
+/**
+ * When a counting figure ticks, in seconds into its scene, on frames as the viewer sees them. It ticks as the roll
+ * passes each of TICK_STEPS even steps, and only if the number on screen has changed since the last tick (so "3x"
+ * ticks three times, not twelve). The roll is fast then slows, so the ticks start quick and spread out into the
+ * landing. None for a figure that doesn't count ("2:1").
+ */
+export function countTicks(stat: string, scene: Motion): number[] {
+  if (scene.hook || countTo(stat, 0) === stat) return []; // already landed, or shown as it is: nothing rolls
+  const lands = scene.statLands(stat);
+  const ticks: number[] = [];
+  let step = 0;
+  let shown = countTo(stat, 0);
+  for (let f = 1; f / FPS < lands - TICK_GAP; f++) {
+    const t = f / FPS;
+    const c = scene.at(t).counting(stat);
+    const now = countTo(stat, c);
+    const reached = Math.floor(c * TICK_STEPS);
+    if (reached > step && now !== shown && (!ticks.length || t - ticks[ticks.length - 1] >= TICK_GAP)) {
+      ticks.push(Number(t.toFixed(4)));
+      shown = now;
+    }
+    step = Math.max(step, reached);
+  }
+  return ticks;
+}
+
 /**
  * The sound effects, on the beats the picture already has: a whoosh into each new scene, a pop as each figure card
- * appears and a hit as a big number lands. The hook has none: it's on screen from the first frame.
+ * appears, ticks as a big number counts up and a hit as it lands. The hook has none: it's on screen from the first
+ * frame.
  */
 export function reelSoundCues(post: Pick<CalendarPost, 'slides'>, timed: TimedScene[], starts: number[]): SoundCue[] {
   const cues: SoundCue[] = [];
@@ -593,7 +644,10 @@ export function reelSoundCues(post: Pick<CalendarPost, 'slides'>, timed: TimedSc
       const at = m.cardAt(c.value, i);
       if (inScene(at)) cues.push({ kind: 'pop', at: starts[k] + at });
     });
-    if (slide.layout === 'stat' && inScene(m.statLands(slide.stat))) cues.push({ kind: 'hit', at: starts[k] + m.statLands(slide.stat) });
+    if (slide.layout === 'stat' && inScene(m.statLands(slide.stat))) {
+      cues.push({ kind: 'hit', at: starts[k] + m.statLands(slide.stat) });
+      for (const at of countTicks(slide.stat, m)) cues.push({ kind: 'tick', at: starts[k] + at });
+    }
   });
   return cues.sort((a, b) => a.at - b.at);
 }

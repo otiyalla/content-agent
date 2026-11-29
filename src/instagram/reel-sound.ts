@@ -16,8 +16,8 @@ import path from 'path';
 
 export const REEL_AUDIO_DIR = path.join(process.cwd(), 'assets', 'reel-audio');
 
-export type SfxKind = 'whoosh' | 'pop' | 'hit';
-export const SFX_KINDS: SfxKind[] = ['whoosh', 'pop', 'hit'];
+export type SfxKind = 'whoosh' | 'pop' | 'hit' | 'tick';
+export const SFX_KINDS: SfxKind[] = ['whoosh', 'pop', 'hit', 'tick'];
 
 /** Seconds into the whoosh where it's loudest; the whoosh starts this long before a cut so its peak lands on it. */
 export const WHOOSH_PEAK = 0.32;
@@ -54,7 +54,7 @@ export const MIX = {
   duck: { threshold: 0.02, ratio: 8, attack: 15, release: 380 },
   fadeIn: 0.4,
   fadeOut: 1.2,
-  sfxDb: { whoosh: -13, pop: -15, hit: -11 } as Record<SfxKind, number>,
+  sfxDb: { whoosh: -13, pop: -15, hit: -11, tick: -21 } as Record<SfxKind, number>,
 } as const;
 
 const warnedMissing = new Set<string>();
@@ -149,11 +149,19 @@ export function soundMix(o: { kit: SoundKit | null; seed: string; voice: string;
     filters.push('[key]anullsink');
   }
 
-  cues.forEach((c, i) => {
-    inputs.push('-i', path.join(kit!.dir, kit!.sfx[c.kind]!));
-    filters.push(`[${next++}:a]${stereo},volume=${MIX.sfxDb[c.kind]}dB,adelay=${Math.round(c.at * 1000)}:all=1[fx${i}]`);
-    parts.push(`[fx${i}]`);
-  });
+  // One input per kind of effect, split into a copy per cue (a count-up alone can have a dozen ticks).
+  let n = 0;
+  for (const kind of SFX_KINDS) {
+    const at = cues.filter((c) => c.kind === kind).map((c) => c.at);
+    if (!at.length) continue;
+    inputs.push('-i', path.join(kit!.dir, kit!.sfx[kind]!));
+    const copies = at.map((_, i) => `[${kind}${i}]`);
+    filters.push(`[${next++}:a]${stereo},volume=${MIX.sfxDb[kind]}dB${at.length > 1 ? `,asplit=${at.length}` : ''}${copies.join('')}`);
+    at.forEach((t, i) => {
+      filters.push(`${copies[i]}adelay=${Math.round(t * 1000)}:all=1[fx${n}]`);
+      parts.push(`[fx${n++}]`);
+    });
+  }
   filters.push(`${parts.join('')}amix=inputs=${parts.length}:normalize=0:duration=longest[mix]`);
   return { inputs, filters, out: '[mix]' };
 }

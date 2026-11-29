@@ -14,6 +14,7 @@ import { REEL_AUDIO_DIR, WHOOSH_PEAK, type KitTrack, type SfxKind } from './reel
 //           panning left to right, for the cut between scenes
 //   pop:    a short sine "bloop" that drops in pitch, as a figure card appears
 //   hit:    a sub thump with a noise transient and a short room, as a big number lands
+//   tick:   a tiny bright click, one each time a counting figure shows a new value
 //
 // It also makes a library of effects that nothing uses yet (SFX_LIBRARY, in sfx-library/), for future motion.
 //
@@ -89,6 +90,13 @@ export const SFX_RECIPES: Record<SfxKind, Recipe> = {
         `afade=t=out:st=0.7:d=0.2,aformat=channel_layouts=stereo`,
     ],
   },
+  tick: {
+    source: 'ffmpeg: 2.4 kHz sine, 0.5 ms attack, 6 ms decay, high-passed; one per step as a figure counts up',
+    args: () => [
+      '-f', 'lavfi', '-i', `aevalsrc='0.7*sin(2*PI*2400*t)*(1-exp(-t/0.0005))*exp(-t/0.006)':s=${RATE}:d=0.06`,
+      '-af', 'highpass=f=600,aformat=channel_layouts=stereo',
+    ],
+  },
 };
 
 /**
@@ -96,13 +104,6 @@ export const SFX_RECIPES: Record<SfxKind, Recipe> = {
  * motion needs a sound. They're listed in kit.json under sfxLibrary and change nothing in today's Reels.
  */
 export const SFX_LIBRARY: Record<string, Recipe> = {
-  tick: {
-    source: 'ffmpeg: 2.4 kHz sine, 0.5 ms attack, 6 ms decay, high-passed; for a number counting up',
-    args: () => [
-      '-f', 'lavfi', '-i', `aevalsrc='0.7*sin(2*PI*2400*t)*(1-exp(-t/0.0005))*exp(-t/0.006)':s=${RATE}:d=0.06`,
-      '-af', 'highpass=f=600,aformat=channel_layouts=stereo',
-    ],
-  },
   click: {
     source: 'ffmpeg: band-passed white noise burst (seed 11, 3 kHz, 3 ms decay) + 1.8 kHz sine (12 ms decay); a UI tap',
     args: () => [

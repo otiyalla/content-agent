@@ -2,25 +2,25 @@ name = "zenlot-cron-trigger"
 main = "src/index.ts"
 compatibility_date = "2026-11-01"
 workers_dev = false # no public URL
+preview_urls = false # nor per-version preview URLs
 
 [vars]
 GITHUB_REPO = "otiyalla/content-agent"
 WORKFLOW_FILE = "instagram.yml"
+# Sender for warning emails: an address on the subdomain onboarded in Email Sending (README "Warnings").
+ALERT_FROM = "alerts@alerts.zenlot.net"
 
-# UTC. Must match CRONS in src/index.ts and .github/workflows/instagram.yml.
+# UTC. Must match CRONS in src/worker.ts and .github/workflows/instagram.yml.
 [triggers]
 crons = ["7 13,14,18 * * *", "37 13-16,19,22 * * *", "0 16 * * SUN"]
 
 [observability]
 enabled = true
 
-# Secret (not in this file): GITHUB_TOKEN — set with `npx wrangler secret put GITHUB_TOKEN`.
+# Warning emails. "EMAIL" is the binding name the code uses (env.EMAIL), not an address.
+[[send_email]]
+name = "EMAIL"
 
-# Warning emails (README "Warnings"). Uncomment once the sending subdomain is set up in Cloudflare.
-# [[send_email]]
-# name = "EMAIL"
-#
-# and add under [vars]:
-# ALERT_FROM = "alerts@alerts.zenlot.net"
-#
-# Secret: ALERT_TO — the address that gets the warnings (kept out of this public file).
+# Secrets (not in this file):
+#   GITHUB_TOKEN — `npx wrangler secret put GITHUB_TOKEN`
+#   ALERT_TO     — the address that gets the warnings: `npx wrangler secret put ALERT_TO`

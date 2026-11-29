@@ -3,7 +3,7 @@ import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import * as z from 'zod/v4';
 import { env } from '../config/env';
 import { backupSteps, runChain } from '../services/llm-providers';
-import { ZENLOT_PRODUCT } from '../config/zenlot';
+import { FOUNDER_SIGN_OFF, ZENLOT_PRODUCT } from '../config/zenlot';
 import { screensForPrompt } from './screens';
 import { qaPost } from './qa';
 import { WeekPlanSchema, type WeekPlan, type PlannedPost, type CalendarPost } from './types';
@@ -72,6 +72,10 @@ Slide layouts available (field usage):
 - cta:      title (<= 8 words: the post's one ask, matching its ctaType; the template adds the button), body (<= 25 words; may mention Zenlot softly + "link in bio")
 - screen:   a REAL Zenlot app screenshot in a phone frame. kicker (1-2 words), title (<= 7 words), body (<= 14 words),
             screen = one of the screen ids below. All other fields empty. The top ~60% of the screenshot is visible.
+- sheet:    FOUNDER POST ONLY, at most once: the founder's real original Excel trading journal, the sheet Zenlot grew
+            out of. kicker (1-2 words), title (<= 7 words), body (<= 16 words). All other fields empty. The image shows
+            columns for entry, stop loss, take profit, pips, results and "Mistake for SL / Success for TP" notes.
+            Never quote figures from it, and never say what it shows about his results.
 
 Every slide must include the "screen" field: a screen id for layout "screen", otherwise "".
 
@@ -79,6 +83,8 @@ Every slide must include the "screen" field: a screen id for layout "screen", ot
 ${screensForPrompt()}
 
 Screen rules:
+- The "sheet" layout is not an app screen: use it only in the founder post, when that post's part of the story is the
+  spreadsheet (how it started, what it couldn't do, how it kept evolving).
 - The product post should use 2-3 "screen" slides (a founder post may use at most 1), preferring "hero" and "good" screens. Avoid "weak" screens.
 - A screen slide's title/body must describe what that screen visibly shows. Never claim something the screen doesn't show.
 - Don't use the same screen twice in a week. Only product and founder posts may use screen slides.
@@ -280,6 +286,17 @@ export function withFollowAsk(caption: string, series: string): string {
   return [...lines.slice(0, at), ask, '', ...lines.slice(at)].join('\n');
 }
 
+/** Signs a founder post's caption, before the follow ask and disclaimer. Adds it once. */
+export function withFounderSignOff(caption: string): string {
+  if (caption.includes(FOUNDER_SIGN_OFF)) return caption;
+  const lines = caption.trimEnd().split('\n');
+  const tail = lines.findIndex((l) => /not financial advice/i.test(l) || /^Follow @zenlot_app\b/i.test(l.trim()));
+  if (tail < 0) return `${lines.join('\n')}\n\n${FOUNDER_SIGN_OFF}`;
+  const head = lines.slice(0, tail);
+  while (head.length && !head.at(-1)!.trim()) head.pop();
+  return [...head, '', FOUNDER_SIGN_OFF, '', ...lines.slice(tail)].join('\n');
+}
+
 export function buildPrompt(ctx: PlanningContext): string {
   const slotLines = ctx.slots
     .map((s, i) => `  slot ${i}: ${s.day.toUpperCase()} ${s.hourUtc}:00 UTC — ${s.format} — series "${s.series}" — pillar ${s.pillars.join(' or ')}. ${s.brief}`)
@@ -331,9 +348,12 @@ Any post can be skipped or published late, so never refer to another post ("as M
 # Founder posts
 Written in the founder's own first-person voice ("I"), using ONLY the facts in the founder story above.
 Good angles: the spreadsheet that kept evolving; noticing more errors when off-plan than on-plan; journaling
-so you don't repeat a mistake; why he wanted to see the possible gain or loss before entering. Each founder
-post tells ONE part of the story, so over the weeks the account tells the whole thing. Never invent scenes,
-numbers, dates or outcomes. Never claim the founder is profitable or successful as a trader.
+so you don't repeat a mistake; why he wanted to see the possible gain or loss before entering; features the
+sheet could never have; journaling closer to each trade; the learning curve and research of building it; building
+for everyone's problem, not only his own. Each founder post tells ONE part of the story, so over the weeks the
+account tells the whole thing. Never invent scenes, numbers, dates or outcomes. Never claim the founder is
+profitable or successful as a trader. The caption is signed "${FOUNDER_SIGN_OFF}" automatically: don't sign it
+or name the founder yourself.
 Give the week a coherent theme so the posts reinforce each other.
 ${season ? `\n# Seasonal moment\n${season}\n` : ''}${events ? `\n# Market events this week (risk notes only)\n${events}\n` : ''}${ctx.notes ? `\nSteer from the team: ${ctx.notes}\nA "[brief:<id> slot:<day>]" tag means that one slot's post should answer the question that follows it, inside its series. It never makes a post about another company. Don't repeat the tag anywhere.\n` : ''}
 # Performance so far
@@ -412,6 +432,10 @@ export async function checkPlan(plan: WeekPlan, slots: Slot[], weekStart?: Date)
     const screenSlides = post.slides.filter((sl) => sl.layout === 'screen').length;
     if (!zenlotPost && screenSlides > 0) block('uses app screens but is not the product or founder post');
     if (post.pillar === 'founder' && screenSlides > 1) warn('founder post uses more than 1 screen');
+    const sheetSlides = post.slides.filter((sl) => sl.layout === 'sheet').length;
+    if (post.pillar !== 'founder' && sheetSlides > 0) block("shows the founder's spreadsheet but is not the founder post");
+    if (sheetSlides > 1) warn("shows the founder's spreadsheet more than once");
+    if (closing?.layout === 'sheet') warn("ends on the founder's spreadsheet, so its ask is not on the image; end with a cta slide");
     if (!slot.pillars.includes(post.pillar)) {
       const why = `(${slot.series}) must use pillar ${slot.pillars.join(' or ')}, not ${post.pillar}`;
       // A second Zenlot post breaks the one-a-week rule; any other pillar is only off-plan.
@@ -434,6 +458,7 @@ export async function checkPlan(plan: WeekPlan, slots: Slot[], weekStart?: Date)
     }
     // Repaired in place: a wording slip must never cost the week its plan.
     if (post.ctaType === 'follow') post.caption = withFollowAsk(post.caption, series);
+    if (post.pillar === 'founder') post.caption = withFounderSignOff(post.caption);
     // Swap unsupported maths symbols in place; anything still unrenderable or off-brand goes back to the model.
     // Also checks text fit, recomputes the maths and matches worked examples to app screens.
     try {

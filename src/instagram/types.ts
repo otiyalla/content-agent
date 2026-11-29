@@ -25,6 +25,7 @@ export const SLIDE_LAYOUTS = [
   'question', // engagement prompt: title = question, items = answer options
   'cta', // closing slide: title + body (save / share / follow prompt)
   'screen', // real app screenshot in a phone frame: kicker + title above, screen = which screenshot
+  'sheet', // founder post only: the founder's original Excel journal, kicker + title + body above it
 ] as const;
 
 export const PILLARS = [

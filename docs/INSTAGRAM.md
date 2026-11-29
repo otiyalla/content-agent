@@ -35,6 +35,11 @@ It ranks by follows per 1,000 reach once there are 10 follows; before that, by e
 | Sat | carousel | Weekend Review | journaling and weekly review |
 | Fri | Reel | (the source carousel's) | a carousel from that week, retold as a video |
 
+Founder posts ("From the Founder") are first person and use only the founder story in `src/config/zenlot.ts`. Their
+caption is signed "— Otonye, founder of Zenlot" by code (`FOUNDER_SIGN_OFF`). They may show the founder's original
+Excel journal once, with the `sheet` layout (`assets/founder/excel-journal.png`, his own screenshot cropped to the grid);
+no other post can. On X, founder ("personal") posts are 10% of the mix and are signed the same way when they fit.
+
 Until the account has 1,000 followers, at least 2 of the 5 posts ask people to follow, naming the series.
 The steps only a person can do are in [FIRST-FOLLOWERS.md](FIRST-FOLLOWERS.md).
 

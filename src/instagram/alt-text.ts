@@ -1,4 +1,4 @@
-import { SCREENS } from './screens';
+import { FOUNDER_SHEET, SCREENS } from './screens';
 import { slideAsk, type Ask } from './templates';
 import type { Slide } from './types';
 
@@ -26,6 +26,9 @@ export function slideAltText(slide: Slide, index: number, total: number, ask: As
   const prefix = total > 1 ? `Slide ${index + 1} of ${total}. ` : '';
   if (slide.layout === 'screen' && slide.screen) {
     return shorten(`${prefix}${sentence(slide.title)} ${sentence(slide.body)} ${SCREENS[slide.screen].alt}`);
+  }
+  if (slide.layout === 'sheet') {
+    return withAsk(`${prefix}${sentence(slide.title)} ${sentence(slide.body)} ${FOUNDER_SHEET.alt}`, slideAsk(slide, index, total, ask));
   }
   const parts = [
     slide.kicker,

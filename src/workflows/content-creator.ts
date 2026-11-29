@@ -1,14 +1,15 @@
 import { llmService, ContentType } from '../services/llm.service';
 import { twitterService } from '../services/social/twitter.service';
 import { NFA, X_LIMIT, outbox } from '../services/outbox.service';
-import { ZENLOT_LINKS } from '../config/zenlot';
+import { FOUNDER_SIGN_OFF, ZENLOT_LINKS } from '../config/zenlot';
 
-// Content mix strategy from Twitter Engager:
-// Educational 25% | Personal 20% | Commentary 20% | Engagement 15% | Promotional 10% | Entertainment 10%
-const CONTENT_CALENDAR: { type: ContentType; weight: number; topics: string[] }[] = [
+// Content mix strategy from Twitter Engager, with personal posts cut to 10% (the founder's call, 29 Nov 2026):
+// the founder story has nine facts, and at 20% it would start repeating within weeks.
+// Educational 35% | Personal 10% | Commentary 20% | Engagement 15% | Promotional 10% | Entertainment 10%
+export const CONTENT_CALENDAR: { type: ContentType; weight: number; topics: string[] }[] = [
   {
     type: 'educational',
-    weight: 25,
+    weight: 35,
     topics: [
       'Why most traders misuse risk-to-reward ratios',
       'The hidden psychology behind stop-loss avoidance',
@@ -20,13 +21,17 @@ const CONTENT_CALENDAR: { type: ContentType; weight: number; topics: string[] }[
   },
   {
     type: 'personal',
-    weight: 20,
+    weight: 10,
     topics: [
       'I made more mistakes when I traded off my rules than on them. That is why Zenlot exists',
       'My trading journal started as an Excel sheet that kept growing every week',
       'Why a spreadsheet journal stopped working for me (no new features, laptop only, copying sheets by hand)',
       'The feature I use most: seeing roughly what I could gain or lose before I enter',
-      'Writing down mistakes so I do not make the same one twice'
+      'Writing down mistakes so I do not make the same one twice',
+      'Building Zenlot meant I could finally add the features my spreadsheet never could',
+      'Journaling closer to each trade than my spreadsheet ever let me',
+      'The learning curve and research behind building Zenlot',
+      'I could not get people to fill in a survey, so I built for everyone\'s problem, not only mine',
     ],
   },
   {
@@ -80,6 +85,15 @@ export function withInstagram(text: string, type: ContentType, roll = Math.rando
   const added = `${text.trim()}\n\n${INSTAGRAM_LINE}`;
   const full = /not financial advice/i.test(added) ? added : `${added}\n\n${NFA}`;
   // Only a post that's already a thread may grow past one post; a short numbered list must stay whole.
+  const alreadyThread = text.includes('🧵') || text.length > X_LIMIT;
+  return alreadyThread || full.length <= X_LIMIT ? added : text;
+}
+
+/** Signs a founder post. Like the Instagram line, only when it still fits along with the disclaimer. */
+export function withSignOff(text: string, type: ContentType): string {
+  if (type !== 'personal' || text.includes(FOUNDER_SIGN_OFF)) return text;
+  const added = `${text.trim()}\n\n${FOUNDER_SIGN_OFF}`;
+  const full = /not financial advice/i.test(added) ? added : `${added}\n\n${NFA}`;
   const alreadyThread = text.includes('🧵') || text.length > X_LIMIT;
   return alreadyThread || full.length <= X_LIMIT ? added : text;
 }
@@ -138,8 +152,10 @@ async function runCreator() {
   console.log(generated.content);
   console.log('----------------------\n');
 
-  const content = withInstagram(generated.content, type);
-  if (content !== generated.content) console.log('🔗 Added the Instagram line.');
+  const signed = withSignOff(generated.content, type);
+  if (type === 'personal' && signed === generated.content) console.log('⚠️  Founder post too long to sign; posted without the sign-off.');
+  const content = withInstagram(signed, type);
+  if (content !== signed) console.log('🔗 Added the Instagram line.');
 
   if (generated.estimatedEngagement === 'low') {
     console.log('⚠️  Low estimated engagement. Review content before posting or regenerate.');

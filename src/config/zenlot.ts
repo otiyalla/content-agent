@@ -13,6 +13,9 @@ export const ZENLOT_LINKS = {
   instagramBio: 'https://info.zenlot.net/ig',
 } as const;
 
+/** How founder posts are signed (the founder's choice, 29 Nov 2026). Added to captions by code, never by the model. */
+export const FOUNDER_SIGN_OFF = '— Otonye, founder of Zenlot';
+
 export const ZENLOT_PRODUCT = `
 Zenlot is a free forex trading journal app for iOS and Android, in English, French and Spanish.
 Tagline: "Build discipline. Trade by your rules." It helps traders plan, record and review trades
@@ -45,7 +48,7 @@ What it does NOT do (never claim otherwise):
 - It is forex only (currency pairs, pips, lots).
 - It gives no financial advice or trade recommendations and does not guarantee results.
 
-Founder story (told by the founder, 2026-11-22). Use ONLY these facts; never add details such as
+Founder story (told by the founder, 2026-11-22, extended 2026-11-29). Use ONLY these facts; never add details such as
 account sizes, blown accounts, specific trades, years or numbers that are not written here:
 - While trading, the founder noticed he made more errors when he wasn't following his rules and
   process than when he was.
@@ -56,6 +59,11 @@ account sizes, blown accounts, specific trades, years or numbers that are not wr
   at his laptop, and had to maintain it by hand (creating new sheets and copying the previous table over).
 - Zenlot solved those problems. What he loves most: before entering a trade he can see roughly how
   much he stands to gain or lose, and tell easily whether it's a good or a bad trade.
+- Building Zenlot let him add features he could never add to the Excel sheet.
+- It also helped him journal more closely to his trades than he did before.
+- Building it came with challenges: there was a learning curve, and research he needed to do.
+- At the start, he found it difficult to get people to take part in a survey, so he built something
+  that solves everyone's problem instead of only his own.
 The purpose in one line: Zenlot was built to help traders improve discipline and trade by their rules.
 
 Coming next (in development, NOT available yet): a feature that spots setups matching your own written

@@ -4,13 +4,17 @@ import satori from 'satori';
 import { Resvg } from '@resvg/resvg-js';
 import jpeg from 'jpeg-js';
 import { COLORS, HANDLE, Z_MARK_DATA_URI, loadFonts } from './brand';
+import { loadCalendar } from './calendar';
+import { renderSlide } from './renderer';
+import type { CalendarPost } from './types';
 
 // ---------------------------------------------------------------------------
 // Renders a 1080x1920 Story that points at a feed post, from the post's cover
 // slide. The API can't do the app's "Add post to story" reshare, so this is the
 // stand-in for the Start here / Risk maths Highlights.
 //
-//   npm run ig:reshare -- <cover.jpg> <out.jpg> [kicker]
+//   npm run ig:reshare -- <week> <post-id> <out.jpg>      a planned feed post, e.g. 2026-W49 2026-W49-mon
+//   npm run ig:reshare -- <cover.jpg> <out.jpg> [heading]  any other image
 //   then: npm run ig:story -- <out.jpg> --now
 // ---------------------------------------------------------------------------
 
@@ -22,6 +26,20 @@ const h = (type: string, style: Record<string, unknown>, children?: unknown, ext
   type,
   props: { style: type === 'img' ? style : { display: 'flex', ...style }, children, ...extra },
 });
+
+/** The Story's heading. The cover already names its series, so the heading says what the Story is instead. */
+export const STORY_HEADING = 'New post';
+
+/**
+ * The cover of a feed post as the Story shows it: drawn again as a stand-alone image, without the slide counter
+ * and "Swipe", which do nothing in a Story.
+ */
+export const storyCover = (post: Pick<CalendarPost, 'slides'>): Promise<Buffer> => renderSlide(post.slides[0], 0, 1);
+
+/** The Story for a published feed post. */
+export async function reshareStoryFor(post: Pick<CalendarPost, 'slides'>): Promise<Buffer> {
+  return renderReshareStory(await storyCover(post), STORY_HEADING);
+}
 
 export async function renderReshareStory(coverJpg: Buffer, kicker: string): Promise<Buffer> {
   const src = `data:image/jpeg;base64,${coverJpg.toString('base64')}`;
@@ -62,13 +80,23 @@ export async function renderReshareStory(coverJpg: Buffer, kicker: string): Prom
   return Buffer.from(jpeg.encode({ data: Buffer.from(img.pixels), width: img.width, height: img.height }, 92).data);
 }
 
+/** The Story for a post in a week's calendar, the same one the publisher posts. */
+async function storyForPlannedPost(week: string, id: string): Promise<Buffer> {
+  const post = loadCalendar(week)?.posts.find((p) => p.id === id);
+  if (!post) throw new Error(`No post ${id} in the ${week} calendar`);
+  if (post.reel) throw new Error(`${id} is a Reel; Reels don't get a reshare Story`);
+  return reshareStoryFor(post);
+}
+
 if (require.main === module) {
-  const [cover, out, kicker = 'New post'] = process.argv.slice(2);
-  if (!cover || !out) {
-    console.error('Usage: npm run ig:reshare -- <cover.jpg> <out.jpg> [kicker]');
+  const args = process.argv.slice(2);
+  const planned = /^\d{4}-W\d{2}$/.test(args[0] ?? '');
+  const out = planned ? args[2] : args[1];
+  if (!args[0] || !args[1] || !out) {
+    console.error('Usage: npm run ig:reshare -- <week> <post-id> <out.jpg>   or   <cover.jpg> <out.jpg> [heading]');
     process.exit(1);
   }
-  renderReshareStory(fs.readFileSync(cover), kicker)
+  (planned ? storyForPlannedPost(args[0], args[1]) : renderReshareStory(fs.readFileSync(args[0]), args[2] ?? STORY_HEADING))
     .then((buf) => {
       fs.mkdirSync(path.dirname(out), { recursive: true });
       fs.writeFileSync(out, buf);

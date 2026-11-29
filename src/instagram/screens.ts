@@ -107,6 +107,25 @@ export const SCREENS: Record<ScreenId, ScreenInfo> = {
 const ROOT = path.join(process.cwd(), 'assets', 'app-screens');
 const cache = new Map<string, string>();
 
+/**
+ * The founder's original Excel trading journal: his own screenshot (29 Nov 2026), cropped to the grid so no
+ * account, avatar or browser chrome shows. Shown only by the "sheet" layout, in founder posts.
+ */
+export const FOUNDER_SHEET = {
+  file: path.join(process.cwd(), 'assets', 'founder', 'excel-journal.png'),
+  width: 1470,
+  height: 585,
+  alt: "The founder's original Excel trading journal: rows of forex trades with entry, stop loss, take profit, pips, results and a column for the mistake behind each loss.",
+} as const;
+
+export function sheetDataUri(): string {
+  const hit = cache.get('founder-sheet');
+  if (hit) return hit;
+  const uri = `data:image/png;base64,${fs.readFileSync(FOUNDER_SHEET.file).toString('base64')}`;
+  cache.set('founder-sheet', uri);
+  return uri;
+}
+
 export function screenDataUri(id: ScreenId, lang: ScreenLang = 'en'): string {
   const key = `${lang}/${id}`;
   const hit = cache.get(key);

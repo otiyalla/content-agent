@@ -136,7 +136,7 @@ Reply in this exact JSON format:
       educational:
         'Write an educational thread that teaches a specific risk management concept. Lead with a strong hook, deliver 3-5 numbered insights, end with an actionable takeaway.',
       personal:
-        'Write a first-person post from the founder about building Zenlot, using ONLY the facts in the founder story above (never invent scenes, numbers or outcomes). Authentic, not polished.',
+        'Write a first-person post from the founder about building Zenlot, using ONLY the facts in the founder story above (never invent scenes, numbers or outcomes). Authentic, not polished. Keep it short and don\'t sign it: the sign-off is added automatically.',
       commentary:
         'Write sharp commentary on a common trader habit or a piece of popular trading advice. Contrarian but backed by logic. Never comment on current market moves or prices.',
       engagement:

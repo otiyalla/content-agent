@@ -1,6 +1,6 @@
 import { COLORS, CANVAS, HANDLE, Z_MARK_DATA_URI } from './brand';
 import type { PlannedPost, Slide } from './types';
-import { SCREENS, screenDataUri } from './screens';
+import { FOUNDER_SHEET, SCREENS, screenDataUri, sheetDataUri } from './screens';
 
 // ---------------------------------------------------------------------------
 // Slide templates, expressed as satori element trees (React-element-shaped
@@ -480,6 +480,32 @@ function screenText(s: Slide): El {
   ]);
 }
 
+/**
+ * The founder's original Excel journal, full width under the text. Founder posts only; the image is never
+ * altered, and it's labelled as the original spreadsheet rather than example data.
+ */
+function sheet(s: Slide): El {
+  const width = CANVAS.width - FRAME.padX * 2 - 4; // inside the 2px border
+  const height = Math.round((width * FOUNDER_SHEET.height) / FOUNDER_SHEET.width);
+  const label = h(
+    'div',
+    { fontSize: 30, fontWeight: 700, letterSpacing: 2, textTransform: 'uppercase', color: COLORS.muted },
+    'The original sheet',
+  );
+  return div({ flexDirection: 'column', gap: 44, width: '100%' }, [
+    div({ flexDirection: 'column', gap: 24 }, [
+      div({ alignItems: 'center', flexWrap: 'wrap', columnGap: 24, rowGap: 16 }, [s.kicker ? kickerPill(s.kicker) : '', label]),
+      title(s.title, { fontSize: Math.min(fit(s.title, TITLE_SIZES), 68) }),
+      s.body ? body(s.body, { fontSize: 32 }) : '',
+    ]),
+    div(
+      // No drop shadow: the layout check measures every drawn pixel, and a blur would read as overflow.
+      { flexShrink: 0, borderRadius: 24, overflow: 'hidden', border: '2px solid rgba(255,255,255,0.18)' },
+      h('img', { width, height }, undefined, { src: sheetDataUri(), width, height }),
+    ),
+  ]);
+}
+
 const LAYOUTS: Record<Slide['layout'], (s: Slide, opts: LayoutOpts) => El> = {
   cover,
   point,
@@ -490,6 +516,7 @@ const LAYOUTS: Record<Slide['layout'], (s: Slide, opts: LayoutOpts) => El> = {
   question,
   cta,
   screen,
+  sheet,
 };
 
 const ASK_ICONS: Record<NonNullable<Ask['ctaType']>, (c: string) => string> = {

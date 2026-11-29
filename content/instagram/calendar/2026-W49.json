@@ -1,0 +1,552 @@
+{
+  "week": "2026-W49",
+  "theme": "Decide before the moment decides for you: rules, sizes and reviews set in advance, not mid-trade.",
+  "generatedAt": "2026-11-29T16:04:08.802Z",
+  "posts": [
+    {
+      "id": "2026-W49-mon",
+      "scheduledAt": "2026-11-30T13:00:00.000Z",
+      "status": "scheduled",
+      "pillar": "risk-math",
+      "topic": "Slippage maths: how a stop that fills worse turns 1% risk into 1.3%, and how smaller size limits it around the US jobs report",
+      "topicId": "position-sizing",
+      "slides": [
+        {
+          "layout": "cover",
+          "kicker": "Survival Maths",
+          "title": "Your stop is a **level**, not a guarantee",
+          "body": "The maths of a worse fill, and how to size for it.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "stat",
+          "kicker": "",
+          "title": "What a 1% risk can really cost",
+          "body": "Illustrative: a 20-pip stop fills 6 pips worse. 1% x 26 / 20 = **1.3%** lost, not 1%.",
+          "stat": "1.3%",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "point",
+          "kicker": "01",
+          "title": "Size the trade from the **stop**",
+          "body": "Illustrative: 5,000 account, 1% risk = 50. Stop 20 pips, pip value 10 per standard lot: 50 / (20 x 10) = **0.25 lots**.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "point",
+          "kicker": "02",
+          "title": "Then the stop fills 6 pips worse",
+          "body": "0.25 x 26 x 10 = 65. 65 / 5,000 = **1.3%** of the account. 65 / 50 = 1.3 times the risk you planned.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "point",
+          "kicker": "03",
+          "title": "Why it happens around **big releases**",
+          "body": "Around releases like the US jobs report, Friday 4 December, spreads can widen and a stop can fill worse than its level.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "stat",
+          "kicker": "",
+          "title": "Same slip, half the size",
+          "body": "Risk 0.5%: 25 / (20 x 10) = 0.125 lots. 0.125 x 26 x 10 = 32.5. 32.5 / 5,000 = **0.65%**.",
+          "stat": "0.65%",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "list",
+          "kicker": "Your rule",
+          "title": "Decide your **release rule** in advance",
+          "body": "",
+          "stat": "",
+          "items": [
+            "Check the calendar before entering",
+            "Stand aside",
+            "Trade smaller",
+            "Wait for spreads to settle"
+          ],
+          "screen": ""
+        },
+        {
+          "layout": "cta",
+          "kicker": "",
+          "title": "Follow for more **Survival Maths**",
+          "body": "Worked risk maths you can re-check yourself.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        }
+      ],
+      "caption": "A 1% risk can cost 1.3% without you changing a single thing.\n\nYour stop is an order at a level, not a promise. Around big releases, spreads can widen and a stop can fill worse than that level.\n\nIllustrative: 5,000 account, 1% risk = 50. A 20-pip stop with a pip value of 10 per standard lot gives 50 / (20 x 10) = 0.25 lots. Fill 6 pips worse and the loss is 0.25 x 26 x 10 = 65, or 1.3%. Pip value depends on the pair and your account currency, so run it with your own numbers.\n\nOne more thing: on many platforms the chart shows the bid, while a short position's stop is triggered by the ask. When spreads widen, that stop can be hit even if the chart never touched it.\n\nThe US jobs report lands Friday 4 December. Check the calendar before entering and decide your rule now: stand aside, trade smaller, or wait for spreads to settle.\n\nFollow for more Survival Maths.\n\nEducational content, not financial advice.",
+      "hashtags": [
+        "positionsizing",
+        "riskmanagement",
+        "forextrading",
+        "economiccalendar"
+      ],
+      "altText": "Carousel cover with the series label Survival Maths and the headline: Your stop is a level, not a guarantee. Subtitle: the maths of a worse fill, and how to size for it.",
+      "hookType": "contrarian",
+      "ctaType": "follow",
+      "series": "Survival Maths",
+      "rationale": "Not enough data yet, so this follows the brief: a fresh risk-math angle (slippage) not covered by the earlier drawdown and sizing posts, with every figure shown as a checkable sum. It uses the US jobs report as a pure risk-process reminder with no market view. Slide 2 works as a stand-alone hook.",
+      "previewHash": "a3cb139fa8a3ca06",
+      "previewRenderHash": "398782e318d229e0",
+      "previewedAt": "2026-11-29T16:07:47.107Z"
+    },
+    {
+      "id": "2026-W49-tue",
+      "scheduledAt": "2026-12-01T13:00:00.000Z",
+      "status": "scheduled",
+      "pillar": "myth-busting",
+      "topic": "Myth: you can set your stop after entering. Fact: the stop comes first because it sets size and R",
+      "topicId": "trade-planning",
+      "slides": [
+        {
+          "layout": "mythfact",
+          "kicker": "Pre-Trade Check",
+          "title": "You can set your stop once you're in the trade.",
+          "body": "Set the **stop before entry**. It decides your size and your R. A stop chosen after entry gets chosen by your open P/L.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        }
+      ],
+      "caption": "A stop chosen after entry is chosen by your open P/L, not by your plan.\n\nThe stop is the first number of a trade, not the last. It tells you where your idea is wrong, and that distance sets everything else: your lot size, your risk in account currency, and your reward-to-risk.\n\nEnter first and decide later, and the stop drifts to wherever the loss still feels bearable. That's how a planned 1% quietly becomes 2% or more.\n\nA quick test before every entry: can you say, in one sentence, what price would prove this trade wrong? If not, the trade isn't planned yet.\n\nSave this for your next pre-trade check.\n\nEducational content, not financial advice.",
+      "hashtags": [
+        "tradingplan",
+        "stoploss",
+        "forexeducation",
+        "tradingrules"
+      ],
+      "altText": "Myth vs fact card. Myth: you can set your stop once you're in the trade. Fact: set the stop before entry, because it decides your size and your R.",
+      "hookType": "myth",
+      "ctaType": "save",
+      "series": "Pre-Trade Check",
+      "rationale": "Not enough data yet. A single mythfact is a saveable format and adds a new pre-trade rule rather than repeating the earlier six-point checklist. It supports the week's theme of deciding before the moment.",
+      "previewHash": "7c11e32922efcbe0",
+      "previewRenderHash": "0ba7e59b85c55d6c",
+      "previewedAt": "2026-11-29T16:07:47.107Z"
+    },
+    {
+      "id": "2026-W49-wed",
+      "scheduledAt": "2026-12-02T13:00:00.000Z",
+      "status": "scheduled",
+      "pillar": "founder",
+      "topic": "From the Founder: why I started journaling mistakes in an Excel sheet, what the sheet couldn't do, and how it evolved into Zenlot",
+      "topicId": "zenlot",
+      "slides": [
+        {
+          "layout": "cover",
+          "kicker": "From the Founder",
+          "title": "I didn't want to make the **same mistake** twice",
+          "body": "So I started writing them down. In a spreadsheet.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "point",
+          "kicker": "What I noticed",
+          "title": "More errors **off-plan** than on it",
+          "body": "While trading, I noticed I made more errors when I wasn't following my rules and process than when I was.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "sheet",
+          "kicker": "The original",
+          "title": "Where it started: an **Excel sheet**",
+          "body": "Entry, stop, target, pips, results, and a note on each mistake or success.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "list",
+          "kicker": "Its limits",
+          "title": "What the sheet **couldn't do**",
+          "body": "",
+          "stat": "",
+          "items": [
+            "No room for new features",
+            "Journaling meant being at my laptop",
+            "Making new sheets by hand",
+            "Copying the old table over"
+          ],
+          "screen": ""
+        },
+        {
+          "layout": "point",
+          "kicker": "It kept evolving",
+          "title": "Weeks, then months, of **changes**",
+          "body": "The sheet kept evolving until it became Zenlot. I could add features the spreadsheet never could, and journal **closer to each trade**.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "screen",
+          "kicker": "Now",
+          "title": "A written **trading plan**, on my phone",
+          "body": "A weekly plan: review last week's trades and mistakes, then plan ahead.",
+          "stat": "",
+          "items": [],
+          "screen": "journal"
+        },
+        {
+          "layout": "cta",
+          "kicker": "",
+          "title": "Tell me: where do **you** journal?",
+          "body": "Zenlot is free on iOS and Android. Link in bio.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        }
+      ],
+      "caption": "I noticed something while trading: my errors came more often when I wasn't following my rules.\n\nMore often off-plan than on it. So I needed somewhere to write down my experience, my mistakes and what I noticed in the market, so I wouldn't make the same mistake twice.\n\nThat place was an Excel sheet.\n\nIt worked, up to a point. I couldn't add features. I couldn't easily journal a trade unless I was at my laptop. And I maintained it by hand, creating new sheets and copying the previous table over.\n\nOver weeks and months it kept evolving until it became Zenlot, now free on iOS and Android. What I love most: before entering a trade, I can see roughly how much I stand to gain or lose, and tell easily whether it's a good or a bad trade.\n\nWhere do you keep your trading notes today: a sheet, a notebook, an app, or nowhere yet? Tell me in the comments.\n\n— Otonye, founder of Zenlot\n\nEducational content, not financial advice.",
+      "hashtags": [
+        "tradingjournal",
+        "founderstory",
+        "forextrader",
+        "buildinpublic"
+      ],
+      "altText": "Carousel cover with the series label From the Founder and the headline: I didn't want to make the same mistake twice. Subtitle: so I started writing them down, in a spreadsheet.",
+      "hookType": "story",
+      "ctaType": "comment",
+      "series": "From the Founder",
+      "rationale": "The most recent Zenlot post was product, so this week is founder. It is the first founder post, so it tells the origin part only: errors off-plan, the Excel sheet and its limits, using only the stated facts, with the sheet layout and one journal screen. Not enough data yet to judge formats; a comment ask suits a personal story.",
+      "previewHash": "a707112b02188546",
+      "previewRenderHash": "a5f6e4c6c44b8b7b",
+      "previewedAt": "2026-11-29T16:07:47.107Z"
+    },
+    {
+      "id": "2026-W49-thu",
+      "scheduledAt": "2026-12-03T13:00:00.000Z",
+      "status": "scheduled",
+      "pillar": "psychology",
+      "topic": "Hypothetical: two 1% losses in a day, then an off-plan setup appears; what do you do?",
+      "topicId": "discipline",
+      "slides": [
+        {
+          "layout": "question",
+          "kicker": "Trader's Mind",
+          "title": "An **off-plan** setup appears. Your move?",
+          "body": "Hypothetical: two 1% losses today.",
+          "stat": "",
+          "items": [
+            "Take it, full size",
+            "Take it, double size",
+            "Close the platform",
+            "Wait for a plan setup"
+          ],
+          "screen": ""
+        }
+      ],
+      "caption": "Hypothetical: two losses before 12:00 UTC. Then a setup appears that isn't in your plan.\n\nThis trader risks 1% per trade. Two losses leave them down about 2% (0.99 x 0.99 = 98.01% of the account left). Nothing unusual. Losing runs like this are normal.\n\nThe danger is the next decision. After a loss, an off-plan trade rarely looks like revenge. It looks like an opportunity, and the urge to size up looks like confidence.\n\nThe extra insight: this choice is easiest made before the day starts, not during it. A written rule such as \"after two losses, I stop for the day\" turns a hard decision into one you've already made.\n\nWhich would you honestly pick? Tell us in the comments, no judgement.\n\nEducational content, not financial advice.",
+      "hashtags": [
+        "tradingpsychology",
+        "revengetrading",
+        "tradingdiscipline",
+        "forextrader"
+      ],
+      "altText": "Question card labelled Trader's Mind: An off-plan setup appears. Your move? Hypothetical: two 1% losses today. Options: take it full size, double size, close the platform, wait for a plan setup.",
+      "hookType": "question",
+      "ctaType": "comment",
+      "series": "Trader's Mind",
+      "rationale": "This is the week's single clearly labelled hypothetical, in its natural home. The only question layout this week, chosen to test interactive engagement, since there is not enough data yet. It avoids repeating the earlier losing-streak angle by focusing on the decision after losses.",
+      "previewHash": "92cc4055308fb636",
+      "previewRenderHash": "e0050ff8342b1522",
+      "previewedAt": "2026-11-29T16:07:47.107Z"
+    },
+    {
+      "id": "2026-W49-sat",
+      "scheduledAt": "2026-12-05T13:00:00.000Z",
+      "status": "scheduled",
+      "pillar": "journaling",
+      "topic": "Weekend review: grade each trade on process and outcome using four boxes, track your off-plan rate, write one rule",
+      "topicId": "journaling",
+      "slides": [
+        {
+          "layout": "cover",
+          "kicker": "Weekend Review",
+          "title": "Grade the **process**, not just the result",
+          "body": "A four-box review for every trade this week.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "point",
+          "kicker": "",
+          "title": "A winning trade can still be a **mistake**",
+          "body": "Break your rules and win, and the market has paid you for a habit that can cost you later.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "list",
+          "kicker": "The four boxes",
+          "title": "Every trade lands in **one box**",
+          "body": "",
+          "stat": "",
+          "items": [
+            "Followed plan, won: earned",
+            "Followed plan, lost: cost of trading",
+            "Broke plan, won: luck",
+            "Broke plan, lost: lesson"
+          ],
+          "screen": ""
+        },
+        {
+          "layout": "point",
+          "kicker": "Step 1",
+          "title": "Ask about the **plan** before the P/L",
+          "body": "Use your notes, not memory. For each trade, answer one question first: did I follow my plan? Only then look at the result.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "stat",
+          "kicker": "Step 2",
+          "title": "Your off-plan rate this week",
+          "body": "Illustrative: 8 trades, 3 broke the plan. 3 / 8 = **37.5%**. Track this number weekly, next to your P/L.",
+          "stat": "37.5%",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "point",
+          "kicker": "Step 3",
+          "title": "Write **one rule** for next week",
+          "body": "Read the broke-plan boxes together. Look for the common trigger: time of day, the trade after a loss, an unfamiliar pair. Write one rule for it.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "cta",
+          "kicker": "",
+          "title": "Follow for more **Weekend Review**",
+          "body": "Simple ways to read your own record and improve your process.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        }
+      ],
+      "caption": "Your best trade this week might have been a loss.\n\nA trade that followed your plan and hit its stop did its job. A trade that broke your plan and won taught you the wrong lesson.\n\nThis weekend, sort every trade into four boxes: followed plan or broke plan, won or lost. Then count the off-plan trades. Illustrative: 3 off-plan trades out of 8 = 37.5%.\n\nThe extra insight: grade the process before you look at the P/L. Once you've seen the result, it quietly grades the trade for you. A winner starts to feel well planned and a loser starts to feel careless, whatever actually happened.\n\nThen write one rule for the pattern you find. Just one, so you can tell next week whether it worked.\n\nFollow for more Weekend Review.\n\nEducational content, not financial advice.",
+      "hashtags": [
+        "tradingjournal",
+        "tradereview",
+        "processoveroutcome",
+        "forexeducation"
+      ],
+      "altText": "Carousel cover with the series label Weekend Review and the headline: Grade the process, not just the result. Subtitle: a four-box review for every trade this week.",
+      "hookType": "how-to",
+      "ctaType": "follow",
+      "series": "Weekend Review",
+      "rationale": "Not enough data yet, so this follows the brief. It is the account's journaling content: a repeatable process-over-outcome review with a checkable off-plan rate. Second follow CTA of the week, naming the series, as the account is new. Slide 2 stands alone as a contrarian hook.",
+      "previewHash": "e3d0381b7cf88cf3",
+      "previewRenderHash": "405f2dadb3fe414f",
+      "previewedAt": "2026-11-29T16:07:47.107Z"
+    },
+    {
+      "id": "2026-W49-fri",
+      "format": "reel",
+      "scheduledAt": "2026-12-04T13:00:00.000Z",
+      "status": "scheduled",
+      "pillar": "risk-math",
+      "topic": "Reel: Slippage maths: how a stop that fills worse turns 1% risk into 1.3%, and how smaller size limits it around the US jobs report",
+      "topicId": "position-sizing",
+      "slides": [
+        {
+          "layout": "cover",
+          "kicker": "Survival Maths",
+          "title": "Your stop is a **level**, not a guarantee",
+          "body": "The maths of a worse fill, and how to size for it.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "stat",
+          "kicker": "",
+          "title": "What a 1% risk can really cost",
+          "body": "Illustrative: a 20-pip stop fills 6 pips worse. 1% x 26 / 20 = **1.3%** lost, not 1%.",
+          "stat": "1.3%",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "point",
+          "kicker": "01",
+          "title": "Size the trade from the **stop**",
+          "body": "Illustrative: 5,000 account, 1% risk = 50. Stop 20 pips, pip value 10 per standard lot: 50 / (20 x 10) = **0.25 lots**.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "point",
+          "kicker": "02",
+          "title": "Then the stop fills 6 pips worse",
+          "body": "0.25 x 26 x 10 = 65. 65 / 5,000 = **1.3%** of the account. 65 / 50 = 1.3 times the risk you planned.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "point",
+          "kicker": "03",
+          "title": "Why it happens around **big releases**",
+          "body": "Around releases like the US jobs report, Friday 4 December, spreads can widen and a stop can fill worse than its level.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "stat",
+          "kicker": "",
+          "title": "Same slip, half the size",
+          "body": "Risk 0.5%: 25 / (20 x 10) = 0.125 lots. 0.125 x 26 x 10 = 32.5. 32.5 / 5,000 = **0.65%**.",
+          "stat": "0.65%",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "list",
+          "kicker": "Your rule",
+          "title": "Decide your **release rule** in advance",
+          "body": "",
+          "stat": "",
+          "items": [
+            "Check the calendar before entering",
+            "Stand aside",
+            "Trade smaller",
+            "Wait for spreads to settle"
+          ],
+          "screen": ""
+        },
+        {
+          "layout": "cta",
+          "kicker": "",
+          "title": "Follow for more **Survival Maths**",
+          "body": "Worked risk maths you can re-check yourself.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        }
+      ],
+      "caption": "Your stop-loss sets a level. It doesn't set the price you get.\n\nIllustrative: a 20-pip stop that fills 6 pips worse turns a planned 1% loss into 1.3%. Halve the risk to 0.5% and the same slip costs 0.65%.\n\nSlippage is most likely when spreads widen around big releases. So size from the stop, and decide your release rule before the calendar decides it for you.\n\nPip value depends on the pair and your account currency, so rerun the maths with your own numbers.\n\nSave this for your next high-impact release.\n\nFollow @zenlot_app for more Survival Maths.\n\nEducational content, not financial advice.",
+      "hashtags": [
+        "forextrading",
+        "riskmanagement",
+        "positionsizing",
+        "forexeducation",
+        "slippage"
+      ],
+      "altText": "Carousel cover with the series label Survival Maths and the headline: Your stop is a level, not a guarantee. Subtitle: the maths of a worse fill, and how to size for it.",
+      "hookType": "contrarian",
+      "ctaType": "follow",
+      "series": "Survival Maths",
+      "rationale": "Reel version of 2026-W49-mon, so the same lesson reaches people who watch Reels.",
+      "reel": {
+        "from": "2026-W49-mon",
+        "scenes": [
+          {
+            "slide": 0,
+            "say": "Your stop is a level, not a guarantee. A 1% risk can really cost 1.3%.",
+            "cards": []
+          },
+          {
+            "slide": 1,
+            "say": "Say your 20-pip stop fills 6 pips worse. That's 1% times 26 over 20. You lose 1.3%, not 1%.",
+            "cards": [
+              {
+                "label": "Planned risk",
+                "value": "1%"
+              },
+              {
+                "label": "Lost after 6-pip slip",
+                "value": "1.3%"
+              }
+            ]
+          },
+          {
+            "slide": 2,
+            "say": "Size from the stop. 5,000 account, 1% risk is 50. 50 over 20 pips times 10 gives 0.25 lots.",
+            "cards": []
+          },
+          {
+            "slide": 3,
+            "say": "Fill 6 pips worse: 0.25 times 26 times 10 is 65. That's 1.3%, or 1.3 times your plan.",
+            "cards": [
+              {
+                "label": "Planned loss",
+                "value": "50"
+              },
+              {
+                "label": "Actual loss",
+                "value": "65"
+              }
+            ]
+          },
+          {
+            "slide": 4,
+            "say": "It happens around big releases, like the US jobs report. Spreads can widen, and a stop can fill past its level.",
+            "cards": []
+          },
+          {
+            "slide": 5,
+            "say": "Same slip at 0.5% risk? That's 0.125 lots, and the loss is 0.65%. Half the size, half the damage.",
+            "cards": [
+              {
+                "label": "Loss at 1% risk",
+                "value": "1.3%"
+              },
+              {
+                "label": "Loss at 0.5% risk",
+                "value": "0.65%"
+              }
+            ]
+          },
+          {
+            "slide": 6,
+            "say": "Decide your release rule in advance. Check the calendar, then stand aside, trade smaller, or wait for spreads to settle.",
+            "cards": []
+          },
+          {
+            "slide": 7,
+            "say": "Follow for more Survival Maths you can re-check yourself. Educational, not financial advice.",
+            "cards": []
+          }
+        ],
+        "video": {
+          "fingerprint": "fec7afe5cf546aaa",
+          "file": "out/instagram/2026-W49/2026-W49-fri.mp4",
+          "seconds": 77.3,
+          "renderedAt": "2026-11-29T16:07:41.439Z",
+          "url": "https://social.zenlot.net/instagram/2026-W49/2026-W49-fri/reel-f3313a7d50c8.mp4",
+          "coverUrl": "https://social.zenlot.net/instagram/2026-W49/2026-W49-fri/reel-cover-0b76add607cf.jpg"
+        }
+      },
+      "previewHash": "1a732299c4f10c74",
+      "previewRenderHash": "fec7afe5cf546aaa",
+      "previewedAt": "2026-11-29T16:07:47.107Z"
+    }
+  ]
+}

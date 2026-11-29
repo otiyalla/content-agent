@@ -95,13 +95,13 @@
         "storyMediaId": "18646742305047479"
       },
       "insights": {
-        "fetchedAt": "2026-11-25T14:07:39.598Z",
-        "reach": 7,
+        "fetchedAt": "2026-11-29T16:01:24.289Z",
+        "reach": 12,
         "saved": 0,
         "shares": 0,
-        "likes": 0,
+        "likes": 3,
         "comments": 0,
-        "views": 10,
+        "views": 23,
         "follows": 0,
         "profileVisits": 0,
         "linkTaps": 0
@@ -170,13 +170,13 @@
         ]
       },
       "insights": {
-        "fetchedAt": "2026-11-26T14:07:24.003Z",
-        "reach": 4,
+        "fetchedAt": "2026-11-29T16:01:25.228Z",
+        "reach": 10,
         "saved": 0,
         "shares": 1,
-        "likes": 0,
+        "likes": 3,
         "comments": 0,
-        "views": 4,
+        "views": 16,
         "follows": 0,
         "profileVisits": 0,
         "linkTaps": 0
@@ -303,13 +303,13 @@
         ]
       },
       "insights": {
-        "fetchedAt": "2026-11-27T14:07:28.999Z",
-        "reach": 6,
+        "fetchedAt": "2026-11-29T16:01:26.121Z",
+        "reach": 9,
         "saved": 0,
         "shares": 0,
-        "likes": 3,
+        "likes": 4,
         "comments": 0,
-        "views": 13,
+        "views": 18,
         "follows": 0,
         "profileVisits": 0,
         "linkTaps": 0
@@ -371,13 +371,13 @@
         ]
       },
       "insights": {
-        "fetchedAt": "2026-11-28T14:08:24.677Z",
-        "reach": 10,
+        "fetchedAt": "2026-11-29T16:01:27.175Z",
+        "reach": 11,
         "saved": 0,
         "shares": 0,
-        "likes": 4,
+        "likes": 5,
         "comments": 0,
-        "views": 17,
+        "views": 18,
         "follows": 0,
         "profileVisits": 0,
         "linkTaps": 0
@@ -487,6 +487,18 @@
           "https://social.zenlot.net/instagram/2026-W48/2026-W48-sat/5-ab97be4d9011.jpg",
           "https://social.zenlot.net/instagram/2026-W48/2026-W48-sat/6-22ec3538ab28.jpg"
         ]
+      },
+      "insights": {
+        "fetchedAt": "2026-11-29T16:01:28.221Z",
+        "reach": 3,
+        "saved": 0,
+        "shares": 0,
+        "likes": 1,
+        "comments": 0,
+        "views": 4,
+        "follows": 0,
+        "profileVisits": 0,
+        "linkTaps": 0
       }
     }
   ]

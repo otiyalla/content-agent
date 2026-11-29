@@ -10,7 +10,7 @@ WORKFLOW_FILE = "instagram.yml"
 # Sender for warning emails: an address on the subdomain onboarded in Email Sending (README "Warnings").
 ALERT_FROM = "alerts@alerts.zenlot.net"
 
-# UTC. Must match CRONS in src/index.ts and .github/workflows/instagram.yml.
+# UTC. Must match CRONS in src/worker.ts and .github/workflows/instagram.yml.
 [triggers]
 crons = ["7 13,14,18 * * *", "37 13-16,19,22 * * *", "0 16 * * SUN"]
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import fs from 'fs';
-import { CRONS, WATCH_HOUR, run, type Env } from '../cron-trigger/src/index';
+import { CRONS, WATCH_HOUR, run, type Env } from '../cron-trigger/src/worker';
 import { nextPublishRun } from '../src/instagram/approval';
 import { isoWeekId } from '../src/instagram/calendar';
 import { calendarProblems, nextRun, tokenProblem, weekId, weeksToWatch, type WatchedPost } from '../src/instagram/watch';

@@ -48,7 +48,7 @@ late. If GitHub's schedule and the Worker both stop, only someone looking would 
 
 ## Changing times
 
-Keep 19 in the comments hours, or change `WATCH_HOUR` in `src/index.ts` too: the daily check runs then. Edit the cron in three places together: `wrangler.toml` `[triggers]`, `CRONS` in `src/index.ts`, and the
+Keep 19 in the comments hours, or change `WATCH_HOUR` in `src/worker.ts` too: the daily check runs then. Edit the cron in three places together: `wrangler.toml` `[triggers]`, `CRONS` in `src/worker.ts`, and the
 workflow's `schedule:`. Then `npx wrangler deploy` from this folder.
 
 ## Checking it

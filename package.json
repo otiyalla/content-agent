@@ -23,7 +23,9 @@
     "ig:repreview": "ts-node src/workflows/instagram-repreview.ts",
     "ig:story": "ts-node src/workflows/instagram-story.ts",
     "ig:reshare": "ts-node src/instagram/reshare-story.ts",
-    "run:digest": "ts-node src/workflows/outbox-digest.ts"
+    "run:digest": "ts-node src/workflows/outbox-digest.ts",
+    "ig:sfx": "ts-node src/instagram/reel-sfx.ts",
+    "ig:music": "ts-node src/instagram/reel-music.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.10.0",

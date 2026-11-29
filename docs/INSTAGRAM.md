@@ -85,12 +85,38 @@ the on-screen captions, so it works with the sound off.
 - **Video**: ffmpeg (installed by the workflow; locally set `FFMPEG_PATH`). 1080x1920, H.264, 30 fps, AAC 48 kHz,
   about -14 LUFS, moov atom first. Everything important stays clear of Instagram's header (top ~220px), caption
   and buttons (bottom ~420px and the right edge).
+- **Motion** (`Motion` in `reel.ts`): every frame is drawn from the scene's timeline. Titles rise in word by word,
+  big figures count up and land as the voice says them, figure cards pop in as their value is said, the slide
+  punches (a quick scale bump) when a figure lands, and the caption lights the word being spoken. Scenes cut hard.
+  The first scene (the hook) starts complete, so frame one already shows the whole hook. Frames are rasterized in
+  parallel on all but one core: a 37-second Reel took about 80 seconds on a 10-core Mac, so expect a few minutes on
+  a 4-core CI runner. Scene background images (generated, later) plug into `backdrop()`.
 - **What you review is what ships**: a voice never reads a line the same way twice, so the Sunday run records the
   Reel once, uploads it to R2 and the email links to that exact video. The publisher posts that take. Editing the
   script (`reel.scenes[].say` or `cards`), the slides it shows or the look makes a new take: you get a fresh preview
   with the new video, and it waits 3 hours, like any other change.
-- **Music**: the API can't add music from Instagram's library. Add a track by hand in the app after it's live, or
-  supply a royalty-free one to mix in.
+- **Music and sound effects** (`src/instagram/reel-sound.ts`): a fixed kit in `assets/reel-audio/`, listed in
+  `kit.json` (`music`: tracks with an id, file and how they were made; `sfx`: `whoosh`, `pop`, `hit`). Each Reel gets
+  one track, picked from the carousel it was made from. The bed is levelled to -27 LUFS and ducks about 8 dB
+  under the voice. Effects land on the picture's beats: a whoosh into each new scene, a pop as each figure card
+  appears, and a hit as a big number lands. The hook gets none. Each whoosh starts early so its peak lands on the cut.
+  The effects are made from scratch with ffmpeg (`npm run ig:sfx`, recipes in `src/instagram/reel-sfx.ts`): no samples
+  or licences, the same bytes every run, and kit.json keeps any music listed. The music beds come from Google's Lyria
+  (`lyria-3.5`) through the Gemini API (`npm run ig:music`, styles in `src/instagram/reel-music.ts`): three beds
+  (`focus`, `drive`, `lift`), each about 60 seconds, instrumental and steady so they sit under the voice. It needs
+  `GEMINI_API_KEY` from a Google Cloud project with billing (Lyria has no free tier; about $0.08 a bed), and runs
+  locally, not in CI. A bed already in the kit is never made again unless you pass `--force <id>`, because each call
+  costs money and gives a different take. Listen to each bed before committing it: the model can add vocals.
+  Every bed carries Google's inaudible SynthID watermark. With no music the bed is skipped, and with no kit at all
+  Reels are voice only.
+- **Sound library**: sounds made ahead for future use, which change nothing in today's Reels. Five more beds are
+  in `kit.json` with `active: false`: `calm` (felt piano), `grit` (boom-bap), `pulse` (synthwave), `bounce` (light
+  house) and `tense` (dark minimal). They're never picked until you set them active, and that changes which bed some
+  Reels get, so those make new takes. Eight more effects are in `assets/reel-audio/sfx-library/`, listed under
+  `sfxLibrary` and made by `npm run ig:sfx`: `tick` (count-ups), `click`, `ding` (call to action), `riser` (before a
+  reveal), `drop` (a fall), `glitch`, `shimmer` (a highlight) and `tension` (a low drone). Each is peak-normalized and
+  comes out the same every run. To use one, add a kind to `SfxKind` and a cue in `reelSoundCues`. A kit change counts in the fingerprint, so it makes new takes. Instagram's own
+  music library can't be added through the API.
 - **Results**: Reels report reach, saves, shares, likes, comments and watch time, but not follows or profile
   visits; the planner sees them labelled as Reels.
 

@@ -96,6 +96,15 @@ the on-screen captions, so it works with the sound off.
   The first scene (the hook) starts complete, so frame one already shows the whole hook. Frames are rasterized in
   parallel on all but one core: a 37-second Reel took about 80 seconds on a 10-core Mac, so expect a few minutes on
   a 4-core CI runner. Scene background images (generated, later) plug into `backdrop()`.
+- **Charts** (`src/instagram/reel-chart.ts`): up to 2 scenes (never the hook) can carry an animated chart under the
+  slide instead of cards. The script only names the chart and its inputs (`reel.scenes[].chart`); the code works
+  out every point, so what's drawn is exact. `streak`: the balance after a run of losses, one line per risk level.
+  `recovery`: each loss beside the gain needed to get back. `compare`: 2-4 of the slide's figures as bars.
+  `expectancy`: a run of trades at a win rate and reward:risk, ending on the expectancy per trade. Lines draw
+  across and bars grow as the voice reaches each figure, which pops in (with the pop sound) as it's said. Every
+  figure a chart shows, its inputs and its results, must be on the slides, at the slides' precision ("about -40%"
+  on the slide draws -40%), or `reelIssues` holds the Reel. Market-price charts come later, once there's a data
+  provider.
 - **What you review is what ships**: a voice never reads a line the same way twice, so the Sunday run records the
   Reel once, uploads it to R2 and the email links to that exact video. The publisher posts that take. Editing the
   script (`reel.scenes[].say` or `cards`), the slides it shows or the look makes a new take: you get a fresh preview

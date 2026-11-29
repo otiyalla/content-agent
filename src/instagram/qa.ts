@@ -5,6 +5,7 @@ import { mondayOf } from './calendar';
 import { eventIssues, postFields } from './events';
 import { layoutIssues } from './layout-check';
 import { mathIssues, textMathIssues } from './math-check';
+import { chartInputIssues, chartView, sceneChart, type OnSlides } from './reel-chart';
 import { SCREENS } from './screens';
 import type { Ask } from './templates';
 import type { ReelPlan, Slide } from './types';
@@ -228,6 +229,23 @@ const NUMBER_WORDS: Record<string, string[]> = {
 };
 
 /**
+ * The figures on these slides, for the Reel's charts ("9.6", "5000": digits, no sign or commas). Written as digits,
+ * or as a word that means that figure itself: "double" is 100 (a 100% gain), never the 2 of "times two". `about`
+ * holds the ones the slides give as approximate ("about −40%"), which a chart may show for a result near them.
+ */
+export function slideFigures(slides: Slide[]): OnSlides {
+  // Highlights ("about **−40%**") are only emphasis: drop the markers so "about" still reaches its figure.
+  const text = slides.map((sl) => [sl.kicker, sl.title, sl.body, sl.stat, ...sl.items].join(' ')).join(' ').replace(/\*\*/g, '');
+  const key = (n: string) => String(Number(n.replace(/,/g, '')));
+  const figures = new Set(numbersIn(text).map(key));
+  for (const w of text.toLowerCase().match(/[a-z]+/g) ?? []) if (NUMBER_WORDS[w]) figures.add(NUMBER_WORDS[w][0]);
+  const about = new Set(
+    [...text.matchAll(/\b(?:about|roughly|around|approximately|approx\.?|nearly|almost)\s+[−+-]?\s*\$?(\d[\d,]*(?:\.\d+)?)|[~≈]\s*[−+-]?\s*\$?(\d[\d,]*(?:\.\d+)?)/gi)].map((m) => key(m[1] ?? m[2])),
+  );
+  return { has: (figure) => figures.has(key(figure)), about: (figure) => about.has(key(figure)) };
+}
+
+/**
  * Problems with a Reel's script. The voice and the captions say exactly these words, so they get the slides'
  * checks (font, brand, maths, market events), and every number spoken or shown on a card must be on the slides:
  * the script retells the carousel, it never adds a figure of its own.
@@ -241,6 +259,7 @@ export function reelIssues(post: { slides: Slide[]; reel?: ReelPlan; scheduledAt
   const onSlides = new Set(numbersIn(slideText));
   const slideWords = new Set(slideText.toLowerCase().match(/[a-z]+/g) ?? []);
   const { body } = fontCoverage();
+  const onChartSlides = slideFigures(post.slides);
   let total = 0;
   scenes.forEach((scene, i) => {
     const where = `Reel scene ${i + 1}`;
@@ -250,13 +269,25 @@ export function reelIssues(post: { slides: Slide[]; reel?: ReelPlan; scheduledAt
     if (n < 3) issues.push(`${where} says too little ("${scene.say}")`);
     if (n > MAX_SCENE_WORDS) issues.push(`${where} has ${n} words; keep each scene under ${MAX_SCENE_WORDS}`);
     if ((scene.cards ?? []).length > 2) issues.push(`${where} has ${scene.cards.length} cards; at most 2 fit`);
-    const texts = [scene.say, ...(scene.cards ?? []).flatMap((c) => [c.label, c.value])];
+    const chart = sceneChart(scene);
+    if (chart) {
+      if ((scene.cards ?? []).length) issues.push(`${where} has both cards and a chart; use one or the other`);
+      if (i === 0) issues.push(`${where} is the hook, which is complete from its first frame: put the chart on a later scene`);
+      for (const issue of chartInputIssues(chart)) issues.push(`${where}: ${issue}`);
+      const missing = chartView(chart, onChartSlides)?.missing ?? [];
+      if (missing.length) issues.push(`${where}'s chart shows ${[...new Set(missing)].map((f) => `"${f}"`).join(', ')}, which no slide shows; a chart only draws the slides' numbers`);
+    }
+    // A compare chart's bars are read like cards: their words, glyphs and maths get the same checks.
+    const bars = chart?.kind === 'compare' ? chart.bars : [];
+    const chartText = bars.flatMap((b) => [b.label, b.value]);
+    const texts = [scene.say, ...(scene.cards ?? []).flatMap((c) => [c.label, c.value]), ...chartText];
     for (const text of texts) {
       const missing = missingGlyphs(plainText(text, body).text, body);
       if (missing.length) issues.push(`${where}: font can't draw ${missing.map((m) => `"${m}"`).join(', ')}`);
       for (const issue of lintCopy(text)) issues.push(`${where}: ${issue}`);
     }
     for (const issue of textMathIssues(scene.say)) issues.push(`${where} ${issue}`);
+    for (const b of bars) for (const issue of textMathIssues(`${b.label} ${b.value}`)) issues.push(`${where} chart bar ${issue}`);
     for (const c of scene.cards ?? []) {
       if (!c.value.trim()) issues.push(`${where} has a card with no figure`);
       for (const issue of textMathIssues(`${c.label} ${c.value}`)) issues.push(`${where} card ${issue}`);

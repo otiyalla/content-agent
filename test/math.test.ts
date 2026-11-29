@@ -77,3 +77,21 @@ test('X drafts get the same check', () => {
     assert.equal(held[held.length - 1].issues.filter((i) => i.startsWith('maths:')).length, count);
   }
 });
+
+test('yen sums and "X% risk on $Y" are checked (gaps from the 24 Nov review)', () => {
+  for (const text of [
+    '¥1,000 − ¥300 = ¥700', '1,000 yen − 300 yen = 700 yen', '¥1,000 ÷ 10 pips = ¥100 a pip', '1% risk on $5,000 = $50',
+    '1% risk on a $5,000 account = $50', '1% risk on JPY 500,000 = JPY 5,000', '1% risk on 500,000 yen = 5,000 yen',
+    '¥1,000 + $10 = 1,010', 'USDJPY moved from 150.20 to 149.70 today',
+    // "on" a count of trades compounds: it isn't the percentage times the count
+    'Risk 1% on 10 losing trades = about -9.6%', 'Risking 2% on 5 losses in a row = -9.6%',
+  ]) {
+    assert.deepEqual(textMathIssues(text), [], text);
+  }
+  for (const text of [
+    '¥1,000 − ¥300 = ¥800', '1,000 yen − 300 yen = 800 yen', '1% risk on $5,000 = $60', '1% risked on £2,000 = £30',
+    '1% risk on JPY 500,000 = JPY 6,000', '1% risk on USD 5,000 = USD 60', '2% of $10,000 = $300',
+  ]) {
+    assert.equal(textMathIssues(text).length, 1, text);
+  }
+});

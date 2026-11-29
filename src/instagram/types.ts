@@ -95,10 +95,31 @@ export const ReelCardSchema = z.object({
   value: z.string().describe('The figure itself, copied from the slide, e.g. "-9.6%".'),
 });
 
+export const REEL_CHART_KINDS = ['none', 'streak', 'recovery', 'compare', 'expectancy'] as const;
+
+/**
+ * An animated chart under a scene's slide. The script names the chart and its inputs, and the code works out every
+ * point, so what's drawn is exact. Each figure it shows (inputs and results) must be on the slides.
+ */
+export const ReelChartSchema = z.object({
+  kind: z.enum(REEL_CHART_KINDS).describe(
+    '"none" for most scenes. "streak": the balance after a run of losses, one line per risk level. "recovery": each loss beside ' +
+      'the gain needed to get back. "compare": 2-4 figures from the slide as bars. "expectancy": a run of trades at a win rate ' +
+      'and reward:risk, ending on the expectancy per trade.',
+  ),
+  risks: z.array(z.number()).describe('streak: risk % per trade, one per line (1-2), e.g. [1, 5]. expectancy: [risk %]. [] otherwise.'),
+  trades: z.number().int().describe('streak: losses in a row, e.g. 10. expectancy: number of trades, e.g. 20. 0 otherwise.'),
+  losses: z.array(z.number()).describe('recovery: the losses in %, 1-3 of them, e.g. [10, 30, 50]. [] otherwise.'),
+  bars: z.array(ReelCardSchema).describe('compare: 2-4 bars, label under 6 words and value copied from the slide. [] otherwise.'),
+  winRate: z.number().describe('expectancy: win rate in %, e.g. 40. 0 otherwise.'),
+  reward: z.number().describe('expectancy: reward:risk of a win in R, e.g. 2. 0 otherwise.'),
+});
+
 export const ReelSceneSchema = z.object({
   slide: z.number().int().describe('Which carousel slide this scene shows (0-based index).'),
   say: z.string().describe('What the voice says over this scene: 6-30 words, spoken English, numbers as digits.'),
   cards: z.array(ReelCardSchema).describe('Up to 2 figure cards shown under the slide, for slides that compare numbers. Empty array if none.'),
+  chart: ReelChartSchema.describe('An animated chart under the slide, instead of cards. kind "none" for most scenes.'),
 });
 
 export const ReelScriptSchema = z.object({
@@ -107,8 +128,11 @@ export const ReelScriptSchema = z.object({
   hashtags: z.array(z.string()).describe('3-5 targeted hashtags without the # symbol.'),
 });
 
-export type ReelScene = z.infer<typeof ReelSceneSchema>;
-export type ReelScript = z.infer<typeof ReelScriptSchema>;
+export type ReelChart = z.infer<typeof ReelChartSchema>;
+/** A scene as stored: the chart is left out when there's none (so older Reels keep their fingerprints). */
+export type ReelScene = Omit<z.infer<typeof ReelSceneSchema>, 'chart'> & { chart?: ReelChart };
+/** A script as written: the model always sends a chart (kind "none" for most scenes); one written by hand may leave it out. */
+export type ReelScript = Omit<z.infer<typeof ReelScriptSchema>, 'scenes'> & { scenes: ReelScene[] };
 
 /** The rendered video: what was previewed is what publishes, so the take is kept, never re-recorded. */
 export interface ReelVideo {

@@ -4,7 +4,8 @@ import { postAltTexts } from './alt-text';
 import { qaPost } from './qa';
 import { renderHash, renderPost } from './renderer';
 import { ensureReelVideo } from './reel';
-import type { CalendarPost } from './types';
+import { sceneChart } from './reel-chart';
+import type { CalendarPost, ReelScene } from './types';
 
 // HTML for one post in a review email (the Sunday plan and change notices).
 
@@ -41,6 +42,18 @@ ${post.hashtags.map((t) => `#${t}`).join(' ')}</pre>
 <div style="color:#667;font-size:12px"><b>Why:</b> ${esc(post.rationale)}</div></div>`;
 }
 
+/** What a scene's chart draws, in a few words, so the reviewer knows to check it. */
+function chartNote(scene: ReelScene): string {
+  const c = sceneChart(scene);
+  if (!c) return '';
+  const what =
+    c.kind === 'streak' ? `${c.trades} losses at ${c.risks.map((r) => `${r}%`).join(' and ')} risk`
+    : c.kind === 'recovery' ? `recovery from ${c.losses.map((l) => `${l}%`).join(', ')} losses`
+    : c.kind === 'compare' ? c.bars.map((b) => `${b.label} ${b.value}`).join(' vs ')
+    : `${c.trades} trades at ${c.winRate}% wins, ${c.reward}R, ${c.risks[0]}% risk`;
+  return `, chart (${c.kind}): ${esc(what)}`;
+}
+
 /** The Reel's watch link and its script, so the voiceover can be checked line by line. */
 function reelHtml(post: CalendarPost): string {
   const reel = post.reel!;
@@ -49,7 +62,7 @@ function reelHtml(post: CalendarPost): string {
     ? `<p style="font-size:15px"><a href="${esc(v.url)}"><b>▶ Watch the Reel</b></a> (${v.seconds}s, the exact video that will be published)</p>`
     : `<p style="font-size:14px;color:#92400e">${v?.file ? `Dry run: the video is in this run's preview artifact as <code>${esc(v.file)}</code>, not uploaded.` : 'The video has not been made yet.'}</p>`;
   const lines = reel.scenes
-    .map((s, i) => `<li><span style="color:#667">slide ${s.slide + 1}${s.cards?.length ? `, cards: ${s.cards.map((c) => `${esc(c.label)} ${esc(c.value)}`).join(' · ')}` : ''}:</span> ${esc(s.say)}</li>`)
+    .map((s) => `<li><span style="color:#667">slide ${s.slide + 1}${s.cards?.length ? `, cards: ${s.cards.map((c) => `${esc(c.label)} ${esc(c.value)}`).join(' · ')}` : ''}${chartNote(s)}:</span> ${esc(s.say)}</li>`)
     .join('');
   return `${watch}
 <div style="font-size:13px;color:#667;margin:4px 0">Voiceover (also the on-screen captions). Published with Instagram's "AI info" label because the voice is AI.</div>

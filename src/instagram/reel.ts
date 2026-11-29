@@ -10,7 +10,8 @@ import jpeg from 'jpeg-js';
 import { env } from '../config/env';
 import { storageService } from '../services/storage.service';
 import { COLORS, HANDLE, Z_MARK_DATA_URI, loadFonts } from './brand';
-import { drawableText, normalizeSlide } from './qa';
+import { drawableText, normalizeSlide, slideFigures } from './qa';
+import { chartInputIssues, chartView, sceneChart, type ChartBar, type ChartLine, type ChartView } from './reel-chart';
 import { WHOOSH_PEAK, loadKit, soundMix, soundSignature, type SoundCue } from './reel-sound';
 import type { CalendarPost, ReelScene, ReelVideo, Slide } from './types';
 
@@ -391,13 +392,13 @@ const pill = (text: string, size = 36, style: Style = {}) =>
   div({ padding: '16px 34px', borderRadius: 999, border: `2px solid ${COLORS.surfaceBorder}`, backgroundColor: COLORS.surface, fontSize: size, fontWeight: 700, ...style }, plain(text));
 
 /** The slide's content, laid out for 9:16. The body is spoken, so most layouts leave it off the screen. */
-function visual(s: Slide, m: Motion): El {
+function visual(s: Slide, m: Motion, compact = false): El {
   const after = (text: string) => 0.12 + plain(text).split(/\s+/).length * 0.045 + 0.3; // when a title has risen in
   switch (s.layout) {
     case 'stat': {
       const counting = m.counting(s.stat);
       return div({ flexDirection: 'column' }, [
-        h('div', { fontSize: figureSize(s.stat, 880, 290), fontWeight: 800, color: sign(s.stat), letterSpacing: -12, lineHeight: 1, ...m.rise(0, 40) }, countTo(s.stat, counting)),
+        h('div', { fontSize: figureSize(s.stat, 880, compact ? 170 : 290), fontWeight: 800, color: sign(s.stat), letterSpacing: -12, lineHeight: 1, ...m.rise(0, 40) }, countTo(s.stat, counting)),
         title(s.title, [[40, 70], [999, 58]], m, 0.25, { marginTop: 30, letterSpacing: -1.5, lineHeight: 1.1 }),
       ]);
     }
@@ -450,12 +451,133 @@ function visual(s: Slide, m: Motion): El {
 const BLOCK = { top: 340, height: 880, width: W - 180 };
 const CAPTION_BOX = { top: 1250, height: 230, width: W - 70 - 150 };
 
-/** The slide's content and its figure cards. A hand edit may drop "cards": that's none. */
-function sceneBlock(slide: Slide, scene: ReelScene, m: Motion = Motion.settled): Array<El | string> {
+/** The scene's chart, worked out against the post's slides (so it shows figures as the slides write them), or null. */
+export function chartFor(post: Pick<CalendarPost, 'slides'>, scene: ReelScene): ChartView | null {
+  // Every frame asks, so it's worked out once per scene and set of slides (a new slides array, or an edited chart, misses).
+  const hit = chartCache.get(scene);
+  if (hit && hit.slides === post.slides && hit.chart === scene.chart) return hit.view;
+  const chart = sceneChart(scene);
+  // A chart with bad inputs is never drawn: reelIssues holds the Reel and says what's wrong with it.
+  const view = chart && !chartInputIssues(chart).length ? chartView(chart, slideFigures(post.slides)) : null;
+  chartCache.set(scene, { slides: post.slides, chart: scene.chart, view });
+  return view;
+}
+const chartCache = new WeakMap<ReelScene, { slides: Slide[]; chart: ReelScene['chart']; view: ChartView | null }>();
+
+/** When a chart starts drawing, seconds into its scene: once the slide's title has risen in. */
+const CHART_FROM = 0.7;
+const CHART = { width: BLOCK.width, plot: 330, gutter: 250 };
+const TONE: Record<ChartLine['tone'] | ChartBar['tone'], string> = { gain: COLORS.gain, loss: COLORS.loss, neutral: COLORS.teal, accent: COLORS.orange };
+
+/**
+ * When each figure on a chart appears, seconds into the scene: as the voice says it, else on a beat. Lines draw
+ * until their end figure lands; bars grow into theirs. Like cardAt, each lands before the scene cuts away.
+ */
+export function chartBeats(view: ChartView, m: Motion): number[] {
+  const n = view.kind === 'lines' ? view.lines.length : view.bars.length;
+  const step = view.kind === 'lines' ? 0.5 : 0.45;
+  let prev = -Infinity;
+  return Array.from({ length: n }, (_, i) => {
+    const text = view.kind === 'lines' ? view.lines[i].end : view.bars[i].shown;
+    // In order, a beat apart: a figure said before the ones above it ("Lose 50%..." opening the line) waits its turn.
+    const at = Math.max(m.cue(text, CHART_FROM + (view.kind === 'lines' ? 1.4 : 0.6) + i * step), CHART_FROM + 0.4, prev + 0.25);
+    prev = at;
+    return m.len > 0 ? Math.min(at, Math.max(CHART_FROM, m.len - ENTRANCE - CUT_MARGIN - (n - 1 - i) * 0.15)) : at;
+  });
+}
+
+/** A line chart as an SVG picture (no text: the labels are laid out around it), drawn up to `p` of the way along. */
+function linesSvg(lines: ChartLine[], progress: number[]): string {
+  const all = lines.flatMap((l) => l.values).concat(1);
+  const lo = Math.min(...all);
+  const hi = Math.max(...all);
+  const pad = (hi - lo || 1) * 0.1;
+  const y = (v: number) => n4(CHART.plot - 10 - ((v - (lo - pad)) / (hi - lo + 2 * pad)) * (CHART.plot - 20));
+  const x = (k: number, n: number) => n4(10 + (k / n) * (CHART.width - CHART.gutter - 30));
+  const paths = lines.map((l, i) => {
+    const n = l.values.length - 1;
+    const upTo = clamp01(progress[i]) * n;
+    const pts: string[] = [];
+    for (let k = 0; k <= Math.floor(upTo); k++) pts.push(`${x(k, n)},${y(l.values[k])}`);
+    const frac = upTo - Math.floor(upTo);
+    if (frac > 0 && Math.floor(upTo) < n) {
+      const a = l.values[Math.floor(upTo)];
+      const b = l.values[Math.floor(upTo) + 1];
+      pts.push(`${x(upTo, n)},${y(a + (b - a) * frac)}`);
+    }
+    if (progress[i] <= 0) return '';
+    const [hx, hy] = pts[pts.length - 1].split(',');
+    const color = TONE[l.tone];
+    return `<polyline points="${pts.join(' ')}" fill="none" stroke="${color}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>` +
+      `<circle cx="${hx}" cy="${hy}" r="13" fill="${color}"/>`;
+  });
+  const base = y(1);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${CHART.width}" height="${CHART.plot}" viewBox="0 0 ${CHART.width} ${CHART.plot}">` +
+    `<line x1="10" y1="${base}" x2="${CHART.width - CHART.gutter - 20}" y2="${base}" stroke="${COLORS.muted}" stroke-opacity="0.45" stroke-width="3" stroke-dasharray="10 12"/>` +
+    paths.join('') + '</svg>';
+  return `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`;
+}
+
+/** Where each line's end figure sits (72px tall, centred on the line's end), nudged apart so two never overlap. */
+export function endTops(ends: number[]): number[] {
+  const tops = ends.map((y) => Math.max(0, Math.min(CHART.plot - 72, y - 36)));
+  if (tops.length === 2 && Math.abs(tops[0] - tops[1]) < 76) {
+    const [a, b] = ends[0] <= ends[1] ? [0, 1] : [1, 0]; // by where the lines end: clamping can make the tops equal
+    // Spread them about their midpoint, then slide the pair (not one label) back inside the plot.
+    const mid = (tops[a] + tops[b]) / 2;
+    const top = Math.max(0, Math.min(CHART.plot - 72 - 76, mid - 38));
+    tops[a] = top;
+    tops[b] = top + 76;
+  }
+  return tops;
+}
+
+/** The chart under a slide: lines that draw themselves across, or bars that grow, each figure popping in as it's said. */
+function chartElement(view: ChartView, m: Motion): El {
+  const beats = chartBeats(view, m);
+  if (view.kind === 'lines') {
+    const progress = beats.map((at) => easeOut(m.enter(CHART_FROM, Math.max(0.6, at - CHART_FROM))));
+    const all = view.lines.flatMap((l) => l.values).concat(1);
+    const lo = Math.min(...all);
+    const hi = Math.max(...all);
+    const pad = (hi - lo || 1) * 0.1;
+    const yOf = (v: number) => CHART.plot - 10 - ((v - (lo - pad)) / (hi - lo + 2 * pad)) * (CHART.plot - 20);
+    return div({ flexDirection: 'column', marginTop: 48, ...m.rise(CHART_FROM - 0.2) }, [
+      div({ gap: 36, marginBottom: 18 }, view.lines.map((l) =>
+        div({ alignItems: 'center', gap: 12, fontSize: 32, fontWeight: 700, color: COLORS.muted }, [div({ width: 22, height: 22, borderRadius: 11, backgroundColor: TONE[l.tone] }), drawableText(l.label)]))),
+      div({ position: 'relative', width: CHART.width, height: CHART.plot }, [
+        h('img', { width: CHART.width, height: CHART.plot }, undefined, { src: linesSvg(view.lines, progress), width: CHART.width, height: CHART.plot }),
+        // Each line's figure in the gutter to its right, level with where it ends (kept apart if two end close).
+        ...endTops(view.lines.map((l) => yOf(l.values[l.values.length - 1]))).map((top, i) =>
+          div({ position: 'absolute', left: CHART.width - CHART.gutter, width: CHART.gutter, top: n4(top), height: 72, alignItems: 'center', ...m.pop(beats[i]) }, [
+            h('div', { fontSize: view.lines[i].end.length > 7 ? 40 : 60, fontWeight: 800, letterSpacing: -1.5, color: TONE[view.lines[i].tone] }, drawableText(view.lines[i].end)),
+          ])),
+      ]),
+      div({ fontSize: 28, fontWeight: 600, color: COLORS.muted, marginTop: 14 }, drawableText(view.axis)),
+    ]);
+  }
+  const max = Math.max(...view.bars.map((b) => Math.abs(b.value)), 1e-9);
+  const paired = view.bars.length > new Set(view.bars.map((b) => b.group)).size; // a loss and its recovery, pair by pair
+  const track = CHART.width - 210 - 260;
+  return div({ flexDirection: 'column', marginTop: 44, gap: paired ? 10 : 16 }, view.bars.map((b, i) => {
+    const grow = easeOut(m.enter(beats[i] - 0.5, 0.5));
+    const gap = paired && i > 0 && view.bars[i - 1].group !== b.group ? 18 : 0;
+    return div({ alignItems: 'center', marginTop: gap, ...m.slide(Math.max(0, beats[i] - 0.6)) }, [
+      div({ width: 210, fontSize: 32, fontWeight: 700, color: COLORS.muted }, drawableText(b.label)),
+      div({ width: n4(Math.max(8, (Math.abs(b.value) / max) * track * grow)), height: paired ? 42 : 52, borderRadius: 12, backgroundColor: TONE[b.tone] }),
+      div({ marginLeft: 20, fontSize: paired ? 44 : 52, fontWeight: 800, letterSpacing: -1.5, color: TONE[b.tone], ...m.pop(beats[i]) }, drawableText(b.shown)),
+    ]);
+  }));
+}
+
+/** The slide's content and, under it, its chart or its figure cards. A hand edit may drop "cards": that's none. */
+function sceneBlock(slide: Slide, scene: ReelScene, m: Motion = Motion.settled, chart: ChartView | null = null): Array<El | string> {
   const cards = (scene.cards ?? []).slice(0, 2);
   return [
-    visual(slide, m),
-    cards.length
+    visual(slide, m, !!chart), // a big figure makes room for a chart under it
+    chart
+      ? chartElement(chart, m)
+      : cards.length
       ? div({ marginTop: 56, gap: 28 }, cards.map((c, i) =>
           div({ flexDirection: 'column', flexGrow: 1, flexBasis: 0, padding: '28px 32px', borderRadius: 28, backgroundColor: COLORS.surface, border: `2px solid ${COLORS.surfaceBorder}`, ...m.pop(m.cardAt(c.value, i)) }, [
             h('div', { fontSize: 30, fontWeight: 700, color: COLORS.muted }, drawableText(c.label)),
@@ -465,19 +587,19 @@ function sceneBlock(slide: Slide, scene: ReelScene, m: Motion = Motion.settled):
   ];
 }
 
-/** When the slide punches (a quick scale bump): as its big figure lands and as each card pops in. */
-function punches(slide: Slide, scene: ReelScene, m: Motion): number[] {
-  const at = (scene.cards ?? []).slice(0, 2).map((c, i) => m.cardAt(c.value, i) + 0.1);
+/** When the slide punches (a quick scale bump): as its big figure lands, and as each card or chart figure pops in. */
+function punches(slide: Slide, scene: ReelScene, m: Motion, chart: ChartView | null = null): number[] {
+  const at = chart ? chartBeats(chart, m).map((t) => t + 0.1) : (scene.cards ?? []).slice(0, 2).map((c, i) => m.cardAt(c.value, i) + 0.1);
   if (slide.layout === 'stat' && !m.hook) at.push(m.statLands(slide.stat));
   return at;
 }
 
 /** The slide's scale: a settle-in on a new scene, a slow push-in across it, and the punches. */
-function blockMotion(slide: Slide, scene: ReelScene, m: Motion): Style {
+function blockMotion(slide: Slide, scene: ReelScene, m: Motion, chart: ChartView | null = null): Style {
   if (m.still) return {};
   const settle = 1.045 - 0.045 * easeOut(m.enter(0, 0.4));
   const push = 1 + 0.02 * clamp01(m.t / Math.max(m.len, 1));
-  const punch = 1 + 0.035 * Math.max(0, ...punches(slide, scene, m).map((at) => bump(m.t - at)));
+  const punch = 1 + 0.035 * Math.max(0, ...punches(slide, scene, m, chart).map((at) => bump(m.t - at)));
   return { transform: `scale(${n4(settle * push * punch)})` };
 }
 
@@ -522,7 +644,16 @@ function backdrop(m: Motion, image?: string): El[] {
   ];
 }
 
-function frameElement(slide: Slide, scene: ReelScene, index: number, total: number, caption: CaptionState | null, m: Motion = Motion.settled, image?: string): El {
+function frameElement(
+  slide: Slide,
+  scene: ReelScene,
+  index: number,
+  total: number,
+  caption: CaptionState | null,
+  m: Motion = Motion.settled,
+  image?: string,
+  chart: ChartView | null = null,
+): El {
   const dot = 14 + 26 * easeOut(m.enter(0, 0.3));
   return div(
     { width: W, height: H, position: 'relative', fontFamily: 'Jakarta', color: COLORS.text, backgroundImage: `linear-gradient(170deg, ${COLORS.bgTop} 0%, ${COLORS.bgBottom} 100%)` },
@@ -535,7 +666,7 @@ function frameElement(slide: Slide, scene: ReelScene, index: number, total: numb
           div({ width: i === index ? n4(dot) : 14, height: 14, borderRadius: 7, backgroundColor: i === index ? COLORS.teal : 'rgba(255,255,255,0.22)' }))),
       ]),
       // The slide, centred between the header and the caption.
-      div({ position: 'absolute', top: BLOCK.top, height: BLOCK.height, left: 90, right: 90, flexDirection: 'column', justifyContent: 'center', ...blockMotion(slide, scene, m) }, sceneBlock(slide, scene, m)),
+      div({ position: 'absolute', top: BLOCK.top, height: BLOCK.height, left: 90, right: 90, flexDirection: 'column', justifyContent: 'center', ...blockMotion(slide, scene, m, chart) }, sceneBlock(slide, scene, m, chart)),
       // Caption: low, above Instagram's overlay, and narrower on the right where its buttons are.
       caption?.text
         ? div({ position: 'absolute', top: CAPTION_BOX.top, left: 70, right: 150, height: CAPTION_BOX.height, alignItems: 'center', justifyContent: 'center' },
@@ -556,7 +687,7 @@ function slideFor(post: Pick<CalendarPost, 'slides'>, scene: ReelScene): Slide {
 
 /** One finished frame as SVG: the scene's slide with every animation done and one caption chunk ('' for the cover). */
 export async function reelFrameSvg(post: Pick<CalendarPost, 'slides'>, scene: ReelScene, caption: string, image?: string): Promise<string> {
-  return svgOf(frameElement(slideFor(post, scene), scene, scene.slide, post.slides.length, { text: caption, active: -1, pop: 1 }, Motion.settled, image));
+  return svgOf(frameElement(slideFor(post, scene), scene, scene.slide, post.slides.length, { text: caption, active: -1, pop: 1 }, Motion.settled, image, chartFor(post, scene)));
 }
 
 /** A scene's voice line and its timings, once recorded: everything a frame at any moment needs. */
@@ -640,10 +771,9 @@ export function reelSoundCues(post: Pick<CalendarPost, 'slides'>, timed: TimedSc
     cues.push({ kind: 'whoosh', at: Math.max(0, starts[k] - WHOOSH_PEAK) }); // so it peaks on the cut
     // A beat that would fall after the scene has cut away isn't seen, so it isn't heard either.
     const inScene = (at: number) => at < t.len - 0.1;
-    (t.scene.cards ?? []).slice(0, 2).forEach((c, i) => {
-      const at = m.cardAt(c.value, i);
-      if (inScene(at)) cues.push({ kind: 'pop', at: starts[k] + at });
-    });
+    const chart = chartFor(post, t.scene);
+    const pops = chart ? chartBeats(chart, m) : (t.scene.cards ?? []).slice(0, 2).map((c, i) => m.cardAt(c.value, i));
+    for (const at of pops) if (inScene(at)) cues.push({ kind: 'pop', at: starts[k] + at });
     if (slide.layout === 'stat' && inScene(m.statLands(slide.stat))) {
       cues.push({ kind: 'hit', at: starts[k] + m.statLands(slide.stat) });
       for (const at of countTicks(slide.stat, m)) cues.push({ kind: 'tick', at: starts[k] + at });
@@ -656,7 +786,7 @@ export function reelSoundCues(post: Pick<CalendarPost, 'slides'>, timed: TimedSc
 export async function reelMotionFrameSvg(post: Pick<CalendarPost, 'slides'>, timed: TimedScene, index: number, t: number, image?: string): Promise<string> {
   const { scene } = timed;
   const m = new Motion(t, timed.len, index === 0, saidIn(scene.say, timed.words));
-  return svgOf(frameElement(slideFor(post, scene), scene, scene.slide, post.slides.length, captionAt(timed, t), m, image));
+  return svgOf(frameElement(slideFor(post, scene), scene, scene.slide, post.slides.length, captionAt(timed, t), m, image, chartFor(post, scene)));
 }
 
 /** The drawn size of an element laid out in a column `width` wide, from its pixels (satori never reports overflow). */
@@ -691,11 +821,11 @@ export async function reelLayoutIssues(post: Pick<CalendarPost, 'slides' | 'reel
     const slide = post.slides[scene.slide];
     if (!slide) continue;
     const where = `Reel scene ${k + 1}`;
-    const key = JSON.stringify([scene.slide, scene.cards ?? []]);
+    const key = JSON.stringify([scene.slide, scene.cards ?? [], scene.chart ?? null]);
     if (!seen.has(key)) {
       seen.add(key);
-      const box = await measure(sceneBlock(normalizeSlide(slide), scene), BLOCK.width);
-      if (box.height > BLOCK.height) issues.push(`${where}: slide ${scene.slide + 1} is ${box.height - BLOCK.height}px too tall for the Reel frame and would run under the caption; shorten it or drop a card`);
+      const box = await measure(sceneBlock(normalizeSlide(slide), scene, Motion.settled, chartFor(post, scene)), BLOCK.width);
+      if (box.height > BLOCK.height) issues.push(`${where}: slide ${scene.slide + 1} is ${box.height - BLOCK.height}px too tall for the Reel frame and would run under the caption; shorten it, drop a card or the chart`);
       if (box.width > BLOCK.width + 2) issues.push(`${where}: slide ${scene.slide + 1} runs ${box.width - BLOCK.width}px past the edge of the Reel frame`);
     }
     for (const chunk of captionChunks(scene.say)) {

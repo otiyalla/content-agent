@@ -11,7 +11,7 @@ import { env } from '../config/env';
 import { storageService } from '../services/storage.service';
 import { COLORS, HANDLE, Z_MARK_DATA_URI, loadFonts } from './brand';
 import { drawableText, normalizeSlide, slideFigures } from './qa';
-import { chartView, sceneChart, type ChartBar, type ChartLine, type ChartView } from './reel-chart';
+import { chartInputIssues, chartView, sceneChart, type ChartBar, type ChartLine, type ChartView } from './reel-chart';
 import { WHOOSH_PEAK, loadKit, soundMix, soundSignature, type SoundCue } from './reel-sound';
 import type { CalendarPost, ReelScene, ReelVideo, Slide } from './types';
 
@@ -457,7 +457,8 @@ export function chartFor(post: Pick<CalendarPost, 'slides'>, scene: ReelScene): 
   const hit = chartCache.get(scene);
   if (hit && hit.slides === post.slides && hit.chart === scene.chart) return hit.view;
   const chart = sceneChart(scene);
-  const view = chart ? chartView(chart, slideFigures(post.slides)) : null;
+  // A chart with bad inputs is never drawn: reelIssues holds the Reel and says what's wrong with it.
+  const view = chart && !chartInputIssues(chart).length ? chartView(chart, slideFigures(post.slides)) : null;
   chartCache.set(scene, { slides: post.slides, chart: scene.chart, view });
   return view;
 }

@@ -77,7 +77,8 @@ ${source.caption}
   - "compare": 2-4 bars, each a label under 6 words and a value copied from the slide (e.g. planned loss 50 vs
     actual loss 65).
   - "expectancy": a run of trades at a win rate, ending on the expectancy per trade in R. risks: [risk %],
-    winRate in %, reward in R, trades: ${EXPECTANCY_TRADES[0]}-${EXPECTANCY_TRADES[1]}.
+    winRate in %, reward in R, trades: ${EXPECTANCY_TRADES[0]}-${EXPECTANCY_TRADES[1]}, a count that makes the wins a whole
+    number (20 trades for 55% wins, not 10).
   Every other scene has kind "none" with empty fields ([] and 0).
 - caption: written for Reels viewers. A different first line from the carousel's caption (a hook under 125
   characters), 40-120 words in short paragraphs, one call to action, then the line

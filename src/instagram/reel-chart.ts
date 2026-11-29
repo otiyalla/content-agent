@@ -183,6 +183,10 @@ export function chartInputIssues(chart: ReelChart): string[] {
       if (!Number.isInteger(chart.trades) || chart.trades < EXPECTANCY_TRADES[0] || chart.trades > EXPECTANCY_TRADES[1]) {
         issues.push(`an expectancy chart needs ${EXPECTANCY_TRADES[0]}-${EXPECTANCY_TRADES[1]} trades`);
       }
+      // The run drawn must be the win rate on its label: 55% of 10 trades isn't a whole number of wins.
+      else if (pct(chart.winRate, 99.99) && Math.abs(Math.round((chart.trades * chart.winRate) / 100) - (chart.trades * chart.winRate) / 100) > 1e-9) {
+        issues.push(`an expectancy chart's ${chart.trades} trades can't win exactly ${chart.winRate}%: pick a trade count that gives a whole number of wins (e.g. 20 for 55%)`);
+      }
       break;
     case 'none':
       break;

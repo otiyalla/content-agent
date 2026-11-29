@@ -114,6 +114,9 @@ test('chart inputs are checked: sizes, counts, and something to draw', () => {
   assert.match(chartInputIssues(chart({ kind: 'compare', bars: [{ label: 'A', value: 'lots' }, { label: 'B', value: '1' }] })).join(), /"A" has no figure/);
   assert.match(chartInputIssues(chart({ kind: 'expectancy', risks: [1], winRate: 140, reward: 2, trades: 20 })).join(), /win rate/);
   assert.match(chartInputIssues(chart({ kind: 'expectancy', risks: [1], winRate: 40, reward: 2, trades: 50 })).join(), /10-30 trades/);
+  // The run drawn is exactly the win rate on its label.
+  assert.match(chartInputIssues(chart({ kind: 'expectancy', risks: [1], winRate: 55, reward: 1, trades: 10 })).join(), /can't win exactly 55%/);
+  assert.deepEqual(chartInputIssues(chart({ kind: 'expectancy', risks: [1], winRate: 55, reward: 1, trades: 20 })), []);
   assert.deepEqual(chartInputIssues(chart({ kind: 'none' })), []);
 });
 
@@ -133,6 +136,10 @@ test('the Reel QA holds a chart the slides don\'t back, one on the hook, and one
   const partial = scenes();
   partial[2] = { ...partial[2], chart: { kind: 'streak', trades: 10 } as unknown as ReelChart };
   assert.match(issues(partial).join(), /1-2 risk levels/);
+  // Bad inputs are reported and never drawn: the layout check doesn't trip over them.
+  const negative = reel(scenes({ chart: chart({ kind: 'streak', risks: [1], trades: -2 }) }));
+  assert.match(reelIssues(negative, { weekStart: MONDAY }).join(), /2-50 losses/);
+  assert.equal(chartFor(negative, negative.reel!.scenes[2]), null);
   const odd = scenes();
   odd[2] = { ...odd[2], chart: { kind: 'pie' } as unknown as ReelChart };
   assert.match(issues(odd).join(), /no chart kind "pie"/);
@@ -181,4 +188,10 @@ test('a chart draws itself in as its figures are said, and pops as each lands', 
   const timedAll = post.reel!.scenes.map((s, i): TimedScene => ({ scene: s, len: i === 2 ? 4.5 : 3, spoken: 2.5, chunks: [0], words: s.say.split(' ').map((_, k) => (i === 2 ? words[k] : 0.2 + k * 0.2)) }));
   const pops = reelSoundCues(post, timedAll, starts).filter((c) => c.kind === 'pop' && c.at >= 6 && c.at < 10.5);
   assert.equal(pops.length, 2);
+});
+
+test('a chart with bad inputs holds the Reel with a message, not a failed layout check', async () => {
+  const post = reel(scenes({ chart: chart({ kind: 'streak', risks: [1], trades: -2 }) }));
+  assert.deepEqual(await reelLayoutIssues(post), []);
+  assert.match(reelIssues(post, { weekStart: MONDAY }).join(), /2-50 losses/);
 });

@@ -273,8 +273,10 @@ export function reelIssues(post: { slides: Slide[]; reel?: ReelPlan; scheduledAt
     if (chart) {
       if ((scene.cards ?? []).length) issues.push(`${where} has both cards and a chart; use one or the other`);
       if (i === 0) issues.push(`${where} is the hook, which is complete from its first frame: put the chart on a later scene`);
-      for (const issue of chartInputIssues(chart)) issues.push(`${where}: ${issue}`);
-      const missing = chartView(chart, onChartSlides)?.missing ?? [];
+      const bad = chartInputIssues(chart);
+      for (const issue of bad) issues.push(`${where}: ${issue}`);
+      // Its figures are only worked out from inputs that make sense (a negative count can't be drawn).
+      const missing = bad.length ? [] : chartView(chart, onChartSlides)?.missing ?? [];
       if (missing.length) issues.push(`${where}'s chart shows ${[...new Set(missing)].map((f) => `"${f}"`).join(', ')}, which no slide shows; a chart only draws the slides' numbers`);
     }
     // A compare chart's bars are read like cards: their words, glyphs and maths get the same checks.

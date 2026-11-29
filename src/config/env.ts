@@ -60,6 +60,8 @@ const envSchema = z.object({
 
   // ffmpeg for Reels. Defaults to "ffmpeg" on PATH (CI installs it; docs/INSTAGRAM.md).
   FFMPEG_PATH: z.string().optional(),
+  // Google Gemini API (paid tier): Lyria for the Reel music kit (npm run ig:music), Nano Banana later. Local only, not CI.
+  GEMINI_API_KEY: z.string().optional(),
 
   DRY_RUN: z.string().default('true').transform((val) => val === 'true'),
   // X/Reddit only: post without owner approval. Off by default, so drafts are emailed for review.

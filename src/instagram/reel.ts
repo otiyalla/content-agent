@@ -2,7 +2,8 @@ import crypto from 'crypto';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { execFileSync } from 'child_process';
+import { execFileSync, spawn } from 'child_process';
+import { Worker } from 'worker_threads';
 import satori from 'satori';
 import { Resvg } from '@resvg/resvg-js';
 import jpeg from 'jpeg-js';
@@ -10,12 +11,16 @@ import { env } from '../config/env';
 import { storageService } from '../services/storage.service';
 import { COLORS, HANDLE, Z_MARK_DATA_URI, loadFonts } from './brand';
 import { drawableText, normalizeSlide } from './qa';
+import { WHOOSH_PEAK, loadKit, soundMix, soundSignature, type SoundCue } from './reel-sound';
 import type { CalendarPost, ReelScene, ReelVideo, Slide } from './types';
 
 // ---------------------------------------------------------------------------
 // Renders a Reel: each scene is one carousel slide laid out for 9:16, with the
 // script spoken by an AI voice (OpenAI TTS) and burned-in captions timed to the
-// words (Whisper word timestamps). ffmpeg assembles the MP4 to Instagram's
+// words (Whisper word timestamps). Every frame is drawn from a timeline (Motion):
+// titles rise in word by word, figures count up and land as they're said, cards
+// pop, the caption lights the word being spoken, scenes cut hard. The hook scene
+// starts complete. ffmpeg assembles the MP4 to Instagram's
 // Reels spec: H.264 High, yuv420p, 30 fps, AAC 48 kHz, moov atom first.
 //
 // Everything important sits between y≈240 and y≈1500: Instagram covers the
@@ -32,7 +37,6 @@ import type { CalendarPost, ReelScene, ReelVideo, Slide } from './types';
 const W = 1080;
 const H = 1920;
 const FPS = 30;
-const FADE = 0.3; // crossfade between scenes, seconds
 
 /** The owner's voice: "ash" (a brighter male voice), read lively. Chosen 28 Nov 2026 over "onyx" and "coral". */
 export const REEL_VOICE = {
@@ -47,7 +51,7 @@ export const REEL_VOICE = {
 } as const;
 
 // Bump when the look or the assembly changes, so existing Reels get a fresh preview.
-const REEL_RENDERER = 'reel-v1 1080x1920 30fps push-in fade0.3 loudnorm-14';
+const REEL_RENDERER = 'reel-v2 1080x1920 30fps motion word-captions hard-cuts loudnorm-14';
 
 // ---------------------------------------------------------------------------
 // Captions
@@ -96,6 +100,54 @@ export interface Heard {
   start: number;
 }
 
+/** When each script word's first piece was heard, matched piece by piece with a short look-ahead; undefined if never. */
+function heardAt(words: string[], heard: Heard[]): Array<number | undefined> {
+  const at: Array<number | undefined> = [];
+  let j = 0;
+  for (const w of words) {
+    let first: number | undefined;
+    for (const piece of pieces(w)) {
+      const k = heard.slice(j, j + 4).findIndex((hp) => hp.text === piece);
+      if (k < 0) continue;
+      first ??= heard[j + k].start;
+      j += k + 1;
+    }
+    at.push(first);
+  }
+  return at;
+}
+
+/**
+ * When each word of the line is spoken, in seconds: as heard where Whisper heard it, otherwise placed between the
+ * nearest heard words by its share of the characters (the whole line by length if nothing was heard). Never goes
+ * backwards. Drives the word-by-word captions and the moments things land on screen.
+ */
+export function wordStarts(text: string, spoken: number, heard: Heard[] | null): number[] {
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  const pos: number[] = [];
+  let chars = 0;
+  for (const w of words) {
+    pos.push(chars);
+    chars += w.length + 1;
+  }
+  const at = heard?.length ? heardAt(words, heard) : words.map(() => undefined);
+  const anchors = [{ pos: 0, t: 0 }];
+  at.forEach((t, i) => t !== undefined && anchors.push({ pos: pos[i], t }));
+  anchors.push({ pos: chars, t: spoken });
+  let last = 0;
+  return words.map((_, i) => {
+    let t = at[i];
+    if (t === undefined) {
+      const after = anchors.findIndex((a) => a.pos > pos[i]);
+      const b = anchors[after < 0 ? anchors.length - 1 : after];
+      const a = anchors[Math.max(0, (after < 0 ? anchors.length : after) - 1)];
+      t = b.pos === a.pos ? a.t : a.t + ((b.t - a.t) * (pos[i] - a.pos)) / (b.pos - a.pos);
+    }
+    last = Math.max(last, t);
+    return last;
+  });
+}
+
 /**
  * When each caption chunk starts, in seconds from the start of the line: when its first word is heard, matched
  * piece by piece (a short look-ahead skips a word the voice or Whisper said differently). A chunk whose first
@@ -114,19 +166,7 @@ export function chunkStarts(text: string, spoken: number, heard: Heard[] | null)
   }
   if (!heard?.length) return { starts: byLength, aligned: false, missed: [] };
 
-  // Time of each script word's first piece, where it was heard.
-  const at: Array<number | undefined> = [];
-  let j = 0;
-  for (const w of words) {
-    let first: number | undefined;
-    for (const piece of pieces(w)) {
-      const k = heard.slice(j, j + 4).findIndex((hp) => hp.text === piece);
-      if (k < 0) continue;
-      first ??= heard[j + k].start;
-      j += k + 1;
-    }
-    at.push(first);
-  }
+  const at = heardAt(words, heard);
   const missed: string[] = [];
   const starts = parts.map((p, i) => {
     if (!p.from) return 0;
@@ -141,10 +181,6 @@ export function chunkStarts(text: string, spoken: number, heard: Heard[] | null)
   return { starts, aligned: missed.length === 0, missed };
 }
 
-// ---------------------------------------------------------------------------
-// Frames
-// ---------------------------------------------------------------------------
-
 type Style = Record<string, string | number>;
 interface El {
   type: string;
@@ -153,19 +189,140 @@ interface El {
 type Child = El | string | Array<El | string> | undefined;
 const h = (type: string, style: Style, children?: Child, extra: Record<string, unknown> = {}): El => ({ type, props: { style, children, ...extra } });
 const div = (style: Style, children?: Child) => h('div', { display: 'flex', ...style }, children);
-const img = (src: string, size: number) => h('img', { width: size, height: size }, undefined, { src, width: size, height: size });
+const img = (src: string, size: number, style: Style = {}) => h('img', { width: size, height: size, ...style }, undefined, { src, width: size, height: size });
 
 const sign = (w: string) => (/^[−-]/.test(w.trim()) ? COLORS.loss : COLORS.teal);
 const plain = (s: string) => s.replace(/\*\*/g, '');
+/** "#RRGGBB" at an opacity. */
+const alpha = (hex: string, a: number) => `rgba(${parseInt(hex.slice(1, 3), 16)},${parseInt(hex.slice(3, 5), 16)},${parseInt(hex.slice(5, 7), 16)},${a})`;
 
-/** "**x**" → accent runs, as word-level flex items (satori has no mixed inline runs). */
-function rich(text: string, accent: (word: string) => string, base: string = COLORS.text): Child {
+// ---------------------------------------------------------------------------
+// Motion
+// ---------------------------------------------------------------------------
+
+const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
+const easeOut = (p: number) => 1 - Math.pow(1 - p, 3);
+/** Eases out past the end and settles back: for things that pop in. */
+const easeBack = (p: number) => 1 + 2.4 * Math.pow(p - 1, 3) + 1.4 * Math.pow(p - 1, 2);
+const n4 = (x: number) => Number(x.toFixed(4));
+
+/**
+ * Where a scene is in its animation: `t` seconds in. Everything on screen asks it how far along it is.
+ * Things land when the voice says them (`said`, from the word timings) where that can be matched, and on a
+ * fixed beat otherwise. Motion.settled (t = ∞) is the finished frame: the cover, the layout check and the
+ * fingerprint all use it. The hook scene (the first) enters with nothing hidden, so its very first frame is
+ * already complete: a viewer deciding whether to scroll sees the whole hook.
+ */
+export class Motion {
+  constructor(
+    readonly t: number,
+    readonly len = 0,
+    readonly hook = false,
+    private readonly said: (text: string) => number | undefined = () => undefined,
+  ) {}
+
+  static readonly settled = new Motion(Infinity, 0, true);
+
+  get still(): boolean {
+    return this.t === Infinity;
+  }
+
+  /** 0 → 1 between start and start + dur. */
+  p(start: number, dur: number): number {
+    return clamp01((this.t - start) / dur);
+  }
+
+  /** Like p, but already 1 in the hook scene. */
+  enter(start: number, dur: number): number {
+    return this.hook ? 1 : this.p(start, dur);
+  }
+
+  /** When the voice says `text` (a word or a figure), or `fallback`. */
+  cue(text: string, fallback: number): number {
+    const at = this.said(text);
+    return at === undefined ? fallback : Math.max(0, at - 0.05);
+  }
+
+  /** Fades in while rising `dy` px. */
+  rise(start: number, dy = 28, dur = 0.3): Style {
+    const p = easeOut(this.enter(start, dur));
+    return p >= 1 ? {} : { opacity: n4(p), transform: `translateY(${n4((1 - p) * dy)}px)` };
+  }
+
+  /** Slides in from the left. */
+  slide(start: number, dx = -40, dur = 0.3): Style {
+    const p = easeOut(this.enter(start, dur));
+    return p >= 1 ? {} : { opacity: n4(p), transform: `translateX(${n4((1 - p) * dx)}px)` };
+  }
+
+  /** Pops in from 80% with a small overshoot. */
+  pop(start: number, dur = 0.38): Style {
+    const p = this.enter(start, dur);
+    return p >= 1 ? {} : { opacity: n4(clamp01(p * 3)), transform: `scale(${n4(0.8 + 0.2 * easeBack(p))})` };
+  }
+
+  /** When the i-th of n items appears: spread over the first part of the line. */
+  stagger(i: number, n: number, from = 0.45): number {
+    const spread = Math.min(0.55, Math.max(0.2, (this.len * 0.6) / Math.max(n, 1)));
+    return from + i * spread;
+  }
+
+  /** When a slide's big figure lands: as it's said, else early. */
+  statLands(stat: string): number {
+    return Math.min(this.cue(stat, 0.8), Math.max(0.5, this.len - 0.4));
+  }
+
+  /**
+   * When figure card i pops in: as its value is said, else on a beat. Either way it lands before the scene cuts
+   * away (cards a beat apart), so a short scene still shows every card. Like statLands, the cap needs the length.
+   */
+  cardAt(value: string, i: number): number {
+    const at = this.cue(value, 0.6 + i * 0.5);
+    return this.len > 0 ? Math.min(at, Math.max(0.1 + i * 0.15, this.len - 0.55 + i * 0.2)) : at;
+  }
+}
+
+/** The figure counting up from 0 at progress p, keeping its sign, symbols, decimals and thousands commas. */
+export function countTo(stat: string, p: number): string {
+  const m = /^(\D*?)(\d[\d,]*(?:\.\d+)?)(\D*)$/.exec(stat);
+  if (!m || p >= 1) return stat; // not a single figure ("2:1", "1 in 3"): shown as it is
+  const [, pre, num, post] = m;
+  const decimals = num.split('.')[1]?.length ?? 0;
+  const value = Number(num.replace(/,/g, '')) * clamp01(p);
+  const shown = num.includes(',')
+    ? value.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
+    : value.toFixed(decimals);
+  return pre + shown + post;
+}
+
+/** A short scale bump that decays: the "punch" when a figure lands. */
+const bump = (dt: number) => (dt < 0 ? 0 : dt < 0.08 ? dt / 0.08 : Math.exp(-(dt - 0.08) / 0.18));
+
+// ---------------------------------------------------------------------------
+// Frames
+// ---------------------------------------------------------------------------
+
+/**
+ * "**x**" → accent runs, as word-level flex items (satori has no mixed inline runs). With motion, the words rise
+ * in one after another from `from`, and each highlighted word gets a marker stroke drawn in behind it as it's said.
+ */
+function rich(text: string, accent: (word: string) => string, base: string = COLORS.text, m?: Motion, from = 0): Child {
   const tokens: Array<{ text: string; hl: boolean }> = [];
   for (const part of text.split(/(\*\*[^*]+\*\*)/g).filter(Boolean)) {
     const hl = part.startsWith('**') && part.endsWith('**');
     for (const w of (hl ? part.slice(2, -2) : part).split(/\s+/).filter(Boolean)) tokens.push({ text: w, hl });
   }
-  return tokens.map((t) => h('span', { color: t.hl ? accent(t.text) : base, marginRight: '0.24em' }, t.text));
+  if (!m) return tokens.map((t) => h('span', { color: t.hl ? accent(t.text) : base, marginRight: '0.24em' }, t.text));
+  const landed = from + tokens.length * 0.045 + 0.3;
+  return tokens.map((t, i) => {
+    const style = { color: t.hl ? accent(t.text) : base, marginRight: '0.24em', ...m.rise(from + i * 0.045, 24, 0.28) };
+    if (!t.hl) return h('span', style, t.text);
+    const sweep = easeOut(m.p(m.cue(t.text, landed + 0.15), 0.35));
+    return div({ ...style, position: 'relative' }, [
+      div({ position: 'absolute', left: '-0.06em', bottom: '0.06em', height: '0.36em', width: `${n4(sweep * 100 + (sweep > 0 ? 12 : 0))}%`, borderRadius: 8, backgroundColor: alpha(accent(t.text), 0.28) }),
+      h('span', {}, t.text),
+    ]);
+  });
 }
 
 /** Font size that keeps a big figure like "+42.9%" inside `width` px (rough Jakarta 800 glyph widths, in em). */
@@ -184,79 +341,87 @@ function fit(text: string, sizes: Array<[number, number]>): number {
 const BIG_TITLE: Array<[number, number]> = [[28, 112], [48, 98], [70, 84], [999, 72]];
 const TITLE: Array<[number, number]> = [[28, 96], [48, 84], [70, 74], [999, 64]];
 
-function kicker(s: Slide): El | string {
-  return s.kicker ? h('div', { fontSize: 34, fontWeight: 800, letterSpacing: 4, textTransform: 'uppercase', color: COLORS.orange, marginBottom: 28 }, s.kicker) : '';
+function kicker(s: Slide, m: Motion): El | string {
+  return s.kicker ? h('div', { fontSize: 34, fontWeight: 800, letterSpacing: 4, textTransform: 'uppercase', color: COLORS.orange, marginBottom: 28, ...m.slide(0) }, s.kicker) : '';
 }
-const bar = () => div({ width: 140, height: 10, borderRadius: 5, marginTop: 44, backgroundImage: `linear-gradient(90deg, ${COLORS.teal}, ${COLORS.blue})` });
-const title = (text: string, sizes: Array<[number, number]>, extra: Style = {}) =>
-  div({ fontSize: fit(text, sizes), fontWeight: 800, letterSpacing: -2, lineHeight: 1.06, flexWrap: 'wrap', ...extra }, rich(text, sign));
-const pill = (text: string, size = 36) =>
-  div({ padding: '16px 34px', borderRadius: 999, border: `2px solid ${COLORS.surfaceBorder}`, backgroundColor: COLORS.surface, fontSize: size, fontWeight: 700 }, plain(text));
+const bar = (m: Motion, at: number) =>
+  div({ width: n4(140 * easeOut(m.enter(at, 0.45))), height: 10, borderRadius: 5, marginTop: 44, backgroundImage: `linear-gradient(90deg, ${COLORS.teal}, ${COLORS.blue})` });
+const title = (text: string, sizes: Array<[number, number]>, m: Motion, from: number, extra: Style = {}) =>
+  div({ fontSize: fit(text, sizes), fontWeight: 800, letterSpacing: -2, lineHeight: 1.06, flexWrap: 'wrap', ...extra }, rich(text, sign, COLORS.text, m, from));
+const pill = (text: string, size = 36, style: Style = {}) =>
+  div({ padding: '16px 34px', borderRadius: 999, border: `2px solid ${COLORS.surfaceBorder}`, backgroundColor: COLORS.surface, fontSize: size, fontWeight: 700, ...style }, plain(text));
 
 /** The slide's content, laid out for 9:16. The body is spoken, so most layouts leave it off the screen. */
-function visual(s: Slide): El {
+function visual(s: Slide, m: Motion): El {
+  const after = (text: string) => 0.12 + plain(text).split(/\s+/).length * 0.045 + 0.3; // when a title has risen in
   switch (s.layout) {
-    case 'stat':
+    case 'stat': {
+      const lands = m.statLands(s.stat);
+      // Rolls up from the moment the scene starts and lands as the voice says it.
+      const from = 0.12;
+      const counting = m.hook ? 1 : 1 - Math.pow(1 - m.p(from, Math.max(0.35, lands - from)), 2);
       return div({ flexDirection: 'column' }, [
-        h('div', { fontSize: figureSize(s.stat, 880, 290), fontWeight: 800, color: sign(s.stat), letterSpacing: -12, lineHeight: 1 }, s.stat),
-        title(s.title, [[40, 70], [999, 58]], { marginTop: 30, letterSpacing: -1.5, lineHeight: 1.1 }),
+        h('div', { fontSize: figureSize(s.stat, 880, 290), fontWeight: 800, color: sign(s.stat), letterSpacing: -12, lineHeight: 1, ...m.rise(0, 40) }, countTo(s.stat, counting)),
+        title(s.title, [[40, 70], [999, 58]], m, 0.25, { marginTop: 30, letterSpacing: -1.5, lineHeight: 1.1 }),
       ]);
+    }
     case 'list':
       return div({ flexDirection: 'column' }, [
-        kicker(s),
-        title(s.title, TITLE),
-        div({ flexDirection: 'column', marginTop: 44, gap: 22 }, s.items.slice(0, 6).map((item) =>
-          div({ alignItems: 'center', gap: 22 }, [
+        kicker(s, m),
+        title(s.title, TITLE, m, 0.1),
+        div({ flexDirection: 'column', marginTop: 44, gap: 22 }, s.items.slice(0, 6).map((item, i, all) =>
+          div({ alignItems: 'center', gap: 22, ...m.slide(m.stagger(i, all.length, after(s.title))) }, [
             div({ width: 18, height: 18, borderRadius: 9, backgroundColor: COLORS.teal, flexShrink: 0 }),
             div({ fontSize: fit(item, [[30, 50], [999, 42]]), fontWeight: 700, flexWrap: 'wrap' }, rich(item, sign)),
           ]))),
       ]);
-    case 'mythfact':
+    case 'mythfact': {
+      const fact = m.cue('fact', Math.max(0.8, m.len * 0.45));
       return div({ flexDirection: 'column' }, [
-        h('div', { fontSize: 34, fontWeight: 800, letterSpacing: 4, color: COLORS.loss, marginBottom: 18 }, 'MYTH'),
-        title(s.title, [[40, 64], [999, 54]], { color: COLORS.muted }),
-        h('div', { fontSize: 34, fontWeight: 800, letterSpacing: 4, color: COLORS.teal, marginTop: 56, marginBottom: 18 }, 'FACT'),
-        title(s.body, [[60, 64], [120, 54], [999, 46]]),
+        h('div', { fontSize: 34, fontWeight: 800, letterSpacing: 4, color: COLORS.loss, marginBottom: 18, ...m.slide(0) }, 'MYTH'),
+        title(s.title, [[40, 64], [999, 54]], m, 0.1, { color: COLORS.muted }),
+        h('div', { fontSize: 34, fontWeight: 800, letterSpacing: 4, color: COLORS.teal, marginTop: 56, marginBottom: 18, ...m.slide(fact) }, 'FACT'),
+        title(s.body, [[60, 64], [120, 54], [999, 46]], m, fact + 0.1),
       ]);
+    }
     case 'quote':
       return div({ flexDirection: 'column' }, [
-        kicker(s),
-        h('div', { fontSize: 200, fontWeight: 800, color: COLORS.teal, lineHeight: 0.8 }, '“'),
-        title(s.title, BIG_TITLE),
+        kicker(s, m),
+        h('div', { fontSize: 200, fontWeight: 800, color: COLORS.teal, lineHeight: 0.8, ...m.pop(0.05) }, '“'),
+        title(s.title, BIG_TITLE, m, 0.2),
       ]);
     case 'question':
       return div({ flexDirection: 'column' }, [
-        kicker(s),
-        title(s.title, TITLE),
-        div({ flexDirection: 'column', marginTop: 44, gap: 20, alignItems: 'flex-start' }, s.items.slice(0, 4).map((item) => pill(item, 40))),
+        kicker(s, m),
+        title(s.title, TITLE, m, 0.1),
+        div({ flexDirection: 'column', marginTop: 44, gap: 20, alignItems: 'flex-start' }, s.items.slice(0, 4).map((item, i, all) =>
+          pill(item, 40, m.pop(m.stagger(i, all.length, after(s.title)))))),
       ]);
     case 'cta':
       return div({ flexDirection: 'column' }, [
-        img(Z_MARK_DATA_URI, 150),
-        title(s.title, BIG_TITLE, { marginTop: 44 }),
-        div({ marginTop: 48, gap: 20 }, ['Save', 'Share', 'Follow'].map((t) => pill(t))),
+        img(Z_MARK_DATA_URI, 150, m.pop(0)),
+        title(s.title, BIG_TITLE, m, 0.15, { marginTop: 44 }),
+        div({ marginTop: 48, gap: 20 }, ['Save', 'Share', 'Follow'].map((t, i) => pill(t, 36, m.pop(after(s.title) + i * 0.15)))),
       ]);
     case 'cover':
-      return div({ flexDirection: 'column' }, [kicker(s), title(s.title, BIG_TITLE, { letterSpacing: -3, lineHeight: 1.04 }), bar()]);
+      return div({ flexDirection: 'column' }, [kicker(s, m), title(s.title, BIG_TITLE, m, 0.1, { letterSpacing: -3, lineHeight: 1.04 }), bar(m, after(s.title))]);
     default: // point, screen (screens never reach a Reel: product and founder posts aren't turned into Reels)
-      return div({ flexDirection: 'column' }, [kicker(s), title(s.title, TITLE), bar()]);
+      return div({ flexDirection: 'column' }, [kicker(s, m), title(s.title, TITLE, m, 0.1), bar(m, after(s.title))]);
   }
 }
-
-const numbersAccent = (text: string) => text.split(' ').map((w) => (/\d/.test(w) ? `**${w}**` : w)).join(' ');
 
 // Where the slide and the caption sit in the frame (frameElement), and so how much room they have.
 const BLOCK = { top: 340, height: 880, width: W - 180 };
 const CAPTION_BOX = { top: 1250, height: 230, width: W - 70 - 150 };
 
 /** The slide's content and its figure cards. A hand edit may drop "cards": that's none. */
-function sceneBlock(slide: Slide, scene: ReelScene): Array<El | string> {
+function sceneBlock(slide: Slide, scene: ReelScene, m: Motion = Motion.settled): Array<El | string> {
   const cards = (scene.cards ?? []).slice(0, 2);
   return [
-    visual(slide),
+    visual(slide, m),
     cards.length
-      ? div({ marginTop: 56, gap: 28 }, cards.map((c) =>
-          div({ flexDirection: 'column', flexGrow: 1, flexBasis: 0, padding: '28px 32px', borderRadius: 28, backgroundColor: COLORS.surface, border: `2px solid ${COLORS.surfaceBorder}` }, [
+      ? div({ marginTop: 56, gap: 28 }, cards.map((c, i) =>
+          div({ flexDirection: 'column', flexGrow: 1, flexBasis: 0, padding: '28px 32px', borderRadius: 28, backgroundColor: COLORS.surface, border: `2px solid ${COLORS.surfaceBorder}`, ...m.pop(m.cardAt(c.value, i)) }, [
             h('div', { fontSize: 30, fontWeight: 700, color: COLORS.muted }, drawableText(c.label)),
             h('div', { fontSize: figureSize(c.value, cards.length > 1 ? 330 : 760, 104), fontWeight: 800, letterSpacing: -4, color: sign(c.value), lineHeight: 1.1 }, drawableText(c.value)),
           ])))
@@ -264,39 +429,163 @@ function sceneBlock(slide: Slide, scene: ReelScene): Array<El | string> {
   ];
 }
 
-const captionPill = (caption: string) =>
-  div({ padding: '22px 34px', borderRadius: 26, backgroundColor: 'rgba(5,12,21,0.82)', border: `2px solid ${COLORS.surfaceBorder}`, fontSize: 58, fontWeight: 800, lineHeight: 1.2, flexWrap: 'wrap', justifyContent: 'center' },
-    rich(numbersAccent(drawableText(caption)), () => COLORS.teal));
+/** When the slide punches (a quick scale bump): as its big figure lands and as each card pops in. */
+function punches(slide: Slide, scene: ReelScene, m: Motion): number[] {
+  const at = (scene.cards ?? []).slice(0, 2).map((c, i) => m.cardAt(c.value, i) + 0.1);
+  if (slide.layout === 'stat' && !m.hook) at.push(m.statLands(slide.stat));
+  return at;
+}
 
-function frameElement(slide: Slide, scene: ReelScene, index: number, total: number, caption: string): El {
+/** The slide's scale: a settle-in on a new scene, a slow push-in across it, and the punches. */
+function blockMotion(slide: Slide, scene: ReelScene, m: Motion): Style {
+  if (m.still) return {};
+  const settle = 1.045 - 0.045 * easeOut(m.enter(0, 0.4));
+  const push = 1 + 0.02 * clamp01(m.t / Math.max(m.len, 1));
+  const punch = 1 + 0.035 * Math.max(0, ...punches(slide, scene, m).map((at) => bump(m.t - at)));
+  return { transform: `scale(${n4(settle * push * punch)})` };
+}
+
+/**
+ * A caption chunk as a pill of words. `active` is the word being spoken (-1 for none): it's drawn on a teal
+ * block. Every word carries the same padding whether active or not, so the line never reflows as the
+ * highlight moves.
+ */
+function captionPill(caption: string, active = -1, style: Style = {}): El {
+  const words = drawableText(caption).split(/\s+/).filter(Boolean);
+  return div({ padding: '20px 26px', borderRadius: 26, backgroundColor: 'rgba(5,12,21,0.82)', border: `2px solid ${COLORS.surfaceBorder}`, fontSize: 58, fontWeight: 800, lineHeight: 1.2, flexWrap: 'wrap', justifyContent: 'center', ...style },
+    words.map((w, i) => h('span', {
+      padding: '0 9px', margin: '1px 1px', borderRadius: 12,
+      color: i === active ? COLORS.bgBottom : /\d/.test(w) ? COLORS.teal : COLORS.text,
+      backgroundColor: i === active ? COLORS.teal : 'rgba(0,0,0,0)',
+    }, w)));
+}
+
+/** What the caption shows: a chunk, the word being spoken in it, and how far the chunk has popped in. */
+export interface CaptionState {
+  text: string;
+  active: number;
+  pop: number;
+}
+
+/**
+ * The background. Today it's the brand gradient with two soft glows that drift slowly. `image` is where a
+ * generated scene image (Nano Banana, later) goes: full-bleed with a slow zoom and a dark scrim so the type stays
+ * readable. Generated images aren't reproducible, so like the voice they'd be made once and kept with the take.
+ */
+function backdrop(m: Motion, image?: string): El[] {
+  const drift = m.still ? 0 : Math.sin((m.t / Math.max(m.len, 1)) * Math.PI) * 40;
+  const glows = [
+    h('div', { position: 'absolute', top: n4(-300 + drift), right: n4(-320 + drift), width: 900, height: 900, borderRadius: 9999, backgroundImage: 'radial-gradient(circle, rgba(45,212,191,0.20) 0%, rgba(45,212,191,0) 70%)' }),
+    h('div', { position: 'absolute', bottom: n4(120 + drift), left: n4(-360 - drift), width: 900, height: 900, borderRadius: 9999, backgroundImage: 'radial-gradient(circle, rgba(31,111,184,0.20) 0%, rgba(31,111,184,0) 70%)' }),
+  ];
+  if (!image) return glows;
+  const zoom = m.still ? 1.04 : 1.04 + 0.05 * clamp01(m.t / Math.max(m.len, 1));
+  return [
+    h('img', { position: 'absolute', top: 0, left: 0, width: W, height: H, objectFit: 'cover', transform: `scale(${n4(zoom)})` }, undefined, { src: image, width: W, height: H }),
+    h('div', { position: 'absolute', top: 0, left: 0, width: W, height: H, backgroundImage: `linear-gradient(180deg, ${alpha(COLORS.bgBottom, 0.72)} 0%, ${alpha(COLORS.bgBottom, 0.55)} 45%, ${alpha(COLORS.bgBottom, 0.9)} 100%)` }),
+  ];
+}
+
+function frameElement(slide: Slide, scene: ReelScene, index: number, total: number, caption: CaptionState | null, m: Motion = Motion.settled, image?: string): El {
+  const dot = 14 + 26 * easeOut(m.enter(0, 0.3));
   return div(
     { width: W, height: H, position: 'relative', fontFamily: 'Jakarta', color: COLORS.text, backgroundImage: `linear-gradient(170deg, ${COLORS.bgTop} 0%, ${COLORS.bgBottom} 100%)` },
     [
-      h('div', { position: 'absolute', top: -300, right: -320, width: 900, height: 900, borderRadius: 9999, backgroundImage: 'radial-gradient(circle, rgba(45,212,191,0.20) 0%, rgba(45,212,191,0) 70%)' }),
-      h('div', { position: 'absolute', bottom: 120, left: -360, width: 900, height: 900, borderRadius: 9999, backgroundImage: 'radial-gradient(circle, rgba(31,111,184,0.20) 0%, rgba(31,111,184,0) 70%)' }),
+      ...backdrop(m, image),
       // Header, just under Instagram's top bar: brand and progress dots.
       div({ position: 'absolute', top: 240, left: 90, right: 90, alignItems: 'center', justifyContent: 'space-between' }, [
         div({ alignItems: 'center', gap: 16 }, [img(Z_MARK_DATA_URI, 52), h('div', { fontSize: 38, fontWeight: 800, letterSpacing: -0.5 }, 'zenlot')]),
         div({ gap: 10 }, Array.from({ length: total }, (_, i) =>
-          div({ width: i === index ? 40 : 14, height: 14, borderRadius: 7, backgroundColor: i === index ? COLORS.teal : 'rgba(255,255,255,0.22)' }))),
+          div({ width: i === index ? n4(dot) : 14, height: 14, borderRadius: 7, backgroundColor: i === index ? COLORS.teal : 'rgba(255,255,255,0.22)' }))),
       ]),
       // The slide, centred between the header and the caption.
-      div({ position: 'absolute', top: BLOCK.top, height: BLOCK.height, left: 90, right: 90, flexDirection: 'column', justifyContent: 'center' }, sceneBlock(slide, scene)),
+      div({ position: 'absolute', top: BLOCK.top, height: BLOCK.height, left: 90, right: 90, flexDirection: 'column', justifyContent: 'center', ...blockMotion(slide, scene, m) }, sceneBlock(slide, scene, m)),
       // Caption: low, above Instagram's overlay, and narrower on the right where its buttons are.
-      caption
-        ? div({ position: 'absolute', top: CAPTION_BOX.top, left: 70, right: 150, height: CAPTION_BOX.height, alignItems: 'center', justifyContent: 'center' }, captionPill(caption))
+      caption?.text
+        ? div({ position: 'absolute', top: CAPTION_BOX.top, left: 70, right: 150, height: CAPTION_BOX.height, alignItems: 'center', justifyContent: 'center' },
+            captionPill(caption.text, caption.active, caption.pop >= 1 ? {} : { transform: `scale(${n4(0.9 + 0.1 * easeBack(caption.pop))})` }))
         : '',
       h('div', { position: 'absolute', top: 1468, left: 90, fontSize: 26, fontWeight: 700, color: COLORS.muted }, `${HANDLE} · Education, not financial advice`),
     ],
   );
 }
 
-/** One frame as SVG: the scene's slide with one caption chunk ('' for the cover). */
-export async function reelFrameSvg(post: Pick<CalendarPost, 'slides'>, scene: ReelScene, caption: string): Promise<string> {
+const svgOf = (el: El) => satori(el as unknown as Parameters<typeof satori>[0], { width: W, height: H, fonts: loadFonts() });
+
+function slideFor(post: Pick<CalendarPost, 'slides'>, scene: ReelScene): Slide {
   const slide = post.slides[scene.slide];
   if (!slide) throw new Error(`Reel scene points at slide ${scene.slide + 1}, which doesn't exist`);
-  const el = frameElement(normalizeSlide(slide), scene, scene.slide, post.slides.length, caption);
-  return satori(el as unknown as Parameters<typeof satori>[0], { width: W, height: H, fonts: loadFonts() });
+  return normalizeSlide(slide);
+}
+
+/** One finished frame as SVG: the scene's slide with every animation done and one caption chunk ('' for the cover). */
+export async function reelFrameSvg(post: Pick<CalendarPost, 'slides'>, scene: ReelScene, caption: string, image?: string): Promise<string> {
+  return svgOf(frameElement(slideFor(post, scene), scene, scene.slide, post.slides.length, { text: caption, active: -1, pop: 1 }, Motion.settled, image));
+}
+
+/** A scene's voice line and its timings, once recorded: everything a frame at any moment needs. */
+export interface TimedScene {
+  scene: ReelScene;
+  /** Seconds on screen. */
+  len: number;
+  /** Seconds of speech. */
+  spoken: number;
+  /** When each caption chunk starts (chunkStarts). */
+  chunks: number[];
+  /** When each word is said (wordStarts). */
+  words: number[];
+}
+
+/** Who says what when, as a lookup for Motion: the first word whose pieces contain the text's pieces. */
+function saidIn(say: string, words: number[]): (text: string) => number | undefined {
+  const spoken = say.trim().split(/\s+/).filter(Boolean).map(pieces);
+  return (text) => {
+    const want = pieces(text);
+    if (!want.length) return undefined;
+    const i = spoken.findIndex((ps) => ps.some((_, k) => want.every((w, j) => ps[k + j] === w)));
+    return i < 0 ? undefined : words[i];
+  };
+}
+
+/** The caption at `t` seconds into a scene: its chunk, the word being said, and the chunk's pop-in. */
+export function captionAt(timed: TimedScene, t: number): CaptionState | null {
+  const parts = captionChunks(timed.scene.say);
+  let j = -1;
+  for (let i = 0; i < parts.length; i++) if (timed.chunks[i] <= t) j = i;
+  if (j < 0) j = 0;
+  const end = j + 1 < parts.length ? parts[j + 1].from : timed.words.length;
+  let active = -1;
+  if (t <= timed.spoken + 0.25) for (let w = parts[j].from; w < end; w++) if (timed.words[w] - 0.04 <= t) active = w - parts[j].from;
+  return { text: parts[j].text, active, pop: clamp01((t - timed.chunks[j]) / 0.14) };
+}
+
+/**
+ * The sound effects, on the beats the picture already has: a whoosh into each new scene, a pop as each figure card
+ * appears and a hit as a big number lands. The hook has none: it's on screen from the first frame.
+ */
+export function reelSoundCues(post: Pick<CalendarPost, 'slides'>, timed: TimedScene[], starts: number[]): SoundCue[] {
+  const cues: SoundCue[] = [];
+  timed.forEach((t, k) => {
+    if (!k) return;
+    const m = new Motion(0, t.len, false, saidIn(t.scene.say, t.words));
+    const slide = slideFor(post, t.scene);
+    cues.push({ kind: 'whoosh', at: Math.max(0, starts[k] - WHOOSH_PEAK) }); // so it peaks on the cut
+    // A beat that would fall after the scene has cut away isn't seen, so it isn't heard either.
+    const inScene = (at: number) => at < t.len - 0.1;
+    (t.scene.cards ?? []).slice(0, 2).forEach((c, i) => {
+      const at = m.cardAt(c.value, i);
+      if (inScene(at)) cues.push({ kind: 'pop', at: starts[k] + at });
+    });
+    if (slide.layout === 'stat' && inScene(m.statLands(slide.stat))) cues.push({ kind: 'hit', at: starts[k] + m.statLands(slide.stat) });
+  });
+  return cues.sort((a, b) => a.at - b.at);
+}
+
+/** One frame of scene `index` at `t` seconds into it. */
+export async function reelMotionFrameSvg(post: Pick<CalendarPost, 'slides'>, timed: TimedScene, index: number, t: number, image?: string): Promise<string> {
+  const { scene } = timed;
+  const m = new Motion(t, timed.len, index === 0, saidIn(scene.say, timed.words));
+  return svgOf(frameElement(slideFor(post, scene), scene, scene.slide, post.slides.length, captionAt(timed, t), m, image));
 }
 
 /** The drawn size of an element laid out in a column `width` wide, from its pixels (satori never reports overflow). */
@@ -346,8 +635,6 @@ export async function reelLayoutIssues(post: Pick<CalendarPost, 'slides' | 'reel
   return [...new Set(issues)];
 }
 
-const pngOf = (svg: string) => Buffer.from(new Resvg(svg, { fitTo: { mode: 'width', value: W } }).render().asPng());
-
 /** The cover: scene 1 without a caption, as a 1080x1920 JPEG. */
 export async function reelCover(post: Pick<CalendarPost, 'slides' | 'reel'>): Promise<Buffer> {
   const scene = post.reel?.scenes[0];
@@ -364,6 +651,8 @@ export async function reelFingerprint(post: Pick<CalendarPost, 'slides' | 'reel'
   if (!post.reel) throw new Error('not a Reel');
   const h = crypto.createHash('sha256');
   h.update(JSON.stringify([REEL_RENDERER, REEL_VOICE, post.reel.scenes]));
+  const sound = soundSignature(loadKit(), post.reel.from);
+  if (sound) h.update(JSON.stringify(sound)); // left out with no kit, so voice-only Reels keep their fingerprints
   for (const scene of post.reel.scenes) {
     for (const chunk of captionChunks(scene.say)) h.update(await reelFrameSvg(post, scene, chunk.text));
   }
@@ -462,15 +751,106 @@ export interface RenderedReel {
   seconds: number;
 }
 
-/** Records the voice and assembles the Reel. Needs ffmpeg and OPENAI_API_KEY. Writes `<outDir>/<post id>.mp4`. */
+/**
+ * Worker threads that turn frame SVGs into raw RGBA pixels. resvg is single-threaded and does nearly all of a
+ * frame's work (a few hundred ms at 1080x1920), so frames are rasterized on every core but one.
+ */
+function rasterPool(): { size: number; render: (svg: string) => Promise<Buffer>; close: () => Promise<void> } {
+  const size = Math.max(1, Math.min(8, (os.availableParallelism?.() ?? os.cpus().length) - 1));
+  const code = `
+    const { parentPort, workerData } = require('worker_threads');
+    const { Resvg } = require(workerData.resvg);
+    parentPort.on('message', ({ id, svg }) => {
+      // resvg's buffer is native memory, which can't be transferred: copy it into one that can.
+      const pixels = new Uint8Array(new Resvg(svg, { fitTo: { mode: 'width', value: workerData.width } }).render().pixels);
+      parentPort.postMessage({ id, pixels }, [pixels.buffer]);
+    });`;
+  const pending = new Map<number, { resolve: (b: Buffer) => void; reject: (e: Error) => void }>();
+  const workers = Array.from({ length: size }, () => {
+    const w = new Worker(code, { eval: true, workerData: { resvg: require.resolve('@resvg/resvg-js'), width: W } });
+    w.on('message', ({ id, pixels }: { id: number; pixels: Uint8Array }) => {
+      pending.get(id)?.resolve(Buffer.from(pixels.buffer, pixels.byteOffset, pixels.byteLength));
+      pending.delete(id);
+    });
+    w.on('error', (err) => {
+      for (const p of pending.values()) p.reject(err);
+      pending.clear();
+    });
+    return w;
+  });
+  let next = 0;
+  return {
+    size,
+    render: (svg) =>
+      new Promise((resolve, reject) => {
+        const id = next++;
+        pending.set(id, { resolve, reject });
+        workers[id % size].postMessage({ id, svg });
+      }),
+    close: async () => {
+      await Promise.all(workers.map((w) => w.terminate()));
+    },
+  };
+}
+
+/**
+ * Encodes frames piped in as raw RGBA (input 0, `-i pipe:0`), with whatever other inputs and options `args` adds.
+ * Waits for ffmpeg to drain before writing more, so only a frame or two is ever held in memory. If ffmpeg dies,
+ * it fails with ffmpeg's error rather than waiting; if a frame can't be drawn, it stops ffmpeg. Either way the
+ * cut-short `output` file is removed.
+ */
+export async function encode(args: string[], frames: AsyncIterable<Buffer>, output?: string): Promise<void> {
+  const proc = spawn(FFMPEG(), ['-hide_banner', '-loglevel', 'error', '-y',
+    '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${W}x${H}`, '-r', String(FPS), '-i', 'pipe:0', ...args], { stdio: ['pipe', 'ignore', 'pipe'] });
+  let stderr = '';
+  proc.stderr.on('data', (d: Buffer) => (stderr = (stderr + d.toString()).slice(-4000)));
+  const done = new Promise<number>((resolve, reject) => {
+    proc.on('error', (err: NodeJS.ErrnoException) =>
+      reject(err.code === 'ENOENT' ? new Error(`ffmpeg is not installed (or set FFMPEG_PATH); it's needed to make Reels`) : err));
+    proc.on('close', (code) => resolve(code ?? 1));
+  });
+  done.catch(() => undefined); // awaited below; this only stops a spawn failure being "unhandled" while frames are drawn
+  // Settles once ffmpeg has gone: a closed pipe never emits 'drain', so every wait for it races this.
+  const gone = new Promise<void>((resolve) => {
+    proc.once('close', () => resolve());
+    proc.once('error', () => resolve());
+    proc.stdin.once('close', () => resolve());
+  });
+  proc.stdin.on('error', () => undefined); // ffmpeg quit early: its exit code and stderr say why
+  try {
+    for await (const frame of frames) {
+      if (proc.exitCode !== null || proc.stdin.destroyed) break;
+      if (!proc.stdin.write(frame)) await Promise.race([new Promise((r) => proc.stdin.once('drain', r)), gone]);
+    }
+  } catch (err) {
+    // A frame couldn't be drawn: stop ffmpeg rather than let it finish a cut-short video at the real path.
+    proc.kill('SIGKILL');
+    await done.catch(() => undefined);
+    if (output) fs.rmSync(output, { force: true });
+    throw err;
+  } finally {
+    proc.stdin.end();
+  }
+  const code = await done;
+  if (code !== 0) {
+    if (output) fs.rmSync(output, { force: true });
+    throw new Error(`ffmpeg failed: ${stderr.trim().split('\n').slice(-3).join(' | ')}`);
+  }
+}
+
+/**
+ * Records the voice and assembles the Reel. Needs ffmpeg and OPENAI_API_KEY. Writes `<outDir>/<post id>.mp4`.
+ *
+ * Every frame is drawn (30 a second) from the scene's timeline: what has entered, what's counting, which caption
+ * word is being said. Scenes cut hard into each other; a frame identical to the one before isn't drawn twice.
+ */
 export async function renderReel(post: Pick<CalendarPost, 'id' | 'slides' | 'reel'>, outDir: string): Promise<RenderedReel> {
   const scenes = post.reel?.scenes ?? [];
   if (!scenes.length) throw new Error('Reel has no scenes');
   const work = fs.mkdtempSync(path.join(os.tmpdir(), 'zenlot-reel-'));
   try {
-    const clips: string[] = [];
     const voices: string[] = [];
-    const lengths: number[] = [];
+    const timed: TimedScene[] = [];
     const unaligned: string[] = [];
     for (const [k, scene] of scenes.entries()) {
       // The take, then a cleaned-up copy: a touch faster at the same pitch, 48 kHz mono.
@@ -480,62 +860,62 @@ export async function renderReel(post: Pick<CalendarPost, 'id' | 'slides' | 'ree
       ffmpeg(['-i', raw, '-af', `atempo=${REEL_VOICE.tempo}`, '-ar', '48000', '-ac', '1', '-c:a', 'pcm_s16le', wav]);
       voices.push(wav);
       const spoken = wavSeconds(fs.readFileSync(wav));
-      const len = spoken + REEL_VOICE.gap + (k ? FADE : 0) + (k === scenes.length - 1 ? 0.8 : 0);
-      lengths.push(len);
-
-      const parts = captionChunks(scene.say);
       const heard = await hear(wav);
       const { starts, missed } = chunkStarts(scene.say, spoken, heard);
       if (!heard) unaligned.push(`scene ${k + 1} (no word timings)`);
       else if (missed.length) unaligned.push(`scene ${k + 1} (didn't hear ${missed.map((m) => `"${m}"`).join(', ')})`);
-      const list: string[] = [];
-      for (const [j, part] of parts.entries()) {
-        const frame = path.join(work, `f${k}-${j}.png`);
-        fs.writeFileSync(frame, pngOf(await reelFrameSvg(post, scene, part.text)));
-        const shown = (j === parts.length - 1 ? len : starts[j + 1]) - starts[j];
-        list.push(`file '${frame}'\nduration ${Math.max(shown, 0.04).toFixed(3)}`);
-      }
-      list.push(`file '${path.join(work, `f${k}-${parts.length - 1}.png`)}'`); // the concat demuxer needs the last frame twice
-      fs.writeFileSync(path.join(work, `scene${k}.txt`), list.join('\n'));
-
-      // A slow push-in (100% to 102%) so the stills don't feel frozen.
-      const frames = Math.round(len * FPS);
-      const clip = path.join(work, `scene${k}.mp4`);
-      ffmpeg(['-f', 'concat', '-safe', '0', '-i', path.join(work, `scene${k}.txt`),
-        '-vf', `fps=${FPS},scale=${W * 2}:${H * 2},zoompan=z='1+0.02*on/${frames}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${W}x${H}:fps=${FPS},format=yuv420p`,
-        '-frames:v', String(frames), '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', clip]);
-      clips.push(clip);
+      const len = spoken + REEL_VOICE.gap + (k === scenes.length - 1 ? 0.8 : 0);
+      timed.push({ scene, len, spoken, chunks: starts, words: wordStarts(scene.say, spoken, heard) });
     }
     if (unaligned.length) console.warn(`  [Reel] some captions are timed by length, not by the voice: ${unaligned.join('; ')}`);
 
-    // Crossfade the scenes, and start each line where its scene starts.
+    // Each line starts where its scene starts.
     const starts: number[] = [];
     let total = 0;
-    for (const [k, len] of lengths.entries()) {
-      starts.push(k ? total + FADE : 0);
-      total += len - (k < lengths.length - 1 ? FADE : 0);
+    for (const t of timed) {
+      starts.push(total);
+      total += t.len;
     }
-    const vf: string[] = [];
-    let last = '[0:v]';
-    let offset = 0;
-    for (let k = 1; k < clips.length; k++) {
-      offset += lengths[k - 1] - FADE;
-      const out = k === clips.length - 1 ? '[v]' : `[x${k}]`;
-      vf.push(`${last}[${k}:v]xfade=transition=fade:duration=${FADE}:offset=${offset.toFixed(3)}${out}`);
-      last = out;
+    const count = Math.round(total * FPS);
+    const pool = rasterPool();
+    async function* frames(): AsyncGenerator<Buffer> {
+      // Lays frames out (satori, quick) in order and rasterizes them (resvg, slow) in parallel, a few ahead.
+      const ahead: Array<Promise<Buffer>> = [];
+      let lastSvg = '';
+      let last: Promise<Buffer> = Promise.resolve(Buffer.alloc(0));
+      let k = 0;
+      let f = 0;
+      while (f < count || ahead.length) {
+        while (f < count && ahead.length < pool.size * 2) {
+          const t = f / FPS;
+          while (k + 1 < timed.length && t >= starts[k + 1]) k++;
+          const svg = await reelMotionFrameSvg(post, timed[k], k, t - starts[k]);
+          if (svg !== lastSvg) {
+            last = pool.render(svg);
+            last.catch(() => undefined); // awaited in order below; this only stops an early failure being "unhandled"
+            lastSvg = svg;
+          }
+          ahead.push(last);
+          f++;
+        }
+        yield await ahead.shift()!;
+      }
     }
-    if (clips.length === 1) vf.push('[0:v]null[v]');
+
     // Voice polish (rumble cut, presence, gentle compression), then Reels loudness: about -14 LUFS, peaks under -1.5 dBTP.
     const af = voices.map((_, k) =>
-      `[${clips.length + k}:a]highpass=f=80,equalizer=f=3200:t=q:w=1:g=3,acompressor=threshold=-20dB:ratio=3:attack=5:release=90:makeup=2,adelay=${Math.round(starts[k] * 1000)}:all=1[a${k}]`);
-    af.push(`${voices.map((_, k) => `[a${k}]`).join('')}amix=inputs=${voices.length}:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,apad[a]`);
+      `[${k + 1}:a]highpass=f=80,equalizer=f=3200:t=q:w=1:g=3,acompressor=threshold=-20dB:ratio=3:attack=5:release=90:makeup=2,adelay=${Math.round(starts[k] * 1000)}:all=1[a${k}]`);
+    af.push(`${voices.map((_, k) => `[a${k}]`).join('')}amix=inputs=${voices.length}:normalize=0[voice]`);
+    // The music bed and the effects (reel-sound.ts), if there's a kit.
+    const sound = soundMix({ kit: loadKit(), seed: post.reel!.from, voice: '[voice]', first: voices.length + 1, total, cues: reelSoundCues(post, timed, starts) });
+    af.push(...sound.filters, `${sound.out}loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,apad[a]`);
 
     fs.mkdirSync(outDir, { recursive: true });
     const file = path.join(outDir, `${post.id}.mp4`);
-    ffmpeg([...clips.flatMap((c) => ['-i', c]), ...voices.flatMap((v) => ['-i', v]),
-      '-filter_complex', [...vf, ...af].join(';'), '-map', '[v]', '-map', '[a]', '-t', total.toFixed(3), // apad is endless: cut at the video's length
+    await encode([...voices.flatMap((v) => ['-i', v]), ...sound.inputs,
+      '-filter_complex', af.join(';'), '-map', '0:v', '-map', '[a]', '-t', total.toFixed(3), // apad is endless: cut at the video's length
       '-c:v', 'libx264', '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-r', String(FPS), '-g', String(FPS * 2), '-maxrate', '20M', '-bufsize', '20M', '-crf', '19',
-      '-c:a', 'aac', '-b:a', '128k', '-ar', '48000', '-ac', '2', '-movflags', '+faststart', file]);
+      '-c:a', 'aac', '-b:a', '128k', '-ar', '48000', '-ac', '2', '-movflags', '+faststart', file], frames(), file).finally(() => pool.close());
     const cover = await reelCover(post);
     fs.writeFileSync(path.join(outDir, `${post.id}-cover.jpg`), cover);
     return { file, cover, seconds: Number(total.toFixed(1)) };

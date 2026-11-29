@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { contentHash } from '../src/instagram/approval';
 import { loadCalendar } from '../src/instagram/calendar';
 import { reelIssues } from '../src/instagram/qa';
-import { captionChunks, chunkStarts, pieces, reelFingerprint, reelLayoutIssues, reelVideoMismatch, wavSeconds, figureSize } from '../src/instagram/reel';
+import { Motion, captionAt, captionChunks, chunkStarts, countTo, pieces, reelFingerprint, reelFrameSvg, reelLayoutIssues, reelMotionFrameSvg, reelVideoMismatch, wavSeconds, wordStarts, figureSize, type TimedScene } from '../src/instagram/reel';
 import { performanceSummary } from '../src/instagram/strategist';
 import { buildReelPost, pickReelSource, planReel, reelProblems } from '../src/instagram/reel-script';
 import type { CalendarPost, ReelScript } from '../src/instagram/types';
@@ -287,4 +287,64 @@ test('Reels stay out of the follow rankings and are listed on their own', () => 
   assert.match(text, /by hook: stat 20\.0\/1k/);
   assert.match(text, /Reels \(the weekly carousel retold/);
   assert.match(text, /fri from 2026-W48-mon, .*reach 5000.*avg watch 7\.3s/);
+});
+
+// ---------------------------------------------------------------------------
+// Motion (reel-v2): every frame is drawn from the scene's timeline.
+// ---------------------------------------------------------------------------
+
+test('figures count up keeping their sign, symbols, decimals and commas', () => {
+  assert.equal(countTo('+11.1%', 0), '+0.0%');
+  assert.equal(countTo('+12.4%', 0.5), '+6.2%');
+  assert.equal(countTo('−40%', 0.5), '−20%');
+  assert.equal(countTo('10,000', 0.5), '5,000');
+  assert.equal(countTo('+42.9%', 1), '+42.9%');
+  assert.equal(countTo('2:1', 0.5), '2:1'); // two numbers: shown as they are
+  assert.equal(countTo('1 in 3', 0.5), '1 in 3');
+});
+
+test('every word gets a time: heard where heard, placed between neighbours where not', () => {
+  const heard = [{ text: 'lose', start: 0.1 }, { text: '10', start: 0.5 }, { text: 'gone', start: 2.0 }];
+  const at = wordStarts('Lose 10% and then gone', 2.5, heard);
+  assert.deepEqual(at.slice(0, 2), [0.1, 0.5]);
+  assert.equal(at[4], 2.0);
+  assert.ok(at[2] > 0.5 && at[3] > at[2] && at[3] < 2.0, JSON.stringify(at));
+  // Nothing heard: spread by length, in order, inside the line.
+  const blind = wordStarts('one two three four', 2, null);
+  assert.equal(blind[0], 0);
+  assert.ok(blind.every((t, i) => t < 2 && (i === 0 || t > blind[i - 1])));
+});
+
+test('the caption lights the word being said, and goes dark after the line', () => {
+  const say = 'Lose 10%, and 10,000 becomes 9,000.';
+  const timed: TimedScene = { scene: { slide: 1, say, cards: [] }, len: 3, spoken: 2.6, chunks: [0, 1.0], words: [0, 0.4, 1.0, 1.3, 1.8, 2.2] };
+  assert.deepEqual(captionAt(timed, 0.5), { text: 'Lose 10%,', active: 1, pop: 1 });
+  assert.equal(captionAt(timed, 1.9)?.text, 'and 10,000 becomes 9,000.');
+  assert.equal(captionAt(timed, 1.9)?.active, 2);
+  assert.equal(captionAt(timed, 2.95)?.active, -1);
+});
+
+test('the hook starts complete; later scenes enter', () => {
+  assert.deepEqual(new Motion(0, 3, true).rise(0), {});
+  assert.equal(new Motion(0, 3, false).rise(0).opacity, 0);
+  assert.deepEqual(Motion.settled.pop(5), {});
+  // A figure lands when the voice says it.
+  const m = new Motion(0, 4, false, (text) => (text === '+11.1%' ? 3.1 : undefined));
+  assert.ok(Math.abs(m.statLands('+11.1%') - 3.05) < 1e-9);
+  assert.equal(m.statLands('+42.9%'), 0.8);
+});
+
+test('motion frames draw, and the finished frame shows the figure in full', async () => {
+  const post = reel();
+  const scene = post.reel!.scenes[1];
+  const timed: TimedScene = { scene, len: 4, spoken: 3.6, chunks: chunkStarts(scene.say, 3.6, null).starts, words: wordStarts(scene.say, 3.6, null) };
+  const early = await reelMotionFrameSvg(post, timed, 1, 0.3);
+  const done = await reelMotionFrameSvg(post, timed, 1, 3.9);
+  assert.notEqual(early, done);
+  assert.match(await reelFrameSvg(post, scene, ''), /<svg/);
+  // A backdrop image (where generated scene images will go) is drawn behind everything.
+  const dot = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkaGj4DwAEhAI/0Ce6dwAAAABJRU5ErkJggg==';
+  const withImage = await reelFrameSvg(post, scene, '', dot);
+  const images = (svg: string) => (svg.match(/<image/g) ?? []).length;
+  assert.equal(images(withImage), images(await reelFrameSvg(post, scene, '')) + 1);
 });

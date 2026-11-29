@@ -1,0 +1,113 @@
+{
+  "music": [
+    {
+      "id": "bounce",
+      "file": "music/bounce.mp3",
+      "source": "lyria-3.5 (Gemini API), 2026-11-29: Light deep-house instrumental at 120 BPM in G minor: soft four-on-the-floor kick, offbeat open hats, muted chord stabs, rolling bass. Upbeat and easy, good for quick tips. Instrumental only, no vocals, no singing, no spoken words, no vocal chops. Background music for a short spoken-word video about trading: it sits under a voice, so keep a steady, even energy from start to finish, with no big build-ups, drops, breakdowns or silences, and no prominent lead melody in the midrange where the voice is. About 60 seconds long, ending on a clean final bar.",
+      "active": false
+    },
+    {
+      "id": "calm",
+      "file": "music/calm.mp3",
+      "source": "lyria-3.5 (Gemini API), 2026-11-29: Reflective ambient instrumental at 80 BPM in E-flat major: soft felt piano chords, slow warm pad, very light shaker, gentle sub bass. Patient and grounded, for talk about mindset and discipline. Instrumental only, no vocals, no singing, no spoken words, no vocal chops. Background music for a short spoken-word video about trading: it sits under a voice, so keep a steady, even energy from start to finish, with no big build-ups, drops, breakdowns or silences, and no prominent lead melody in the midrange where the voice is. About 60 seconds long, ending on a clean final bar.",
+      "active": false
+    },
+    {
+      "id": "drive",
+      "file": "music/drive.mp3",
+      "source": "lyria-3.5 (Gemini API), 2026-11-29: Minimal modern electronic at 110 BPM in F minor: pulsing filtered synth bass, tight kick, crisp closed hi-hats, airy pad underneath. Purposeful, sharp and forward-moving, like a market open. Instrumental only, no vocals, no singing, no spoken words, no vocal chops. Background music for a short spoken-word video about trading: it sits under a voice, so keep a steady, even energy from start to finish, with no big build-ups, drops, breakdowns or silences, and no prominent lead melody in the midrange where the voice is. About 60 seconds long, ending on a clean final bar."
+    },
+    {
+      "id": "focus",
+      "file": "music/focus.mp3",
+      "source": "lyria-3.5 (Gemini API), 2026-11-29: Warm, modern lo-fi electronic at 92 BPM in A minor: soft Rhodes chords, mellow rounded kick, brushed snare, gentle vinyl texture, deep sub bass. Calm, focused, quietly confident. Instrumental only, no vocals, no singing, no spoken words, no vocal chops. Background music for a short spoken-word video about trading: it sits under a voice, so keep a steady, even energy from start to finish, with no big build-ups, drops, breakdowns or silences, and no prominent lead melody in the midrange where the voice is. About 60 seconds long, ending on a clean final bar."
+    },
+    {
+      "id": "grit",
+      "file": "music/grit.mp3",
+      "source": "lyria-3.5 (Gemini API), 2026-11-29: Dusty boom-bap lo-fi hip-hop instrumental at 88 BPM in C minor: punchy swung drums, upright bass, muted jazz guitar chords, vinyl crackle. Honest, street-smart and unpolished. Instrumental only, no vocals, no singing, no spoken words, no vocal chops. Background music for a short spoken-word video about trading: it sits under a voice, so keep a steady, even energy from start to finish, with no big build-ups, drops, breakdowns or silences, and no prominent lead melody in the midrange where the voice is. About 60 seconds long, ending on a clean final bar.",
+      "active": false
+    },
+    {
+      "id": "lift",
+      "file": "music/lift.mp3",
+      "source": "lyria-3.5 (Gemini API), 2026-11-29: Light, optimistic tech-pop instrumental at 100 BPM in D major: bright plucked synths, warm pad, clean punchy kick, claps on 2 and 4, round bass. Positive and clear without being cheesy. Instrumental only, no vocals, no singing, no spoken words, no vocal chops. Background music for a short spoken-word video about trading: it sits under a voice, so keep a steady, even energy from start to finish, with no big build-ups, drops, breakdowns or silences, and no prominent lead melody in the midrange where the voice is. About 60 seconds long, ending on a clean final bar."
+    },
+    {
+      "id": "pulse",
+      "file": "music/pulse.mp3",
+      "source": "lyria-3.5 (Gemini API), 2026-11-29: Retro synthwave instrumental at 105 BPM in B minor: arpeggiated analog synths, gated snare, driving eighth-note bass, wide warm pads. Nostalgic and energetic, like a night drive. Instrumental only, no vocals, no singing, no spoken words, no vocal chops. Background music for a short spoken-word video about trading: it sits under a voice, so keep a steady, even energy from start to finish, with no big build-ups, drops, breakdowns or silences, and no prominent lead melody in the midrange where the voice is. About 60 seconds long, ending on a clean final bar.",
+      "active": false
+    },
+    {
+      "id": "tense",
+      "file": "music/tense.mp3",
+      "source": "lyria-3.5 (Gemini API), 2026-11-29: Dark minimal electronic instrumental at 96 BPM in D minor: muted sixteenth-note synth bass, soft rim clicks, low cello drones, filtered noise swells kept subtle. Serious and alert, for stories about risk and losses. Instrumental only, no vocals, no singing, no spoken words, no vocal chops. Background music for a short spoken-word video about trading: it sits under a voice, so keep a steady, even energy from start to finish, with no big build-ups, drops, breakdowns or silences, and no prominent lead melody in the midrange where the voice is. About 60 seconds long, ending on a clean final bar.",
+      "active": false
+    }
+  ],
+  "sfx": {
+    "whoosh": "sfx-whoosh.wav",
+    "pop": "sfx-pop.wav",
+    "hit": "sfx-hit.wav"
+  },
+  "sfxSources": [
+    {
+      "id": "sfx-whoosh",
+      "file": "sfx-whoosh.wav",
+      "source": "ffmpeg: pink noise (seed 3), two band-passes sweeping 350 Hz to 4.2 kHz, swell to its peak then fast decay, pan left to right"
+    },
+    {
+      "id": "sfx-pop",
+      "file": "sfx-pop.wav",
+      "source": "ffmpeg: sine gliding 1220 Hz to 520 Hz (tau 25 ms), 2 ms attack, 45 ms decay"
+    },
+    {
+      "id": "sfx-hit",
+      "file": "sfx-hit.wav",
+      "source": "ffmpeg: sine gliding 168 Hz to 48 Hz (tau 45 ms, 280 ms decay) + pink noise transient (seed 7, 2.5 kHz low-pass, 35 ms decay) + short echo"
+    }
+  ],
+  "sfxLibrary": [
+    {
+      "id": "tick",
+      "file": "sfx-library/tick.wav",
+      "source": "ffmpeg: 2.4 kHz sine, 0.5 ms attack, 6 ms decay, high-passed; for a number counting up"
+    },
+    {
+      "id": "click",
+      "file": "sfx-library/click.wav",
+      "source": "ffmpeg: band-passed white noise burst (seed 11, 3 kHz, 3 ms decay) + 1.8 kHz sine (12 ms decay); a UI tap"
+    },
+    {
+      "id": "ding",
+      "file": "sfx-library/ding.wav",
+      "source": "ffmpeg: bell from inharmonic sines (880 Hz, ×2.76, ×5.4) with 0.9/0.35/0.12 s decays + short echo; for a call to action"
+    },
+    {
+      "id": "riser",
+      "file": "sfx-library/riser.wav",
+      "source": "ffmpeg: pink noise (seed 5) through band-passes sweeping 200 Hz to 6 kHz over 1.4 s + sine rising 220 to 880 Hz, swelling, cut at the top; before a reveal"
+    },
+    {
+      "id": "drop",
+      "file": "sfx-library/drop.wav",
+      "source": "ffmpeg: pink noise (seed 9) through band-passes sweeping 5 kHz down to 250 Hz + sine gliding 140 to 40 Hz; a downward whoosh for a fall"
+    },
+    {
+      "id": "glitch",
+      "file": "sfx-library/glitch.wav",
+      "source": "ffmpeg: 330 Hz square wave gated into 7 uneven stutters over 0.3 s, bit-crushed; a digital glitch"
+    },
+    {
+      "id": "shimmer",
+      "file": "sfx-library/shimmer.wav",
+      "source": "ffmpeg: four high sines (2.6-5.2 kHz) with fast tremolo, 0.5 s decay, wide echo; a sparkle on a highlight"
+    },
+    {
+      "id": "tension",
+      "file": "sfx-library/tension.wav",
+      "source": "ffmpeg: detuned low sines (55 / 55.6 / 110.3 Hz) + low-passed brown noise (seed 13), 0.4 s fade in, 0.6 s fade out; under a risk moment"
+    }
+  ]
+}

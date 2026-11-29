@@ -3,6 +3,7 @@
 Object.assign(process.env, {
   ANTHROPIC_API_KEY: 'test',
   OPENAI_API_KEY: '',
+  GEMINI_API_KEY: '',
   XAI_API_KEY: '',
   TAVILY_API_KEY: '',
   IG_USER_ID: '1',

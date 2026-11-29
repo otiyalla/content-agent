@@ -43,6 +43,7 @@ env:
   DRY_RUN: ${{ vars.IG_LIVE == 'true' && 'false' || 'true' }}
   ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
   OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+  GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
   XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
   IG_USER_ID: ${{ secrets.IG_USER_ID }}
   IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}

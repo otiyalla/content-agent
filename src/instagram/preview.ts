@@ -43,6 +43,24 @@ ${post.hashtags.map((t) => `#${t}`).join(' ')}</pre>
 }
 
 /** What a scene's chart draws, in a few words, so the reviewer knows to check it. */
+/** The generated backgrounds: what each was asked for, a link to it, or why the plain background was used. */
+function artNote(reel: NonNullable<CalendarPost['reel']>): string {
+  const art = reel.art;
+  if (!art) return '';
+  const rows = (['hook', 'rest'] as const)
+    .filter((role) => art[role]?.prompt.trim())
+    .map((role) => {
+      const img = art[role];
+      const name = role === 'hook' ? 'Hook and cover' : 'Every other scene';
+      const made = img.madeFrom === img.prompt ? (img.url ? ` <a href="${esc(img.url)}">view</a>` : ' (made on this run, not uploaded)') : '';
+      const note = img.note ? ` <span style="color:#92400e">${esc(img.note)}</span>` : '';
+      return `<li><b>${name}:</b> ${esc(img.prompt)}${made}${note}</li>`;
+    });
+  return rows.length
+    ? `<div style="font-size:13px;color:#667;margin:4px 0">Backgrounds (AI-generated photos, behind a dark scrim):</div><ul style="font-size:13px;margin-top:2px">${rows.join('')}</ul>`
+    : '';
+}
+
 function chartNote(scene: ReelScene): string {
   const c = sceneChart(scene);
   if (!c) return '';
@@ -64,7 +82,7 @@ function reelHtml(post: CalendarPost): string {
   const lines = reel.scenes
     .map((s) => `<li><span style="color:#667">slide ${s.slide + 1}${s.cards?.length ? `, cards: ${s.cards.map((c) => `${esc(c.label)} ${esc(c.value)}`).join(' · ')}` : ''}${chartNote(s)}:</span> ${esc(s.say)}</li>`)
     .join('');
-  return `${watch}
+  return `${watch}${artNote(reel)}
 <div style="font-size:13px;color:#667;margin:4px 0">Voiceover (also the on-screen captions). Published with Instagram's "AI info" label because the voice is AI.</div>
 <ol style="font-size:14px;margin-top:4px">${lines}</ol>`;
 }

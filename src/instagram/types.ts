@@ -122,8 +122,21 @@ export const ReelSceneSchema = z.object({
   chart: ReelChartSchema.describe('An animated chart under the slide, instead of cards. kind "none" for most scenes.'),
 });
 
+export const ReelArtSchema = z.object({
+  hook: z.string().describe(
+    'The hook scene\'s background: one sentence describing a real-looking, cinematic place or moment that carries the hook\'s ' +
+      'feeling (e.g. "a trader\'s empty desk at 3am, one lamp on, rain on the window"). No text, numbers, charts, screens, logos, ' +
+      'brands or real people.',
+  ),
+  rest: z.string().describe(
+    'One calm background shared by every other scene: a quieter, simpler place in the same world (e.g. "a city skyline at dawn ' +
+      'through a misted window"). Same rules: no text, numbers, charts, screens, logos, brands or real people.',
+  ),
+});
+
 export const ReelScriptSchema = z.object({
   scenes: z.array(ReelSceneSchema).describe('4-8 scenes, in slide order, starting on slide 0.'),
+  art: ReelArtSchema.describe('Two generated photo backgrounds: one for the hook, one shared by the other scenes.'),
   caption: z.string().describe('The Reel caption: a new hook line, 40-120 words, ends with the not-financial-advice line. No hashtags.'),
   hashtags: z.array(z.string()).describe('3-5 targeted hashtags without the # symbol.'),
 });
@@ -131,8 +144,25 @@ export const ReelScriptSchema = z.object({
 export type ReelChart = z.infer<typeof ReelChartSchema>;
 /** A scene as stored: the chart is left out when there's none (so older Reels keep their fingerprints). */
 export type ReelScene = Omit<z.infer<typeof ReelSceneSchema>, 'chart'> & { chart?: ReelChart };
-/** A script as written: the model always sends a chart (kind "none" for most scenes); one written by hand may leave it out. */
-export type ReelScript = Omit<z.infer<typeof ReelScriptSchema>, 'scenes'> & { scenes: ReelScene[] };
+/** A script as written: the model always sends a chart (kind "none" for most scenes) and art; one written by hand may leave them out. */
+export type ReelScript = Omit<z.infer<typeof ReelScriptSchema>, 'scenes' | 'art'> & { scenes: ReelScene[]; art?: z.infer<typeof ReelArtSchema> };
+
+/**
+ * A generated background (Nano Banana). Like the voice, it isn't reproducible: the prompt is part of the Reel's
+ * fingerprint, and the image made from it is kept and reused for every take until the prompt changes.
+ */
+export interface ReelImage {
+  /** What the script asked for (the style rules are added when it's made). */
+  prompt: string;
+  /** Public URL (R2), on live runs. */
+  url?: string;
+  /** Where the run saved it (out/...). */
+  file?: string;
+  /** The prompt the kept image was made from: if someone edits `prompt`, the image no longer matches and is made again. */
+  madeFrom?: string;
+  /** Why there's no image, when making it failed (the Reel then uses the plain brand background). */
+  note?: string;
+}
 
 /** The rendered video: what was previewed is what publishes, so the take is kept, never re-recorded. */
 export interface ReelVideo {
@@ -151,6 +181,8 @@ export interface ReelPlan {
   /** Id of the carousel this Reel was made from. */
   from: string;
   scenes: ReelScene[];
+  /** Generated backgrounds: one for the hook, one shared by the other scenes. Left out on Reels made before them. */
+  art?: { hook: ReelImage; rest: ReelImage };
   video?: ReelVideo;
 }
 

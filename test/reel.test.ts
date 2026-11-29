@@ -334,6 +334,27 @@ test('the hook starts complete; later scenes enter', () => {
   assert.equal(m.statLands('+42.9%'), 0.8);
 });
 
+test('on a very short scene every staggered item and late entrance has finished before the cut', () => {
+  // A 1.08 s scene, a four-word list title (items would start at 0.6 s), six items: unpacked, item 6 starts at 1.6 s.
+  const len = 1.08;
+  const from = 0.12 + 4 * 0.045 + 0.3;
+  const atCut = new Motion(len - 0.04, len);
+  const starts = Array.from({ length: 6 }, (_, i) => atCut.stagger(i, 6, from));
+  assert.ok(starts.every((t, i) => i === 0 || t > starts[i - 1]), `still in order: ${starts}`);
+  for (const t of starts) {
+    assert.deepEqual(atCut.slide(t), {}, `item starting at ${t} isn't fully in at the cut`);
+    assert.deepEqual(atCut.pop(t), {}, `pill starting at ${t} isn't fully in at the cut`);
+  }
+  // Anything else scheduled after the cut (a long title's last word, a CTA pill) still completes before it.
+  assert.deepEqual(atCut.rise(2.5), {});
+  assert.equal(atCut.p(3, 0.45), 1);
+  // A long scene keeps its pacing.
+  const long = new Motion(0, 8);
+  assert.deepEqual([0, 1, 2].map((i) => +long.stagger(i, 3, 0.6).toFixed(6)), [0.6, 1.15, 1.7]);
+  assert.equal(new Motion(0.9, 8).p(0.6, 0.3), 1);
+  assert.ok(Math.abs(new Motion(0.75, 8).p(0.6, 0.3) - 0.5) < 1e-9);
+});
+
 test('motion frames draw, and the finished frame shows the figure in full', async () => {
   const post = reel();
   const scene = post.reel!.scenes[1];

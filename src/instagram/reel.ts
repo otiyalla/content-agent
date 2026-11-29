@@ -205,6 +205,9 @@ const easeOut = (p: number) => 1 - Math.pow(1 - p, 3);
 /** Eases out past the end and settles back: for things that pop in. */
 const easeBack = (p: number) => 1 + 2.4 * Math.pow(p - 1, 3) + 1.4 * Math.pow(p - 1, 2);
 const n4 = (x: number) => Number(x.toFixed(4));
+/** How long before a cut an entrance must have finished, and the longest entrance (pop), in seconds. */
+const CUT_MARGIN = 0.05;
+const ENTRANCE = 0.38;
 
 /**
  * Where a scene is in its animation: `t` seconds in. Everything on screen asks it how far along it is.
@@ -227,9 +230,13 @@ export class Motion {
     return this.t === Infinity;
   }
 
-  /** 0 → 1 between start and start + dur. */
+  /**
+   * 0 → 1 between start and start + dur. An entrance that wouldn't finish before the scene cuts away starts
+   * early enough that it does, so nothing scheduled late on a short scene goes unseen.
+   */
   p(start: number, dur: number): number {
-    return clamp01((this.t - start) / dur);
+    const s = this.len > 0 ? Math.min(start, Math.max(0, this.len - dur - CUT_MARGIN)) : start;
+    return clamp01((this.t - s) / dur);
   }
 
   /** Like p, but already 1 in the hook scene. */
@@ -261,9 +268,18 @@ export class Motion {
     return p >= 1 ? {} : { opacity: n4(clamp01(p * 3)), transform: `scale(${n4(0.8 + 0.2 * easeBack(p))})` };
   }
 
-  /** When the i-th of n items appears: spread over the first part of the line. */
+  /**
+   * When the i-th of n items appears: spread over the first part of the line. On a short scene they're packed
+   * closer (and start sooner if need be) so the last one has finished entering before the cut.
+   */
   stagger(i: number, n: number, from = 0.45): number {
-    const spread = Math.min(0.55, Math.max(0.2, (this.len * 0.6) / Math.max(n, 1)));
+    let spread = Math.min(0.55, Math.max(0.2, (this.len * 0.6) / Math.max(n, 1)));
+    if (this.len > 0) {
+      const lastBy = this.len - ENTRANCE - CUT_MARGIN; // when the last item must start
+      const start = Math.min(from, Math.max(0, lastBy - 0.08 * (n - 1)));
+      if (n > 1) spread = Math.min(spread, Math.max(0, (lastBy - start) / (n - 1)));
+      return start + i * spread;
+    }
     return from + i * spread;
   }
 
@@ -278,7 +294,8 @@ export class Motion {
    */
   cardAt(value: string, i: number): number {
     const at = this.cue(value, 0.6 + i * 0.5);
-    return this.len > 0 ? Math.min(at, Math.max(0.1 + i * 0.15, this.len - 0.55 + i * 0.2)) : at;
+    // The last card has finished popping in before the cut, the one before it a beat earlier.
+    return this.len > 0 ? Math.min(at, Math.max(0.1 + i * 0.15, this.len - ENTRANCE - CUT_MARGIN - (1 - i) * 0.2)) : at;
   }
 }
 

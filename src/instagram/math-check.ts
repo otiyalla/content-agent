@@ -71,7 +71,14 @@ type Num = Token & { kind: 'num' };
 const LABEL =
   /(?:(?:\/|per\b|an?\b|each\b)\s*)(?:pip|lot|trade|point|unit)s?\b|(?:of\s+)?(?:risk(?:ed)?|stop(?:[- ]loss)?|account|balance|equity|target|reward|profit|gain|wins?|winners?|loss(?:es)?|losers?|losing|winning|avg|average|trades?|units?|standard|mini|micro|each)\b/iy;
 const NUMBER =
-  /(USD|EUR|GBP|CAD|AUD|NZD|CHF|[$€£])?\s*(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?|\.\d+)(?:\s*(%)|(?:\s*|-)(R|pips?|points?|lots?|(?:standard|mini|micro)\s+lots?|USD|EUR|GBP|CAD|AUD|NZD|CHF|dollars?)(?![a-z]))?(?:(k|mn?|bn)(?![a-z])|\s*(thousand|million|billion)\b)?/iy;
+  /(USD|EUR|GBP|CAD|AUD|NZD|CHF|JPY|[$€£¥])?\s*(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?|\.\d+)(?:\s*(%)|(?:\s*|-)(R|pips?|points?|lots?|(?:standard|mini|micro)\s+lots?|USD|EUR|GBP|CAD|AUD|NZD|CHF|JPY|dollars?|yen)(?![a-z]))?(?:(k|mn?|bn)(?![a-z])|\s*(thousand|million|billion)\b)?/iy;
+const CODES = 'USD|EUR|GBP|CAD|AUD|NZD|CHF|JPY';
+const MONEY_AHEAD = `[$€£¥]|(?:${CODES})\\s*\\d|\\d[\\d,.]*\\s*(?:${CODES}|yen|dollars?)\\b`;
+/** "of" or "on" after a percentage, as in "2% of $5,000" or "1% risk on a $5,000 account". */
+const PERCENT_OF = new RegExp(
+  `(?:risk(?:ed)?\\s+)?(?:of\\s+(?=an?\\s+(?:[\\d]|${MONEY_AHEAD})|[\\d(]|${MONEY_AHEAD})|on\\s+(?=an?\\s+(?:${MONEY_AHEAD})|${MONEY_AHEAD}))(?:an?\\s+)?`,
+  'iy',
+);
 const WORD_OPS: Array<[RegExp, string]> = [
   [/plus\b/iy, '+'],
   [/minus\b/iy, '-'],
@@ -103,9 +110,10 @@ function tokenAt(t: string, pos: number, prev: Token | undefined): Token | null 
     const value = toNumber(n[2]) / (n[3] ? 100 : 1);
     return { ...base, kind: 'num', end: pos + n[0].length, raw: n[2], value: value * (SCALES[(n[5] ?? n[6] ?? '').toLowerCase()] ?? 1), pct: Boolean(n[3]), unit: unitOf(n[1], n[4]) };
   }
-  // "2% of $5,000" multiplies; "x" multiplies only in front of a number, bracket or label ("2.5x" is a multiple).
+  // "2% of $5,000" and "1% risk on $5,000" multiply; "x" multiplies only in front of a number, bracket or label ("2.5x" is a multiple).
+  // "on" multiplies only an amount of money: "1% on 10 losing trades" compounds, it isn't 1% x 10.
   if (prev?.kind === 'num' && prev.pct) {
-    const of = at(/of\s+(?=an?\s+[$€£\d]|[$€£\d(])(?:an?\s+)?/iy);
+    const of = at(PERCENT_OF);
     if (of) return { ...base, kind: 'op', op: '*', end: pos + of[0].length };
   }
   const label = at(LABEL);
@@ -117,7 +125,7 @@ function tokenAt(t: string, pos: number, prev: Token | undefined): Token | null 
   if (/x/i.test(t[pos])) {
     const next = pos + 1 + (/^\s*/.exec(t.slice(pos + 1))?.[0].length ?? 0);
     LABEL.lastIndex = next;
-    const operand = /^(?:[-+(.$€£\d]|USD|EUR|GBP|CAD|AUD)/.test(t.slice(next)) || (next > pos + 1 && LABEL.test(t));
+    const operand = /^(?:[-+(.$€£¥\d]|USD|EUR|GBP|CAD|AUD|JPY)/.test(t.slice(next)) || (next > pos + 1 && LABEL.test(t));
     if (!operand || !prev) return null;
     return { ...base, kind: 'op', op: '*', end: pos + 1 };
   }
@@ -345,9 +353,9 @@ function mixesLotSizes(sum: string): boolean {
 
 /** "EUR 100 + USD 100 = USD 210" needs an exchange rate. "$" counts as USD unless a code follows the amount ("$50 CAD"). */
 function mixesCurrencies(sum: string): boolean {
-  const same: Record<string, string> = { $: 'USD', '€': 'EUR', '£': 'GBP', DOLLAR: 'USD', DOLLARS: 'USD' };
+  const same: Record<string, string> = { $: 'USD', '€': 'EUR', '£': 'GBP', '¥': 'JPY', YEN: 'JPY', DOLLAR: 'USD', DOLLARS: 'USD' };
   const text = sum.replace(/\$(?=\s*[\d.,]*\d\s*(?:CAD|AUD|NZD)\b)/gi, '');
-  const found = [...text.matchAll(/[$€£]|\b(?:USD|EUR|GBP|CAD|AUD|NZD|CHF|dollars?)(?![a-z])/gi)].map((m) => m[0].toUpperCase());
+  const found = [...text.matchAll(/[$€£¥]|\b(?:USD|EUR|GBP|CAD|AUD|NZD|CHF|JPY|dollars?|yen)(?![a-z])/gi)].map((m) => m[0].toUpperCase());
   return new Set(found.map((c) => same[c] ?? c)).size > 1;
 }
 

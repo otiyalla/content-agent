@@ -1,7 +1,7 @@
 import path from 'path';
 import { emailService } from '../services/email.service';
 import { postAltTexts } from './alt-text';
-import { qaPost } from './qa';
+import { MAX_REEL_SECONDS, qaPost } from './qa';
 import { renderHash, renderPost } from './renderer';
 import { ensureReelVideo } from './reel';
 import type { CalendarPost } from './types';
@@ -48,10 +48,13 @@ function reelHtml(post: CalendarPost): string {
   const watch = v?.url
     ? `<p style="font-size:15px"><a href="${esc(v.url)}"><b>▶ Watch the Reel</b></a> (${v.seconds}s, the exact video that will be published)</p>`
     : `<p style="font-size:14px;color:#92400e">${v?.file ? `Dry run: the video is in this run's preview artifact as <code>${esc(v.file)}</code>, not uploaded.` : 'The video has not been made yet.'}</p>`;
+  const long = v && v.seconds > MAX_REEL_SECONDS
+    ? `<p style="font-size:14px;color:#92400e">This take runs ${v.seconds}s, past the ${MAX_REEL_SECONDS}s a Reel should stay under: viewers leave before the point lands. Consider a shorter script.</p>`
+    : '';
   const lines = reel.scenes
     .map((s, i) => `<li><span style="color:#667">slide ${s.slide + 1}${s.cards?.length ? `, cards: ${s.cards.map((c) => `${esc(c.label)} ${esc(c.value)}`).join(' · ')}` : ''}:</span> ${esc(s.say)}</li>`)
     .join('');
-  return `${watch}
+  return `${watch}${long}
 <div style="font-size:13px;color:#667;margin:4px 0">Voiceover (also the on-screen captions). Published with Instagram's "AI info" label because the voice is AI.</div>
 <ol style="font-size:14px;margin-top:4px">${lines}</ol>`;
 }

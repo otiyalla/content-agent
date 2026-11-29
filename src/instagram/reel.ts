@@ -10,7 +10,7 @@ import jpeg from 'jpeg-js';
 import { env } from '../config/env';
 import { storageService } from '../services/storage.service';
 import { COLORS, HANDLE, Z_MARK_DATA_URI, loadFonts } from './brand';
-import { drawableText, normalizeSlide } from './qa';
+import { drawableText, normalizeSlide, MAX_REEL_SECONDS } from './qa';
 import { WHOOSH_PEAK, loadKit, soundMix, soundSignature, type SoundCue } from './reel-sound';
 import type { CalendarPost, ReelScene, ReelVideo, Slide } from './types';
 
@@ -1025,6 +1025,7 @@ export async function ensureReelVideo(week: string, post: CalendarPost, fingerpr
   console.log(`  🎬 Recording and assembling the Reel ${post.id}...`);
   const r = await renderReel(post, path.join('out', 'instagram', week));
   const video: ReelVideo = { fingerprint, file: path.relative(process.cwd(), r.file), seconds: r.seconds, renderedAt: new Date().toISOString() };
+  if (r.seconds > MAX_REEL_SECONDS) console.warn(`  [Reel] ${post.id} runs ${r.seconds}s, past the ${MAX_REEL_SECONDS}s a Reel should stay under; the preview says so`);
   if (live) await upload(week, post.id, video, fs.readFileSync(r.file), r.cover);
   post.reel.video = video;
   return { video, cover: r.cover };

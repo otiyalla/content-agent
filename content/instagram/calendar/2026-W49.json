@@ -469,12 +469,12 @@
         "scenes": [
           {
             "slide": 0,
-            "say": "Your stop is a level, not a guarantee. A 1% risk can really cost 1.3%.",
+            "say": "Your stop is a level, not a guarantee.",
             "cards": []
           },
           {
             "slide": 1,
-            "say": "Say your 20-pip stop fills 6 pips worse. That's 1% times 26 over 20. You lose 1.3%, not 1%.",
+            "say": "Say your 20-pip stop fills 6 pips worse. You lose 1.3%, not 1%.",
             "cards": [
               {
                 "label": "Planned risk",
@@ -488,12 +488,12 @@
           },
           {
             "slide": 2,
-            "say": "Size from the stop. 5,000 account, 1% risk is 50. 50 over 20 pips times 10 gives 0.25 lots.",
+            "say": "Size from the stop: 5,000 account, 1% risk, 0.25 lots.",
             "cards": []
           },
           {
             "slide": 3,
-            "say": "Fill 6 pips worse: 0.25 times 26 times 10 is 65. That's 1.3%, or 1.3 times your plan.",
+            "say": "Slip 6 pips, and the 50 you planned to lose becomes 65.",
             "cards": [
               {
                 "label": "Planned loss",
@@ -506,13 +506,8 @@
             ]
           },
           {
-            "slide": 4,
-            "say": "It happens around big releases, like the US jobs report. Spreads can widen, and a stop can fill past its level.",
-            "cards": []
-          },
-          {
             "slide": 5,
-            "say": "Same slip at 0.5% risk? That's 0.125 lots, and the loss is 0.65%. Half the size, half the damage.",
+            "say": "Same slip at 0.5% risk? You lose 0.65%. Half the size, half the damage.",
             "cards": [
               {
                 "label": "Loss at 1% risk",
@@ -526,12 +521,12 @@
           },
           {
             "slide": 6,
-            "say": "Decide your release rule in advance. Check the calendar, then stand aside, trade smaller, or wait for spreads to settle.",
+            "say": "Around big releases like the US jobs report, spreads widen. Check the calendar, stand aside or trade smaller.",
             "cards": []
           },
           {
             "slide": 7,
-            "say": "Follow for more Survival Maths you can re-check yourself. Educational, not financial advice.",
+            "say": "Follow for more Survival Maths. Educational, not financial advice.",
             "cards": []
           }
         ],

@@ -59,7 +59,10 @@ ${source.caption}
   End on the cta slide if there is one. You may skip a slide or give one slide two scenes, but never go backwards.
 - Each "say" is 6-30 words of natural spoken English: short sentences, contractions, an upbeat trading coach talking
   to a friend. No hype words, no "guys", no emojis, no hashtags.
-- The whole script is 90-150 words (35-60 seconds).
+- The whole script takes 35-55 seconds to say: about 80-125 words, counting each figure as the words it's read
+  out as ("0.125" is "zero point one two five", five words). Figures are slow and hard to follow by ear: say only
+  the few that carry the point, and never read a sum aloud ("1% times 26 over 20"); give its result, and let the
+  slide or a card show the working.
 - Only say numbers that are on the slides, written as digits the way the slides write them ("10,000", "11.1%").
   Never add a statistic, a result or an example the slides don't have.
 - Education only: no signals, predictions or promises. Don't name Zenlot.

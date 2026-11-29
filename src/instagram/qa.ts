@@ -213,8 +213,54 @@ function screenFigureIssues(slides: Slide[]): string[] {
 // ---------------------------------------------------------------------------
 
 const MAX_SCENE_WORDS = 40;
-const MAX_REEL_WORDS = 170; // about 70 seconds at the Reel's pace
+/** The longest a Reel should run, in seconds: past this, viewers leave before the point lands. */
+export const MAX_REEL_SECONDS = 60;
+/**
+ * The voice's pace in spoken words a second, and what each scene adds around its line (pauses, the cut, the end),
+ * fitted to recorded Reels: 178 spoken words in 8 scenes ran 77.3s, 127 in 8 ran 58.9s.
+ */
+const SPOKEN_PER_SECOND = 2.75;
+const SCENE_SECONDS = 1.6;
 const words = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
+
+/** How many words it takes to say a whole number: 26 is "twenty-six" (1), 5000 "five thousand" (2), 125 "one hundred twenty-five" (3). */
+function integerWords(n: number): number {
+  if (n === 0) return 1;
+  let count = 0;
+  for (const scale of [1e9, 1e6, 1e3, 1]) {
+    const group = Math.floor(n / scale) % 1000;
+    if (!group) continue;
+    if (group >= 100) count += 2; // "one hundred"
+    if (group % 100) count += 1; // "twenty-six", "seven"
+    if (scale > 1) count += 1; // "thousand"
+  }
+  return count;
+}
+
+/**
+ * Words as the voice says them: a figure counts as the words it's read out as, so "0.125 lots" is six words
+ * ("zero point one two five lots"), not two. Signs and units count too: "%" is "percent", "3x" is "three times".
+ */
+export function spokenWords(text: string): number {
+  let count = 0;
+  for (const token of text.trim().split(/\s+/).filter(Boolean)) {
+    const figures = token.match(/\d[\d,]*(?:\.\d+)?/g);
+    if (!figures) {
+      count += 1;
+      continue;
+    }
+    for (const figure of figures) {
+      const [whole, decimals = ''] = figure.replace(/,/g, '').split('.');
+      count += integerWords(Number(whole)) + (decimals ? 1 + decimals.length : 0); // "point", then digit by digit
+    }
+    count += (token.match(/[%$£€:/]|\d[xR]\b/g) ?? []).length; // percent, dollars, "to", "over", "times", "R"
+    if (/[a-z]{2,}/i.test(token.replace(/\d[xR]\b/g, ''))) count += 1; // "20-pip", "6pm": a word rides along
+  }
+  return count;
+}
+
+/** About how long a Reel with these lines runs, in seconds (one line per scene). */
+export const spokenSeconds = (says: string[]) => says.reduce((n, say) => n + spokenWords(say), 0) / SPOKEN_PER_SECOND + says.length * SCENE_SECONDS;
 const numbersIn = (s: string) => (s.match(/\d[\d,]*(?:\.\d+)?/g) ?? []).map((n) => n.replace(/,/g, ''));
 
 // Numbers said as words, and the figure each stands for. Left out because they're mostly not numbers: "one"
@@ -241,12 +287,10 @@ export function reelIssues(post: { slides: Slide[]; reel?: ReelPlan; scheduledAt
   const onSlides = new Set(numbersIn(slideText));
   const slideWords = new Set(slideText.toLowerCase().match(/[a-z]+/g) ?? []);
   const { body } = fontCoverage();
-  let total = 0;
   scenes.forEach((scene, i) => {
     const where = `Reel scene ${i + 1}`;
     if (!Number.isInteger(scene.slide) || !post.slides[scene.slide]) issues.push(`${where} shows slide ${scene.slide + 1}, which doesn't exist`);
     const n = words(scene.say);
-    total += n;
     if (n < 3) issues.push(`${where} says too little ("${scene.say}")`);
     if (n > MAX_SCENE_WORDS) issues.push(`${where} has ${n} words; keep each scene under ${MAX_SCENE_WORDS}`);
     if ((scene.cards ?? []).length > 2) issues.push(`${where} has ${scene.cards.length} cards; at most 2 fit`);
@@ -269,7 +313,13 @@ export function reelIssues(post: { slides: Slide[]; reel?: ReelPlan; scheduledAt
     }
     if (added.length) issues.push(`${where} says ${[...new Set(added)].map((num) => `"${num}"`).join(', ')}, which no slide shows; a Reel only retells the slides' numbers, written as digits`);
   });
-  if (total > MAX_REEL_WORDS) issues.push(`Reel script has ${total} words; keep it under ${MAX_REEL_WORDS} (about 70 seconds)`);
+  const seconds = Math.round(spokenSeconds(scenes.map((sc) => sc.say)));
+  if (seconds > MAX_REEL_SECONDS) {
+    issues.push(
+      `Reel script takes about ${seconds}s to say; keep it under ${MAX_REEL_SECONDS}s. Figures are slow to say ("0.125" is five words): ` +
+        'say fewer of them, and let a card or the slide show a sum rather than reading it out',
+    );
+  }
   if (scenes.length && !/not financial advice/i.test(scenes[scenes.length - 1].say)) issues.push('Reel\'s last scene must say "not financial advice"');
   const week = opts.weekStart ?? (post.scheduledAt ? mondayOf(new Date(post.scheduledAt)) : undefined);
   for (const issue of eventIssues(scenes.map((s) => s.say), week).block) issues.push(`Reel script: ${issue}`);

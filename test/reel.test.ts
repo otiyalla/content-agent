@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { contentHash } from '../src/instagram/approval';
 import { loadCalendar } from '../src/instagram/calendar';
-import { reelIssues } from '../src/instagram/qa';
+import { reelIssues, spokenSeconds, spokenWords } from '../src/instagram/qa';
 import { Motion, captionAt, captionChunks, chunkStarts, countTo, pieces, reelFingerprint, reelFrameSvg, reelLayoutIssues, reelMotionFrameSvg, reelVideoMismatch, wavSeconds, wordStarts, figureSize, type TimedScene } from '../src/instagram/reel';
 import { performanceSummary } from '../src/instagram/strategist';
 import { buildReelPost, pickReelSource, planReel, reelProblems } from '../src/instagram/reel-script';
@@ -153,6 +153,28 @@ test('the script may only say numbers the slides show, and gets the slides\' che
   assert.deepEqual(issues({ scenes: [...s.slice(0, 2), { ...s[2], say: 'Lose half, and you must double what is left. That is 100%.' }, ...s.slice(3)] }), []);
   // Brand rules apply to what is spoken.
   assert.ok(issues({ scenes: [s[0], { ...s[1], say: 'This setup is guaranteed profit, 10% every week.' }, ...s.slice(2)] }).length > 0);
+});
+
+test('a script is timed as it is spoken: figures count as the words they are read out as', () => {
+  assert.equal(spokenWords('Size from the stop.'), 4);
+  assert.equal(spokenWords('0.125 lots'), 6); // zero point one two five, lots
+  assert.equal(spokenWords('A 1% risk costs 1.3%.'), 9); // a, one percent, risk, costs, one point three percent
+  assert.equal(spokenWords('5,000 account'), 3);
+  assert.equal(spokenWords('125'), 3); // one hundred twenty-five
+  assert.equal(spokenWords('3x, 1:2, $50'), 7); // three times, one to two, fifty dollars
+  assert.equal(spokenWords('Your 20-pip stop'), 4);
+  // The first live Reel: 144 written words, 77s recorded. Counted as spoken, it's flagged.
+  const dense = [
+    'Say your 20-pip stop fills 6 pips worse. That\'s 1% times 26 over 20. You lose 1.3%, not 1%.',
+    'Size from the stop. 5,000 account, 1% risk is 50. 50 over 20 pips times 10 gives 0.25 lots.',
+    'Fill 6 pips worse: 0.25 times 26 times 10 is 65. That\'s 1.3%, or 1.3 times your plan.',
+    'Same slip at 0.5% risk? That\'s 0.125 lots, and the loss is 0.65%. Half the size, half the damage.',
+  ];
+  assert.ok(spokenSeconds(dense) > 40, `${spokenSeconds(dense)}`);
+  const s = script().scenes;
+  const long = [s[0], ...dense.map((say) => ({ ...s[1], say })), ...dense.slice(0, 2).map((say) => ({ ...s[2], say })), s[4]];
+  assert.match(reelIssues(reel({ scenes: long }), { weekStart: MONDAY }).join(), /takes about \d+s to say; keep it under 60s/);
+  assert.ok(spokenSeconds(script().scenes.map((sc) => sc.say)) < 60);
 });
 
 test('every Reel frame is measured: text that would run under the caption is held', async () => {

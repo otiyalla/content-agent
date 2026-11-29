@@ -101,10 +101,13 @@ the on-screen captions, so it works with the sound off.
   script (`reel.scenes[].say` or `cards`), the slides it shows or the look makes a new take: you get a fresh preview
   with the new video, and it waits 3 hours, like any other change.
 - **Music and sound effects** (`src/instagram/reel-sound.ts`): a fixed kit in `assets/reel-audio/`, listed in
-  `kit.json` (`music`: tracks with an id, file and how they were made; `sfx`: `whoosh`, `pop`, `hit`). Each Reel gets
+  `kit.json` (`music`: tracks with an id, file and how they were made; `sfx`: `whoosh`, `pop`, `hit`, `tick`). Each Reel gets
   one track, picked from the carousel it was made from. The bed is levelled to -27 LUFS and ducks about 8 dB
   under the voice. Effects land on the picture's beats: a whoosh into each new scene, a pop as each figure card
-  appears, and a hit as a big number lands. The hook gets none. Each whoosh starts early so its peak lands on the cut.
+  appears, ticks as a big number counts up, and a hit as it lands. The hook gets none. Each whoosh starts early so
+  its peak lands on the cut. The ticks follow the number on screen: about 12 steps of the roll, quick at first and
+  spreading out into the landing, at least 60 ms apart, and only when the shown value changes (so "3x" ticks
+  three times; "2:1" doesn't count, so it doesn't tick).
   The effects are made from scratch with ffmpeg (`npm run ig:sfx`, recipes in `src/instagram/reel-sfx.ts`): no samples
   or licences, the same bytes every run, and kit.json keeps any music listed. The music beds come from Google's Lyria
   (`lyria-3.5`) through the Gemini API (`npm run ig:music`, styles in `src/instagram/reel-music.ts`): three beds
@@ -117,9 +120,9 @@ the on-screen captions, so it works with the sound off.
 - **Sound library**: sounds made ahead for future use, which change nothing in today's Reels. Five more beds are
   in `kit.json` with `active: false`: `calm` (felt piano), `grit` (boom-bap), `pulse` (synthwave), `bounce` (light
   house) and `tense` (dark minimal). They're never picked until you set them active, and that changes which bed some
-  Reels get, so those make new takes. Eight more effects are in `assets/reel-audio/sfx-library/`, listed under
-  `sfxLibrary` and made by `npm run ig:sfx`: `tick` (count-ups), `click`, `ding` (call to action), `riser` (before a
-  reveal), `drop` (a fall), `glitch`, `shimmer` (a highlight) and `tension` (a low drone). Each is peak-normalized and
+  Reels get, so those make new takes. Seven more effects are in `assets/reel-audio/sfx-library/`, listed under
+  `sfxLibrary` and made by `npm run ig:sfx`: `click`, `ding` (call to action), `riser` (before a reveal), `drop`
+  (a fall), `glitch`, `shimmer` (a highlight) and `tension` (a low drone). Each is peak-normalized and
   comes out the same every run. To use one, add a kind to `SfxKind` and a cue in `reelSoundCues`. A kit change counts in the fingerprint, so it makes new takes. Instagram's own
   music library can't be added through the API.
 - **Results**: Reels report reach, saves, shares, likes, comments and watch time, but not follows or profile

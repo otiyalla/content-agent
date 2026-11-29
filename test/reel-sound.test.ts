@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { WHOOSH_PEAK, loadKit, pickTrack, soundMix, soundSignature } from '../src/instagram/reel-sound';
 import { SFX_LIBRARY, makeSfx } from '../src/instagram/reel-sfx';
 import { BEDS, MUSIC_MODEL, audioFrom, makeMusic, musicRequest, seconds } from '../src/instagram/reel-music';
-import { Motion, encode, reelSoundCues, wordStarts, chunkStarts, type TimedScene } from '../src/instagram/reel';
+import { Motion, countTicks, countTo, encode, reelSoundCues, wordStarts, chunkStarts, type TimedScene } from '../src/instagram/reel';
 import type { CalendarPost } from '../src/instagram/types';
 
 // Phase 2 (sound): the music bed and effects come from a fixed kit in assets/reel-audio. Only the effects
@@ -53,15 +53,19 @@ test('a Reel always gets the same track, and tracks are shared out', () => {
 
 test('the mix ducks the bed under the voice and places each effect', () => {
   const kit = loadKit(kitDir())!;
-  const m = soundMix({ kit, seed: 'x', voice: '[voice]', first: 6, total: 30, cues: [{ kind: 'whoosh', at: 4.88 }, { kind: 'hit', at: 7.2 }, { kind: 'pop', at: 29.99 }] });
-  assert.equal(m.inputs.filter((a) => a === '-i').length, 3); // the bed and two effects; the pop is past the end
+  const m = soundMix({ kit, seed: 'x', voice: '[voice]', first: 6, total: 30, cues: [{ kind: 'whoosh', at: 4.88 }, { kind: 'hit', at: 7.2 }, { kind: 'whoosh', at: 9.5 }, { kind: 'pop', at: 29.99 }] });
+  // The bed and one input per kind used (whoosh, hit); the pop is past the end.
+  assert.equal(m.inputs.filter((a) => a === '-i').length, 3);
   assert.ok(m.inputs.includes('-stream_loop'));
   const graph = m.filters.join(';');
   assert.match(graph, /\[6:a\].*loudnorm=I=-27/); // the bed is the first new input
   assert.match(graph, /\[music\]\[key\]sidechaincompress/);
-  assert.match(graph, /\[7:a\].*volume=-13dB,adelay=4880:all=1/);
-  assert.match(graph, /\[8:a\].*adelay=7200:all=1/);
-  assert.match(graph, /amix=inputs=4:normalize=0:duration=longest\[mix\]$/);
+  assert.match(graph, /\[7:a\].*volume=-13dB,asplit=2\[whoosh0\]\[whoosh1\]/); // one whoosh, split per cue
+  assert.match(graph, /\[whoosh0\]adelay=4880:all=1/);
+  assert.match(graph, /\[whoosh1\]adelay=9500:all=1/);
+  assert.match(graph, /\[8:a\].*volume=-11dB\[hit0\]/);
+  assert.match(graph, /\[hit0\]adelay=7200:all=1/);
+  assert.match(graph, /amix=inputs=5:normalize=0:duration=longest\[mix\]$/);
 });
 
 test('a change to a kit file changes the signature (and so the fingerprint)', () => {
@@ -92,10 +96,14 @@ test('effects land on the picture: a whoosh per cut, a pop per card, a hit per b
   });
   const starts = [0, timed[0].len, timed[0].len + timed[1].len];
   const cues = reelSoundCues({ slides }, timed, starts);
-  assert.deepEqual(cues.map((c) => c.kind).sort(), ['hit', 'pop', 'pop', 'whoosh', 'whoosh']);
+  assert.deepEqual(cues.filter((c) => c.kind !== 'tick').map((c) => c.kind).sort(), ['hit', 'pop', 'pop', 'whoosh', 'whoosh']);
   assert.ok(cues.every((c, i) => i === 0 || c.at >= cues[i - 1].at));
   const hit = cues.find((c) => c.kind === 'hit')!;
   assert.ok(hit.at > starts[1] && hit.at < starts[2]);
+  // The stat counts up in scene 2, so its ticks come before its hit; the hook's figure doesn't tick.
+  const ticks = cues.filter((c) => c.kind === 'tick');
+  assert.ok(ticks.length >= 3, `${ticks.length} ticks`);
+  assert.ok(ticks.every((c) => c.at > starts[1] && c.at < hit.at));
   // Each whoosh starts early by its own rise, so it peaks on the cut.
   const whooshes = cues.filter((c) => c.kind === 'whoosh').map((c) => +(c.at + WHOOSH_PEAK).toFixed(6));
   assert.deepEqual(whooshes, [+starts[1].toFixed(6), +starts[2].toFixed(6)]);
@@ -108,7 +116,7 @@ test('the effects are made by ffmpeg, listed in kit.json beside any music, and c
   makeSfx(dir);
   const kit = loadKit(dir)!;
   assert.deepEqual(kit.music.map((t) => t.id), ['bed']);
-  assert.deepEqual(Object.keys(kit.sfx).sort(), ['hit', 'pop', 'whoosh']);
+  assert.deepEqual(Object.keys(kit.sfx).sort(), ['hit', 'pop', 'tick', 'whoosh']);
   const sig = JSON.stringify(soundSignature(kit, 'x'));
   for (const file of Object.values(kit.sfx)) assert.ok(fs.statSync(path.join(dir, file!)).size > 10_000);
   // The library is made too, listed apart from the effects in use, and every sound is there.
@@ -239,7 +247,7 @@ test('on a very short scene every card still lands before the cut, and its pop p
 
   const starts = [0, 1.5, 2.58];
   const cues = reelSoundCues({ slides }, timed, starts);
-  assert.deepEqual(cues.map((c) => c.kind).sort(), ['hit', 'pop', 'pop', 'whoosh', 'whoosh']);
+  assert.deepEqual(cues.filter((c) => c.kind !== 'tick').map((c) => c.kind).sort(), ['hit', 'pop', 'pop', 'whoosh', 'whoosh']);
   assert.ok(cues.filter((c) => c.kind !== 'whoosh').every((c) => c.at < starts[2]));
 });
 
@@ -299,4 +307,44 @@ test('a bed\'s length is read with ffmpeg alone', { skip: !hasFfmpeg() && 'needs
   execFileSync(process.env.FFMPEG_PATH || 'ffmpeg', ['-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', 'sine=d=2.5', file]);
   assert.equal(seconds(file), 2.5);
   assert.equal(seconds(path.join(dir, 'none.wav')), undefined);
+});
+
+test('a counting figure ticks as the number on screen steps up, slowing into the landing', () => {
+  const said = (x: string) => (x === '+11.1%' ? 3.1 : undefined);
+  const ticks = countTicks('+11.1%', new Motion(0, 4, false, said));
+  const lands = new Motion(0, 4, false, said).statLands('+11.1%');
+  assert.ok(ticks.length >= 8 && ticks.length <= 12, `${ticks.length} ticks`);
+  assert.ok(ticks.every((t) => t > 0 && t < lands - 0.05), 'all before the hit');
+  // Gaps grow: quick at the start, spread out near the landing.
+  const gaps = ticks.slice(1).map((t, i) => t - ticks[i]);
+  assert.ok(gaps[gaps.length - 1] > gaps[0] * 1.5, `gaps ${gaps.map((g) => g.toFixed(2))}`);
+  assert.ok(gaps.every((g) => g >= 0.06 - 1e-9), 'never a buzz');
+  // Every tick is on a frame where the number shown has changed since the tick before.
+  const shownAt = (t: number) => countTo('+11.1%', new Motion(t, 4, false, said).counting('+11.1%'));
+  assert.ok(ticks.every((t, i) => i === 0 || shownAt(t) !== shownAt(ticks[i - 1])));
+  // A small whole number ticks once per value; a figure that doesn't count doesn't tick.
+  assert.equal(countTicks('3x', new Motion(0, 3, false, () => 1.5)).length, 3);
+  assert.deepEqual(countTicks('2:1', new Motion(0, 3)), []);
+  // A quick roll still keeps its ticks apart.
+  const quick = countTicks('+42.9%', new Motion(0, 3));
+  assert.ok(quick.slice(1).every((t, i) => t - quick[i] >= 0.06 - 1e-9));
+});
+
+test('the count-up the ticks follow is the one drawn: done in the hook, rolling elsewhere', () => {
+  assert.equal(new Motion(0, 4, true).counting('+11.1%'), 1);
+  const m = new Motion(0.5, 4, false, (x) => (x === '+11.1%' ? 3.1 : undefined));
+  assert.ok(m.counting('+11.1%') > 0 && m.counting('+11.1%') < 1);
+  assert.equal(new Motion(3.2, 4, false, (x) => (x === '+11.1%' ? 3.1 : undefined)).counting('+11.1%'), 1);
+});
+
+test('a figure said right at the cut still rolls up, and its ticks, picture and hit land together', () => {
+  const said = (x: string) => (x === '+11.1%' ? 0.08 : undefined);
+  const scene = new Motion(0, 3, false, said);
+  const lands = scene.statLands('+11.1%');
+  assert.ok(lands >= 0.47 - 1e-9, `lands at ${lands}`);
+  assert.equal(scene.at(lands).counting('+11.1%'), 1);
+  assert.ok(scene.at(lands - 0.05).counting('+11.1%') < 1, 'still rolling just before the hit');
+  const ticks = countTicks('+11.1%', scene);
+  assert.ok(ticks.length >= 3 && ticks.every((t) => t < lands), `${ticks}`);
+  assert.deepEqual(countTicks('+11.1%', new Motion(0, 3, true, said)), [], 'the hook has landed already');
 });

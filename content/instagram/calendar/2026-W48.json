@@ -95,7 +95,7 @@
         "storyMediaId": "18646742305047479"
       },
       "insights": {
-        "fetchedAt": "2026-11-29T22:19:08.555Z",
+        "fetchedAt": "2026-11-30T14:07:41.363Z",
         "reach": 12,
         "saved": 0,
         "shares": 0,
@@ -115,6 +115,18 @@
           "likes": 0,
           "comments": 0,
           "views": 10,
+          "follows": 0,
+          "profileVisits": 0,
+          "linkTaps": 0
+        },
+        "7d": {
+          "fetchedAt": "2026-11-30T14:07:41.363Z",
+          "reach": 12,
+          "saved": 0,
+          "shares": 0,
+          "likes": 3,
+          "comments": 0,
+          "views": 23,
           "follows": 0,
           "profileVisits": 0,
           "linkTaps": 0

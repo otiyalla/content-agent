@@ -90,6 +90,16 @@ function uploadArt(week: string, id: string, role: ArtRole, jpeg: Buffer): Promi
   return storageService.upload(`instagram/${week}/${id}/reel-art-${role}-${sha}.jpg`, jpeg, 'image/jpeg');
 }
 
+/**
+ * A background the take being recorded goes without: it stops counting as kept, so an image is kept only while
+ * the latest take has it (a later cover can't show a photo its video doesn't).
+ */
+function forget(img: ReelImage, note: string): void {
+  for (const k of ['file', 'madeFrom', 'url'] as const) delete img[k];
+  img.note = note;
+  console.warn(`  [Reel] background ${note}`);
+}
+
 export type ReelBackdrops = Partial<Record<ArtRole, string>>;
 
 /**
@@ -97,7 +107,9 @@ export type ReelBackdrops = Partial<Record<ArtRole, string>>;
  * recorded, any image whose prompt has changed (or was never made) is made now, saved, uploaded on live runs, and
  * recorded on post.reel.art. Without it, only kept images are used, so a kept take's cover matches its video.
  * On live runs a kept image that was only made locally (a dry run) is uploaded as it's used.
- * Never throws: a background that can't be made is left out and noted.
+ * A background that can't be made is left out and noted; the one throw is a kept take whose background can't
+ * be uploaded on a live run (its video already shows it), so the run stops and retries rather than publish a
+ * mismatched cover.
  */
 export async function reelBackdrops(
   week: string,
@@ -118,9 +130,9 @@ export async function reelBackdrops(
         try {
           img.url = await uploadArt(week, post.id, role, have);
         } catch (err) {
-          for (const k of ['file', 'madeFrom', 'url'] as const) delete img[k];
-          img.note = `couldn't be uploaded (${err instanceof Error ? err.message : String(err)}), so the plain brand background was used`;
-          console.warn(`  [Reel] ${role} background ${img.note}`);
+          // A recorded take already has this photo in it: stop (the run retries) rather than pair it with a plain cover.
+          if (!opts.make) throw new Error(`couldn't upload the Reel's ${role} background: ${err instanceof Error ? err.message : String(err)}`);
+          forget(img, `couldn't be uploaded (${err instanceof Error ? err.message : String(err)}), so the plain brand background was used`);
           continue;
         }
       }
@@ -130,7 +142,7 @@ export async function reelBackdrops(
     if (!opts.make) continue;
     const key = opts.key ?? env.GEMINI_API_KEY;
     if (!key) {
-      img.note = 'no GEMINI_API_KEY, so the plain brand background was used';
+      forget(img, 'no GEMINI_API_KEY, so the plain brand background was used');
       continue;
     }
     try {
@@ -147,9 +159,7 @@ export async function reelBackdrops(
       delete img.note;
       out[role] = dataUri(jpeg);
     } catch (err) {
-      for (const k of ['file', 'madeFrom', 'url'] as const) delete img[k];
-      img.note = `couldn't be made (${err instanceof Error ? err.message : String(err)}), so the plain brand background was used`;
-      console.warn(`  [Reel] ${role} background ${img.note}`);
+      forget(img, `couldn't be made (${err instanceof Error ? err.message : String(err)}), so the plain brand background was used`);
     }
   }
   return out;

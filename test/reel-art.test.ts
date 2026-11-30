@@ -229,3 +229,36 @@ test('the background rules QA uses load without configuration, so credential-fre
   const qa = fs.readFileSync(path.join(__dirname, '../src/instagram/qa.ts'), 'utf8');
   assert.doesNotMatch(qa, /from '\.\/reel-art'/);
 });
+
+test('a kept take whose background can\'t be uploaded stops going live (to retry), and keeps its image', { skip: !hasFfmpeg() && 'needs ffmpeg' }, async (t) => {
+  const dir = path.join('out', 'instagram', WEEK);
+  try {
+    const post = reel({ hook: HOOK, rest: REST });
+    const fetchFn = (async () => json(answer(photo()))) as unknown as typeof fetch;
+    await reelBackdrops(WEEK, post, { make: true, live: false, key: 'k', fetchFn });
+    const upload = t.mock.method(storageService, 'upload', async () => {
+      throw new Error('R2 down');
+    });
+    // The take was recorded with the photo, so its cover can't quietly go plain.
+    await assert.rejects(reelBackdrops(WEEK, post, { make: false, live: true, fetchFn }), /couldn't upload the Reel's hook background.*R2 down/);
+    assert.equal(post.reel!.art!.hook.madeFrom, HOOK);
+    upload.mock.restore();
+    t.mock.method(storageService, 'upload', async (key: string) => `https://r2.example/${key}`);
+    assert.deepEqual(Object.keys(await reelBackdrops(WEEK, post, { make: false, live: true, fetchFn })), ['hook', 'rest']);
+    assert.ok(post.reel!.art!.hook.url);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a new take recorded without a kept background forgets it, so a later cover can\'t use it', async () => {
+  const post = reel({ hook: HOOK, rest: REST });
+  Object.assign(post.reel!.art!.hook, { madeFrom: HOOK, url: 'https://r2.example/hook.jpg' });
+  const down = (async () => new Response('', { status: 503 })) as unknown as typeof fetch;
+  assert.deepEqual(await reelBackdrops(WEEK, post, { make: true, fetchFn: down }), {}); // no key, image unreachable
+  assert.equal(post.reel!.art!.hook.madeFrom, undefined);
+  assert.equal(post.reel!.art!.hook.url, undefined);
+  // R2 answers again later: the unchanged take's cover stays plain, like its video.
+  const up = (async () => new Response(photo())) as unknown as typeof fetch;
+  assert.deepEqual(await reelBackdrops(WEEK, post, { make: false, fetchFn: up }), {});
+});

@@ -1,5 +1,5 @@
 import { env } from '../../config/env';
-import type { PostInsights } from '../../instagram/types';
+import type { PostInsights, TrialGraduation } from '../../instagram/types';
 
 // ---------------------------------------------------------------------------
 // Instagram publishing + insights for our own professional account.
@@ -249,13 +249,17 @@ export class InstagramService {
    * Publishes a Reel from a public MP4 URL, with its own cover image. is_ai_generated is Meta's self-disclosure:
    * the voice is AI, so the Reel shows the "AI info" label. Videos are processed asynchronously, so the container is
    * polled for up to 10 minutes (Meta suggests once a minute; a short Reel is usually ready in one or two).
+   *
+   * With `trial`, it's an Instagram trial Reel: shown to non-followers first, and reaching followers only when it
+   * graduates (SS_PERFORMANCE: Instagram decides by how it performs; MANUAL: someone shares it in the app). A trial
+   * isn't shared to the feed until then, so share_to_feed is left out.
    */
-  async publishReel(videoUrl: string, caption: string, coverUrl: string | undefined, match: LiveMatch = {}): Promise<{ mediaId: string; permalink?: string }> {
+  async publishReel(videoUrl: string, caption: string, coverUrl: string | undefined, match: LiveMatch = {}, trial?: TrialGraduation): Promise<{ mediaId: string; permalink?: string }> {
     const creationId = await this.createContainer({
       media_type: 'REELS',
       video_url: videoUrl,
       caption,
-      share_to_feed: 'true',
+      ...(trial ? { trial_params: JSON.stringify({ graduation_strategy: trial }) } : { share_to_feed: 'true' }),
       is_ai_generated: 'true',
       ...(coverUrl ? { cover_url: coverUrl } : {}),
     });

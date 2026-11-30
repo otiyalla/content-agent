@@ -107,6 +107,38 @@ export const ReelScriptSchema = z.object({
   hashtags: z.array(z.string()).describe('3-5 targeted hashtags without the # symbol.'),
 });
 
+// ---------------------------------------------------------------------------
+// Discovery Reels. Made for people who don't follow the account yet, and
+// published as Instagram trial Reels: shown to non-followers first, and shared
+// with followers only if they perform (discovery.ts). Unlike the weekly Reel,
+// there's no carousel behind one: the model writes its slides and script together.
+// ---------------------------------------------------------------------------
+
+/** Pillars a discovery Reel may use: teaching, never the app or the founder. */
+export const DISCOVERY_PILLARS = ['risk-math', 'psychology', 'process', 'journaling', 'myth-busting'] as const;
+
+export const DiscoveryReelSchema = z.object({
+  pillar: z.enum(DISCOVERY_PILLARS),
+  topic: z.string().describe('One-line internal description of the Reel.'),
+  topicId: z.enum(TOPIC_IDS).describe('The closest topic from the topic list.'),
+  hookType: z.enum(HOOK_TYPES).describe('Which kind of opening the first slide and first line use.'),
+  slides: z.array(SlideSchema).describe('4-7 slides: cover first, cta last. Layouts cover, point, stat, list, mythfact, quote or cta only.'),
+  scenes: z.array(ReelSceneSchema).describe('4-8 scenes, in slide order, starting on slide 0.'),
+  caption: z.string().describe('The Reel caption: hook line, 40-120 words, a follow ask, ends with the not-financial-advice line. No hashtags.'),
+  hashtags: z.array(z.string()).describe('3-5 targeted hashtags without the # symbol.'),
+  altText: z.string().describe('What the cover shows, for screen readers, under 300 characters.'),
+  rationale: z.string().describe('Why this should stop a stranger scrolling, in one or two sentences.'),
+});
+
+export type DiscoveryReel = z.infer<typeof DiscoveryReelSchema>;
+
+/**
+ * How a trial Reel reaches followers. SS_PERFORMANCE: Instagram shares it with them by itself if it performs well
+ * with non-followers. MANUAL: only when someone shares it in the Instagram app.
+ */
+export const TRIAL_GRADUATION = ['SS_PERFORMANCE', 'MANUAL'] as const;
+export type TrialGraduation = (typeof TRIAL_GRADUATION)[number];
+
 export type ReelScene = z.infer<typeof ReelSceneSchema>;
 export type ReelScript = z.infer<typeof ReelScriptSchema>;
 
@@ -124,7 +156,7 @@ export interface ReelVideo {
 }
 
 export interface ReelPlan {
-  /** Id of the carousel this Reel was made from. */
+  /** Id of the carousel this Reel was made from. A discovery Reel has none: its own id. Also seeds the music choice. */
   from: string;
   scenes: ReelScene[];
   video?: ReelVideo;
@@ -177,6 +209,12 @@ export interface CalendarPost extends Omit<PlannedPost, 'slot' | 'topicId'> {
   /** Set on Reels (made from a carousel, see reel-script.ts). Feed posts have neither field. */
   format?: 'reel';
   reel?: ReelPlan;
+  /** Discovery Reels only: published as an Instagram trial Reel (non-followers first). */
+  discovery?: {
+    graduation: TrialGraduation;
+    /** The idea from content/instagram/discovery-ideas.json it was made from; absent when the model chose the topic. */
+    ideaId?: string;
+  };
   scheduledAt: string; // ISO timestamp (UTC)
   status: PostStatus;
   /** Why the planner held this post back (status "skipped"). Fix it, then set the status to "scheduled". */
@@ -197,6 +235,8 @@ export interface CalendarPost extends Omit<PlannedPost, 'slot' | 'topicId'> {
     imageUrls: string[];
     /** Reels: the video Instagram was given (imageUrls then holds the cover). */
     videoUrl?: string;
+    /** Discovery Reels: published as a trial Reel, with this graduation. */
+    trial?: TrialGraduation;
     /** The Story that points at this post (see STORY_RESHARE_PILLARS in the publisher), if one went out. */
     storyMediaId?: string;
   };

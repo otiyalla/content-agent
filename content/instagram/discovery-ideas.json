@@ -1,0 +1,30 @@
+{
+  "about": "Ideas for discovery Reels (trial Reels shown to non-followers first). The planner uses the first idea no discovery Reel has used yet, in this order. Add ideas at the end; never change an id once used. When all are used, the planner picks its own topic and the plan email says so.",
+  "ideas": [
+    {
+      "id": "three-risk-mistakes",
+      "idea": "Three risk management mistakes forex traders make.",
+      "angle": "Name three common, concrete mistakes (e.g. no stop before entry, risking a different % every trade, widening a stop mid-trade) and show the cost of each with a worked example."
+    },
+    {
+      "id": "lot-size-over-entry",
+      "idea": "Why your lot size matters more than your entry.",
+      "angle": "Two traders take the same entry and stop; only lot size differs. Show in money how one survives a losing run and the other doesn't."
+    },
+    {
+      "id": "profitable-trades-not-trader",
+      "idea": "Why profitable trades don't necessarily make you a profitable trader.",
+      "angle": "Expectancy over many trades, not single wins: a high win rate with small wins and large losses can still lose money. Show the sum."
+    },
+    {
+      "id": "five-losses-account",
+      "idea": "What happens to your account after five consecutive losses?",
+      "angle": "Compound five losses in a row at different risk levels (e.g. 1%, 2%, 5%) and show what's left and the gain needed to recover."
+    },
+    {
+      "id": "how-disciplined-traders-journal",
+      "idea": "How disciplined traders journal their trades.",
+      "angle": "What to record for every trade (plan, entry, stop, size, result, whether the plan was followed) and how a weekly review turns it into rules."
+    }
+  ]
+}

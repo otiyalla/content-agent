@@ -5,6 +5,7 @@ import { instagramService } from '../services/social/instagram.service';
 import {
   WEEKLY_SLOTS,
   isoWeekId,
+  listWeeks,
   loadCalendar,
   recentPosts,
   saveCalendar,
@@ -17,6 +18,7 @@ import { recordAccountWeek } from '../instagram/account-metrics';
 import { readBrief, safeField } from '../instagram/brief';
 import { renderHash } from '../instagram/renderer';
 import { planReel } from '../instagram/reel-script';
+import { planDiscoveryReels } from '../instagram/discovery';
 import { reelCover } from '../instagram/reel';
 import { qaPost } from '../instagram/qa';
 import { markPreviewed } from '../instagram/approval';
@@ -32,6 +34,7 @@ import type { CalendarPost, WeekCalendar } from '../instagram/types';
 //   2. Ask the strategist (Claude Opus 5.5) to plan next week, informed by them
 //   3. Save the calendar to content/instagram/calendar/<week>.json
 //   4. Turn one carousel into the week's Reel (Friday): script, voice, video
+//      and write the week's discovery Reel(s) for non-followers (Sunday, as a trial Reel)
 //   5. Render every slide and email the team a full preview
 //
 // Last week's report is a separate email, sent before planning, so it arrives
@@ -206,6 +209,12 @@ async function main() {
   const reel = await planReel(week, weekMonday, calendar.posts);
   plan.warnings.push(...reel.warnings);
   if (reel.post) calendar.posts.push(reel.post);
+  // The week's discovery Reels, for people who don't follow us yet (discovery.ts). Never stop the week either.
+  console.log('🔭 Writing the week\'s discovery Reel...');
+  const allPosts = listWeeks().filter((w) => w !== week).flatMap((w) => loadCalendar(w)?.posts ?? []);
+  const discovery = await planDiscoveryReels(week, weekMonday, calendar.posts, allPosts);
+  plan.warnings.push(...discovery.warnings);
+  calendar.posts.push(...discovery.posts);
 
   const heldPosts = calendar.posts.filter((p) => p.held);
   for (const p of heldPosts) console.warn(`✋ ${p.id} held: ${p.held!.join('; ')}`);
@@ -236,7 +245,7 @@ async function main() {
   }
 
   const edit = editLink(week);
-  const ready = calendar.posts.filter((p) => !p.reel && !p.held).length; // feed posts; the Reel is extra
+  const ready = calendar.posts.filter((p) => !p.reel && !p.held).length; // feed posts; the Reels are extra
   const heldHtml = heldPosts.length
     ? `<p style="background:#fef2f2;border:1px solid #fca5a5;color:#991b1b;padding:10px 12px;border-radius:8px;font-size:14px"><b>Held, won't publish:</b> ${heldPosts.map((p) => `<code>${esc(p.id)}</code>`).join(', ')}. The reason is on each post below. Fix it in the calendar file and set <code>"status"</code> to <code>"scheduled"</code>; you'll get a fresh preview and it waits 3 hours.</p>`
     : '';

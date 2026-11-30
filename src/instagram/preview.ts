@@ -33,7 +33,7 @@ export function postSectionHtml(
     : '';
   return `<div style="margin:28px 0;padding-top:16px;border-top:1px solid #e5e7eb">
 <h3 style="margin:0 0 4px">${when} — ${esc(post.topic)}</h3>${qaHtml}
-<div style="color:#667;font-size:13px;margin-bottom:10px">${post.pillar} · ${post.reel ? `Reel${post.reel.video ? `, ${post.reel.video.seconds}s` : ''}, made from <code>${esc(post.reel.from)}</code>` : post.slides.length > 1 ? `carousel, ${post.slides.length} slides` : post.slides[0].layout} · id <code>${post.id}</code></div>
+<div style="color:#667;font-size:13px;margin-bottom:10px">${post.pillar} · ${post.reel ? `${post.discovery ? 'Discovery ' : ''}Reel${post.reel.video ? `, ${post.reel.video.seconds}s` : ''}${post.discovery ? '' : `, made from <code>${esc(post.reel.from)}</code>`}` : post.slides.length > 1 ? `carousel, ${post.slides.length} slides` : post.slides[0].layout} · id <code>${post.id}</code></div>
 <div>${imgs}</div>${post.reel ? reelHtml(post) : ''}
 <pre style="white-space:pre-wrap;font-family:inherit;background:#f8fafc;padding:12px;border-radius:8px;font-size:14px">${esc(post.caption)}
 
@@ -51,7 +51,10 @@ function reelHtml(post: CalendarPost): string {
   const lines = reel.scenes
     .map((s, i) => `<li><span style="color:#667">slide ${s.slide + 1}${s.cards?.length ? `, cards: ${s.cards.map((c) => `${esc(c.label)} ${esc(c.value)}`).join(' · ')}` : ''}:</span> ${esc(s.say)}</li>`)
     .join('');
-  return `${watch}
+  const trial = post.discovery
+    ? `<p style="background:#eef6ff;border:1px solid #bfdbfe;padding:8px 10px;border-radius:6px;font-size:13px;margin:6px 0"><b>Trial Reel:</b> shown to people who don't follow us first. ${post.discovery.graduation === 'SS_PERFORMANCE' ? 'Instagram shares it with followers by itself if it performs well.' : 'It reaches followers only if someone shares it to them in the Instagram app.'}</p>`
+    : '';
+  return `${watch}${trial}
 <div style="font-size:13px;color:#667;margin:4px 0">Voiceover (also the on-screen captions). Published with Instagram's "AI info" label because the voice is AI.</div>
 <ol style="font-size:14px;margin-top:4px">${lines}</ol>`;
 }

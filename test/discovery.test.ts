@@ -1,0 +1,189 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { contentHash } from '../src/instagram/approval';
+import { DISCOVERY_SLOTS, REEL_SLOT, WEEKLY_SLOTS, loadCalendar } from '../src/instagram/calendar';
+import { buildDiscoveryPost, discoveryProblems, discoveryRuleIssues, loadIdeas, planDiscoveryReels, unusedIdeas, type DiscoveryIdea } from '../src/instagram/discovery';
+import { performanceSummary } from '../src/instagram/strategist';
+import type { CalendarPost, DiscoveryReel } from '../src/instagram/types';
+import { instagramService } from '../src/services/social/instagram.service';
+import { sampleDiscovery } from './fixtures/discovery-sample';
+
+// Discovery Reels: written for non-followers and published as Instagram trial Reels. Nothing here calls a model,
+// records a voice or reaches the network.
+
+const MONDAY = new Date('2026-12-07T00:00:00Z'); // 2026-W50
+const SUNDAY = { day: 'sun', hourUtc: 13 } as const;
+const IDEAS: DiscoveryIdea[] = [
+  { id: 'five-losses-account', idea: 'What happens to your account after five consecutive losses?', angle: '' },
+  { id: 'lot-size-over-entry', idea: 'Why your lot size matters more than your entry.', angle: '' },
+];
+const post = (o: Partial<DiscoveryReel> = {}, idea: DiscoveryIdea | null = IDEAS[0]) => buildDiscoveryPost('2026-W50', MONDAY, SUNDAY, { ...sampleDiscovery(), ...o }, idea);
+// The full checks render every slide and frame, which takes a lot of memory per call. The planning tests use the
+// discovery rules alone; the full checks run on the sample once, and once to show they're wired in.
+const rulesOnly = async (p: CalendarPost, others: CalendarPost[]) => discoveryRuleIssues(p, others);
+
+test('one discovery Reel a week, on Sunday, on a day of its own', () => {
+  assert.deepEqual(DISCOVERY_SLOTS, [{ day: 'sun', hourUtc: 13 }]);
+  const taken = new Set([...WEEKLY_SLOTS.map((s) => s.day), REEL_SLOT.day]);
+  for (const s of DISCOVERY_SLOTS) assert.ok(!taken.has(s.day), `${s.day} already has a post`);
+  assert.equal(new Set(DISCOVERY_SLOTS.map((s) => s.day)).size, DISCOVERY_SLOTS.length);
+});
+
+test('the ideas file starts with the five owner topics, ids unique', () => {
+  const ideas = loadIdeas();
+  assert.deepEqual(ideas.map((i) => i.id), ['three-risk-mistakes', 'lot-size-over-entry', 'profitable-trades-not-trader', 'five-losses-account', 'how-disciplined-traders-journal']);
+  assert.ok(ideas.every((i) => i.angle.length > 0));
+});
+
+test('ideas are used in order; one skipped by hand comes back, one the planner held does not', () => {
+  const made = (ideaId: string, o: Partial<CalendarPost> = {}): CalendarPost => ({ ...post(), discovery: { graduation: 'SS_PERFORMANCE', ideaId }, ...o });
+  assert.deepEqual(unusedIdeas(IDEAS, []).map((i) => i.id), ['five-losses-account', 'lot-size-over-entry']);
+  assert.deepEqual(unusedIdeas(IDEAS, [made('five-losses-account', { status: 'published' })]).map((i) => i.id), ['lot-size-over-entry']);
+  assert.deepEqual(unusedIdeas(IDEAS, [made('five-losses-account', { status: 'skipped' })]).map((i) => i.id), ['five-losses-account', 'lot-size-over-entry']);
+  assert.deepEqual(unusedIdeas(IDEAS, [made('five-losses-account', { status: 'skipped', held: ['maths'] })]).map((i) => i.id), ['lot-size-over-entry']);
+});
+
+test('a discovery Reel is a Sunday trial Reel that asks strangers to follow', async () => {
+  const p = post();
+  assert.equal(p.id, '2026-W50-sun');
+  assert.equal(p.format, 'reel');
+  assert.equal(p.scheduledAt, '2026-12-13T13:00:00.000Z');
+  assert.deepEqual(p.discovery, { graduation: 'SS_PERFORMANCE', ideaId: 'five-losses-account' });
+  assert.equal(p.reel!.from, p.id); // no carousel behind it
+  assert.equal(p.ctaType, 'follow');
+  assert.equal(p.series, 'Survival Maths'); // risk-math's weekly series
+  assert.match(p.caption, /Follow @zenlot_app for more Survival Maths\.\n\nEducational content, not financial advice\.$/);
+  assert.deepEqual(await discoveryProblems(p, [], MONDAY), []);
+  // A caption without the ask or the disclaimer gets both.
+  assert.match(post({ caption: 'Five losses. Count them.' }).caption, /Follow @zenlot_app for more Survival Maths\.\n\nEducational content, not financial advice\.$/);
+  // The model chose the topic: no idea id.
+  assert.deepEqual(post({}, null).discovery, { graduation: 'SS_PERFORMANCE' });
+});
+
+test('discovery Reels get every slide and script check', async () => {
+  const bad = sampleDiscovery();
+  bad.slides[1].body = bad.slides[1].body.replace('= 9,510', '= 9,610');
+  bad.scenes[4].say = 'Most traders hit 7 losses in a row every month.';
+  bad.slides[5].body = 'Zenlot does this maths for you.';
+  const problems = (await discoveryProblems(post({ slides: bad.slides, scenes: bad.scenes }), [], MONDAY)).join('\n');
+  assert.match(problems, /= 9,610" but it works out to 9510/, 'a wrong sum is caught');
+  assert.match(problems, /"7".*no slide shows/);
+  assert.match(problems, /names Zenlot/);
+});
+
+test('discovery Reels never sell, and keep their own shape and caption', () => {
+
+  const named = sampleDiscovery();
+  named.slides[5].body = 'Zenlot does this maths for you.';
+  assert.match(discoveryRuleIssues(post({ slides: named.slides }), []).join(), /names Zenlot/);
+
+  const noCover = sampleDiscovery();
+  noCover.slides[0].layout = 'point';
+  assert.match(discoveryRuleIssues(post({ slides: noCover.slides }), []).join(), /open on a cover/);
+
+  const screen = sampleDiscovery();
+  screen.slides[4] = { ...screen.slides[4], layout: 'screen', screen: 'trade-entry' };
+  assert.match(discoveryRuleIssues(post({ slides: screen.slides }), []).join(), /uses screen/);
+
+  const twin = { ...post(), id: '2026-W50-mon' };
+  assert.match(discoveryRuleIssues(post(), [twin]).join(), /opens like 2026-W50-mon/);
+});
+
+test('planning: uses the next idea, retries once, holds what still breaks, and never stops the week', async () => {
+  const ok = await planDiscoveryReels('2026-W50', MONDAY, [], [], { check: rulesOnly, ideas: IDEAS, write: async () => sampleDiscovery() });
+  assert.equal(ok.posts.length, 1);
+  assert.equal(ok.posts[0].status, 'scheduled');
+  assert.equal(ok.posts[0].discovery?.ideaId, 'five-losses-account');
+  assert.deepEqual(ok.warnings, []);
+
+  const prompts: string[] = [];
+  const bad = { ...sampleDiscovery(), slides: sampleDiscovery().slides.slice(1) }; // no cover
+  let calls = 0;
+  const fixed = await planDiscoveryReels('2026-W50', MONDAY, [], [], {
+    check: rulesOnly,
+    ideas: IDEAS,
+    write: async (p) => (prompts.push(p), ++calls === 1 ? bad : sampleDiscovery()),
+  });
+  assert.equal(calls, 2);
+  assert.equal(fixed.posts[0].status, 'scheduled');
+  assert.match(prompts[0], /What happens to your account after five consecutive losses\?/);
+  assert.match(prompts[1], /open on a cover/);
+
+  const held = await planDiscoveryReels('2026-W50', MONDAY, [], [], { check: rulesOnly, ideas: IDEAS, write: async () => bad });
+  assert.equal(held.posts[0].status, 'skipped');
+  assert.match(held.posts[0].held!.join(), /open on a cover/);
+
+  const down = await planDiscoveryReels('2026-W50', MONDAY, [], [], {
+    check: rulesOnly,
+    ideas: IDEAS,
+    write: async () => {
+      throw new Error('overloaded');
+    },
+  });
+  assert.deepEqual(down.posts, []);
+  assert.match(down.warnings.join(), /No discovery Reel on sun: it could not be written \(overloaded\)/);
+
+  // Out of ideas: the model picks, and the email says the list ran out.
+  const out = await planDiscoveryReels('2026-W50', MONDAY, [], [], { check: rulesOnly, ideas: [], write: async (p) => (prompts.push(p), sampleDiscovery()) });
+  assert.equal(out.posts[0].discovery?.ideaId, undefined);
+  assert.match(out.warnings.join(), /ideas list has run out/);
+  assert.match(prompts[prompts.length - 1], /Choose one yourself/);
+
+  // A day that already has a post is never doubled up.
+  const clash = await planDiscoveryReels('2026-W50', MONDAY, [{ ...post(), id: '2026-W50-sun' }], [], { check: rulesOnly, ideas: IDEAS, write: async () => sampleDiscovery() });
+  assert.deepEqual(clash.posts, []);
+  assert.match(clash.warnings.join(), /already there/);
+});
+
+test('more discovery Reels a week is one more slot, each with its own idea', async () => {
+  const twice = await planDiscoveryReels('2026-W50', MONDAY, [], [], {
+    check: rulesOnly,
+    ideas: IDEAS,
+    slots: [SUNDAY, { day: 'wed', hourUtc: 18 }],
+    write: async (p) => (/Why your lot size/.test(p) ? { ...sampleDiscovery(), caption: 'A different hook for a different Reel.\n\nEducational content, not financial advice.' } : sampleDiscovery()),
+  });
+  assert.deepEqual(twice.posts.map((p) => [p.id, p.discovery?.ideaId, p.status]), [
+    ['2026-W50-sun', 'five-losses-account', 'scheduled'],
+    ['2026-W50-wed', 'lot-size-over-entry', 'scheduled'],
+  ]);
+});
+
+test('a trial Reel publishes with trial_params and without share_to_feed', async () => {
+  const real = globalThis.fetch;
+  const sent: URLSearchParams[] = [];
+  globalThis.fetch = (async (input: string, init?: RequestInit) => {
+    const url = new URL(input);
+    sent.push(init?.body ? new URLSearchParams(String(init.body)) : url.searchParams);
+    if (url.pathname.endsWith('/1/media')) return new Response(JSON.stringify({ id: 'c1' }));
+    if (url.pathname.endsWith('/c1')) return new Response(JSON.stringify({ status_code: 'FINISHED' }));
+    if (url.pathname.endsWith('/media_publish')) return new Response(JSON.stringify({ id: 'm1' }));
+    return new Response(JSON.stringify({ permalink: 'https://www.instagram.com/reel/y/' }));
+  }) as unknown as typeof fetch;
+  try {
+    await instagramService.publishReel('https://social.zenlot.net/d.mp4', 'caption', undefined, {}, 'SS_PERFORMANCE');
+    const create = sent[0];
+    assert.equal(create.get('media_type'), 'REELS');
+    assert.deepEqual(JSON.parse(create.get('trial_params')!), { graduation_strategy: 'SS_PERFORMANCE' });
+    assert.equal(create.get('share_to_feed'), null);
+    assert.equal(create.get('is_ai_generated'), 'true');
+  } finally {
+    globalThis.fetch = real;
+  }
+});
+
+test('changing how a trial graduates needs a fresh preview', () => {
+  const p = post();
+  const manual = { ...p, discovery: { ...p.discovery!, graduation: 'MANUAL' as const } };
+  assert.notEqual(contentHash(p), contentHash(manual));
+  // Posts that aren't discovery Reels keep the fingerprint they were previewed with.
+  const feed = loadCalendar('2026-W49')!.posts[0];
+  assert.equal(contentHash(feed), contentHash({ ...feed, discovery: undefined }));
+});
+
+test('discovery Reels are summarised apart from the weekly Reels', () => {
+  const snap = { '7d': { fetchedAt: '2026-12-21T00:00:00Z', reach: 4200, saved: 30, shares: 12, likes: 90, comments: 6, avgWatchMs: 9100 } };
+  const text = performanceSummary([{ ...post(), status: 'published', insightSnapshots: snap }]);
+  assert.match(text, /Discovery Reels \(trial Reels shown to non-followers first/);
+  assert.match(text, /- sun, "Five losses in a row\. What's \*\*left\*\*\?"|sun, "Five losses in a row\. What's left\?" — at 7 days: reach 4200/);
+  assert.doesNotMatch(text, /the weekly carousel retold/);
+});

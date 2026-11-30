@@ -245,15 +245,23 @@ export function performanceSummary(posts: CalendarPost[], now = new Date()): str
 
 /** The Reels, at 7 days, kept out of the rankings above: Instagram reports no follows for them. */
 function reelSummary(posts: CalendarPost[]): string[] {
-  const reels = posts.filter((p) => p.status === 'published' && p.reel && p.insightSnapshots?.[AGE]);
-  if (!reels.length) return [];
+  const measured = posts.filter((p) => p.status === 'published' && p.reel && p.insightSnapshots?.[AGE]);
+  if (!measured.length) return [];
+  const line = (p: CalendarPost) => {
+    const i = p.insightSnapshots![AGE]!;
+    const watch = i.avgWatchMs === undefined ? 'unknown' : `${(i.avgWatchMs / 1000).toFixed(1)}s`;
+    const from = p.discovery ? '' : ` from ${p.reel!.from}`;
+    return `- ${p.id.split('-').pop()}${from}, "${(p.slides[0]?.title ?? '').replace(/\*\*/g, '')}" — at 7 days: reach ${i.reach ?? '?'}, saves ${i.saved ?? 0}, shares ${i.shares ?? 0}, likes ${i.likes ?? 0}, comments ${i.comments ?? 0}, avg watch ${watch}`;
+  };
+  const weekly = measured.filter((p) => !p.discovery);
+  const discovery = measured.filter((p) => p.discovery);
   return [
-    'Reels (the weekly carousel retold as a video; not in the rankings or totals above, because Instagram reports no follows for Reels. Compare them only with each other):',
-    ...reels.map((p) => {
-      const i = p.insightSnapshots![AGE]!;
-      const watch = i.avgWatchMs === undefined ? 'unknown' : `${(i.avgWatchMs / 1000).toFixed(1)}s`;
-      return `- ${p.id.split('-').pop()} from ${p.reel!.from}, "${(p.slides[0]?.title ?? '').replace(/\*\*/g, '')}" — at 7 days: reach ${i.reach ?? '?'}, saves ${i.saved ?? 0}, shares ${i.shares ?? 0}, likes ${i.likes ?? 0}, comments ${i.comments ?? 0}, avg watch ${watch}`;
-    }),
+    ...(weekly.length
+      ? ['Reels (the weekly carousel retold as a video; not in the rankings or totals above, because Instagram reports no follows for Reels. Compare them only with each other):', ...weekly.map(line)]
+      : []),
+    ...(discovery.length
+      ? ['Discovery Reels (trial Reels shown to non-followers first; compare them only with each other, never with the weekly Reels):', ...discovery.map(line)]
+      : []),
   ];
 }
 

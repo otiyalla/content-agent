@@ -1,4 +1,5 @@
 import { COLORS, CANVAS, HANDLE, Z_MARK_DATA_URI } from './brand';
+import { richWords, type Run } from './rich-text';
 import type { PlannedPost, Slide } from './types';
 import { FOUNDER_SHEET, SCREENS, screenDataUri, sheetDataUri } from './screens';
 
@@ -46,22 +47,18 @@ const icon = (src: string, size: number) => h('img', { width: size, height: size
  * Splits "**x**" markers into teal-highlighted runs. satori has no inline text
  * layout for mixed runs, so highlighted text becomes word-level flex items in
  * a wrapping row; plain text stays a single string so it wraps natively.
+ * Punctuation written against a highlight ("**level**,", "(**2.5%**)") stays
+ * in the same item as the word, tight, so it can't wrap onto a line alone.
  */
 function rich(text: string, base: string = COLORS.text, accent: string = COLORS.teal): Child {
   if (!text.includes('**')) return text;
-  // Tokenise into words, remembering whether whitespace follows each one so
-  // "(**2.5%**)" stays tight while "buy **now**" keeps its space.
-  const tokens: Array<{ text: string; color: string; space: boolean }> = [];
-  for (const part of text.split(/(\*\*[^*]+\*\*)/g).filter(Boolean)) {
-    const hl = part.startsWith('**') && part.endsWith('**');
-    const raw = hl ? part.slice(2, -2) : part;
-    if (/^\s/.test(raw) && tokens.length) tokens[tokens.length - 1].space = true;
-    // A loss is never shown in the accent colour.
-    const color = (w: string) => (!hl ? base : isNegative(raw) || isNegative(w) ? COLORS.loss : accent);
-    const words = raw.split(/\s+/).filter(Boolean);
-    words.forEach((w, i) => tokens.push({ text: w, color: color(w), space: i < words.length - 1 || /\s$/.test(raw) }));
-  }
-  return tokens.map((t) => h('span', { color: t.color, marginRight: t.space ? '0.22em' : 0 }, t.text));
+  // A loss is never shown in the accent colour.
+  const color = (r: Run) => (!r.hl ? base : isNegative(r.part) || isNegative(r.text) ? COLORS.loss : accent);
+  return richWords(text).map((w) => {
+    const marginRight = w.space ? '0.22em' : 0;
+    if (w.runs.length === 1) return h('span', { color: color(w.runs[0]), marginRight }, w.runs[0].text);
+    return h('div', { display: 'flex', marginRight }, w.runs.map((r) => h('span', { color: color(r) }, r.text)));
+  });
 }
 
 /** "-0.1R", "−$50", or a result that comes out negative ("= -0.1R"). Not a range that reaches a gain, or a dashed list. */

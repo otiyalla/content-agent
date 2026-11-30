@@ -102,13 +102,17 @@ export function fitImage(data: Buffer): Buffer {
 const dataUri = (jpeg: Buffer) => `data:image/jpeg;base64,${jpeg.toString('base64')}`;
 const kept = (img: ReelImage) => img.madeFrom === img.prompt;
 
-/** A kept image's bytes: from this machine if it made it, else from R2. Undefined if it's not there. */
+/** A kept image's bytes: from this machine if it made it, else from R2. Undefined if it's not there or can't be read. */
 async function keptBytes(img: ReelImage, fetchFn: typeof fetch): Promise<Buffer | undefined> {
   if (!kept(img)) return undefined;
-  if (img.file && fs.existsSync(img.file)) return fs.readFileSync(img.file);
-  if (!img.url) return undefined;
-  const res = await fetchFn(img.url).catch(() => null);
-  return res?.ok ? Buffer.from(await res.arrayBuffer()) : undefined;
+  try {
+    if (img.file && fs.existsSync(img.file)) return fs.readFileSync(img.file);
+    if (!img.url) return undefined;
+    const res = await fetchFn(img.url);
+    return res.ok ? Buffer.from(await res.arrayBuffer()) : undefined;
+  } catch {
+    return undefined; // an optional background never stops a Reel
+  }
 }
 
 export type ReelBackdrops = Partial<Record<ArtRole, string>>;
@@ -145,17 +149,22 @@ export async function reelBackdrops(
     try {
       console.log(`  🖼  Making the Reel's ${role} background...`);
       const jpeg = fitImage(await makeImage(img.prompt, role, key, fetchFn));
+      // Uploaded first: it's only recorded as kept once it's everywhere a later run will look for it, so a take
+      // recorded without it (the upload failed) never gets a cover with it.
+      let url: string | undefined;
+      if (opts.live) {
+        const sha = crypto.createHash('sha256').update(jpeg).digest('hex').slice(0, 12);
+        url = await storageService.upload(`instagram/${week}/${post.id}/reel-art-${role}-${sha}.jpg`, jpeg, 'image/jpeg');
+      }
       const file = path.join('out', 'instagram', week, `${post.id}-art-${role}.jpg`);
       fs.mkdirSync(path.dirname(file), { recursive: true });
       fs.writeFileSync(file, jpeg);
-      Object.assign(img, { file, madeFrom: img.prompt, note: undefined, url: undefined });
-      if (opts.live) {
-        const sha = crypto.createHash('sha256').update(jpeg).digest('hex').slice(0, 12);
-        img.url = await storageService.upload(`instagram/${week}/${post.id}/reel-art-${role}-${sha}.jpg`, jpeg, 'image/jpeg');
-      }
+      Object.assign(img, { file, madeFrom: img.prompt, url });
+      if (!url) delete img.url;
       delete img.note;
       out[role] = dataUri(jpeg);
     } catch (err) {
+      for (const k of ['file', 'madeFrom', 'url'] as const) delete img[k];
       img.note = `couldn't be made (${err instanceof Error ? err.message : String(err)}), so the plain brand background was used`;
       console.warn(`  [Reel] ${role} background ${img.note}`);
     }

@@ -9,6 +9,7 @@ import { reelIssues } from '../src/instagram/qa';
 import { reelFingerprint, reelFrameSvg, reelMotionFrameSvg, type TimedScene } from '../src/instagram/reel';
 import { ART_MODEL, artIssues, artPrompt, backdropFor, imageFrom, makeImage, reelBackdrops } from '../src/instagram/reel-art';
 import { buildReelPost } from '../src/instagram/reel-script';
+import { storageService } from '../src/services/storage.service';
 import type { CalendarPost, ReelScene, ReelScript } from '../src/instagram/types';
 
 // Reels' generated photo backgrounds (Nano Banana). No test reaches the network: the API is a stubbed fetch.
@@ -168,4 +169,31 @@ test('a frame with a background draws it under the slide, darker behind every sc
   const rest = await reelMotionFrameSvg(post, timed(scenes[1]), 1, 1, dot);
   assert.equal(scrimTop(hook), '0.72');
   assert.equal(scrimTop(rest), '0.84');
+});
+
+test('a kept background whose download breaks halfway is left out, not a failed preview', async () => {
+  const post = reel({ hook: HOOK, rest: REST });
+  Object.assign(post.reel!.art!.hook, { madeFrom: HOOK, url: 'https://r2.example/hook.jpg' });
+  const fetchFn = (async () => ({ ok: true, arrayBuffer: () => Promise.reject(new Error('socket hang up')) })) as unknown as typeof fetch;
+  assert.deepEqual(await reelBackdrops(WEEK, post, { make: false, fetchFn }), {});
+});
+
+test('a background whose upload fails is not kept, so the next take makes and uploads it again', { skip: !hasFfmpeg() && 'needs ffmpeg' }, async (t) => {
+  const dir = path.join('out', 'instagram', WEEK);
+  t.mock.method(storageService, 'upload', async () => {
+    throw new Error('R2 down');
+  });
+  try {
+    const post = reel({ hook: HOOK, rest: REST });
+    const fetchFn = (async () => json(answer(photo()))) as unknown as typeof fetch;
+    assert.deepEqual(await reelBackdrops(WEEK, post, { make: true, live: true, key: 'k', fetchFn }), {});
+    const hook = post.reel!.art!.hook;
+    assert.equal(hook.madeFrom, undefined);
+    assert.equal(hook.file, undefined);
+    assert.match(hook.note!, /R2 down/);
+    // The take was recorded on the plain background, so its cover must be too.
+    assert.deepEqual(await reelBackdrops(WEEK, post, { make: false, fetchFn }), {});
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });

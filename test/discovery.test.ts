@@ -148,7 +148,7 @@ test('more discovery Reels a week is one more slot, each with its own idea', asy
   ]);
 });
 
-test('a trial Reel publishes with trial_params and without share_to_feed', async () => {
+test('a trial Reel publishes with trial_params, and still shares to the feed once it graduates', async () => {
   const real = globalThis.fetch;
   const sent: URLSearchParams[] = [];
   globalThis.fetch = (async (input: string, init?: RequestInit) => {
@@ -164,7 +164,7 @@ test('a trial Reel publishes with trial_params and without share_to_feed', async
     const create = sent[0];
     assert.equal(create.get('media_type'), 'REELS');
     assert.deepEqual(JSON.parse(create.get('trial_params')!), { graduation_strategy: 'SS_PERFORMANCE' });
-    assert.equal(create.get('share_to_feed'), null);
+    assert.equal(create.get('share_to_feed'), 'true');
     assert.equal(create.get('is_ai_generated'), 'true');
   } finally {
     globalThis.fetch = real;

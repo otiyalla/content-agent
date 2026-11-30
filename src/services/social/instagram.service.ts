@@ -251,15 +251,17 @@ export class InstagramService {
    * polled for up to 10 minutes (Meta suggests once a minute; a short Reel is usually ready in one or two).
    *
    * With `trial`, it's an Instagram trial Reel: shown to non-followers first, and reaching followers only when it
-   * graduates (SS_PERFORMANCE: Instagram decides by how it performs; MANUAL: someone shares it in the app). A trial
-   * isn't shared to the feed until then, so share_to_feed is left out.
+   * graduates (SS_PERFORMANCE: Instagram decides by how it performs; MANUAL: someone shares it in the app).
+   * trial_params is a JSON object (Meta's docs, IG User Media reference). share_to_feed still goes with it: Meta's
+   * request format lists both, and it lets the Reel show in the Feed tab as well as Reels once it graduates.
    */
   async publishReel(videoUrl: string, caption: string, coverUrl: string | undefined, match: LiveMatch = {}, trial?: TrialGraduation): Promise<{ mediaId: string; permalink?: string }> {
     const creationId = await this.createContainer({
       media_type: 'REELS',
       video_url: videoUrl,
       caption,
-      ...(trial ? { trial_params: JSON.stringify({ graduation_strategy: trial }) } : { share_to_feed: 'true' }),
+      share_to_feed: 'true',
+      ...(trial ? { trial_params: JSON.stringify({ graduation_strategy: trial }) } : {}),
       is_ai_generated: 'true',
       ...(coverUrl ? { cover_url: coverUrl } : {}),
     });

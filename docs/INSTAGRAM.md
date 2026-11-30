@@ -141,8 +141,10 @@ account, and published on Sunday at 13:00 UTC as an Instagram **trial Reel** (`s
   followers' feeds at first. It's a post, not a message: nothing is sent to anyone's inbox.
 - **Graduation**: published with `trial_params: {"graduation_strategy": "SS_PERFORMANCE"}`, so Instagram shares it
   with followers by itself if it performs well with non-followers. `MANUAL` (share it yourself in the Instagram app)
-  is the other option: set `"discovery": {"graduation": "MANUAL"}` on the post, which sends a fresh preview. Trial
-  Reels don't send `share_to_feed`. Meta added trial Reels to the publishing API in December 2025.
+  is the other option: set `"discovery": {"graduation": "MANUAL"}` on the post, which sends a fresh preview. Like
+  other Reels it also sends `share_to_feed: true`, so a graduated Reel can show in the Feed tab as well as Reels.
+  Checked against Meta's IG User Media reference and Content Publishing guide (v27.0) on 30 Nov 2026. They don't say
+  how long a trial runs before it graduates, or name any limit on who can post one.
 - **Content**: there's no carousel behind it. One model call writes its slides (4-7, cover first, cta last; no app
   screens) and its script together, for a cold viewer: a hook in the first scene, one lesson, worked numbers, and a
   follow ask naming the weekly series for its pillar ("Follow @zenlot_app for more Survival Maths"). It never names

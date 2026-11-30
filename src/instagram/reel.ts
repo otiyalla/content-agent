@@ -14,6 +14,7 @@ import { drawableText, normalizeSlide, slideFigures } from './qa';
 import { ART_MODEL, ART_ROLES, artPrompt, backdropFor, reelBackdrops, type ReelBackdrops } from './reel-art';
 import { chartInputIssues, chartView, sceneChart, type ChartBar, type ChartLine, type ChartView } from './reel-chart';
 import { WHOOSH_PEAK, loadKit, soundMix, soundSignature, type SoundCue } from './reel-sound';
+import { richWords, type Run } from './rich-text';
 import type { CalendarPost, ReelScene, ReelVideo, Slide } from './types';
 
 // ---------------------------------------------------------------------------
@@ -344,25 +345,25 @@ const bump = (dt: number) => (dt < 0 ? 0 : dt < 0.08 ? dt / 0.08 : Math.exp(-(dt
 // ---------------------------------------------------------------------------
 
 /**
- * "**x**" → accent runs, as word-level flex items (satori has no mixed inline runs). With motion, the words rise
- * in one after another from `from`, and each highlighted word gets a marker stroke drawn in behind it as it's said.
+ * "**x**" → accent runs, as word-level flex items (satori has no mixed inline runs). A word keeps any punctuation
+ * written against it ("**level**,"), so that can't wrap alone. With motion, the words rise in one after another
+ * from `from`, and each highlighted run gets a marker stroke drawn in behind it as it's said.
  */
 function rich(text: string, accent: (word: string) => string, base: string = COLORS.text, m?: Motion, from = 0): Child {
-  const tokens: Array<{ text: string; hl: boolean }> = [];
-  for (const part of text.split(/(\*\*[^*]+\*\*)/g).filter(Boolean)) {
-    const hl = part.startsWith('**') && part.endsWith('**');
-    for (const w of (hl ? part.slice(2, -2) : part).split(/\s+/).filter(Boolean)) tokens.push({ text: w, hl });
-  }
-  if (!m) return tokens.map((t) => h('span', { color: t.hl ? accent(t.text) : base, marginRight: '0.24em' }, t.text));
-  const landed = from + tokens.length * 0.045 + 0.3;
-  return tokens.map((t, i) => {
-    const style = { color: t.hl ? accent(t.text) : base, marginRight: '0.24em', ...m.rise(from + i * 0.045, 24, 0.28) };
-    if (!t.hl) return h('span', style, t.text);
-    const sweep = easeOut(m.p(m.cue(t.text, landed + 0.15), 0.35));
-    return div({ ...style, position: 'relative' }, [
-      div({ position: 'absolute', left: '-0.06em', bottom: '0.06em', height: '0.36em', width: `${n4(sweep * 100 + (sweep > 0 ? 12 : 0))}%`, borderRadius: 8, backgroundColor: alpha(accent(t.text), 0.28) }),
-      h('span', {}, t.text),
+  const words = richWords(text);
+  const landed = from + words.length * 0.045 + 0.3;
+  const run = (r: Run, style: Style = {}): El => {
+    const color = r.hl ? accent(r.text) : base;
+    if (!m || !r.hl) return h('span', { color, ...style }, r.text);
+    const sweep = easeOut(m.p(m.cue(r.text, landed + 0.15), 0.35));
+    return div({ color, ...style, position: 'relative' }, [
+      div({ position: 'absolute', left: '-0.06em', bottom: '0.06em', height: '0.36em', width: `${n4(sweep * 100 + (sweep > 0 ? 12 : 0))}%`, borderRadius: 8, backgroundColor: alpha(color, 0.28) }),
+      h('span', {}, r.text),
     ]);
+  };
+  return words.map((w, i) => {
+    const style = { marginRight: '0.24em', ...(m ? m.rise(from + i * 0.045, 24, 0.28) : {}) };
+    return w.runs.length > 1 ? div(style, w.runs.map((r) => run(r))) : run(w.runs[0], style);
   });
 }
 

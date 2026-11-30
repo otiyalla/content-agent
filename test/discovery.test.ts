@@ -187,3 +187,14 @@ test('discovery Reels are summarised apart from the weekly Reels', () => {
   assert.match(text, /- sun, "Five losses in a row\. What's \*\*left\*\*\?"|sun, "Five losses in a row\. What's left\?" — at 7 days: reach 4200/);
   assert.doesNotMatch(text, /the weekly carousel retold/);
 });
+
+test('discovery Reels keep the charts and backgrounds they ask for, like the weekly Reel', () => {
+  const none = { kind: 'none' as const, risks: [], trades: 0, losses: [], bars: [], winRate: 0, reward: 0 };
+  const streak = { ...none, kind: 'streak' as const, risks: [1, 5], trades: 5 };
+  const scenes = sampleDiscovery().scenes.map((s, i) => ({ ...s, chart: i === 2 ? streak : none }));
+  const p = post({ scenes, art: { hook: 'a lone desk lamp at night', rest: 'a quiet skyline at dawn' } });
+  assert.deepEqual(p.reel!.scenes[2].chart, streak);
+  assert.ok(p.reel!.scenes.every((s, i) => i === 2 || !('chart' in s)), 'kind "none" is not stored');
+  assert.deepEqual(p.reel!.art, { hook: { prompt: 'a lone desk lamp at night' }, rest: { prompt: 'a quiet skyline at dawn' } });
+  assert.equal(post().reel!.art, undefined); // none asked for: plain brand background
+});

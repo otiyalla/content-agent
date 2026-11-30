@@ -4,7 +4,9 @@ import { postAltTexts } from './alt-text';
 import { qaPost } from './qa';
 import { renderHash, renderPost } from './renderer';
 import { ensureReelVideo } from './reel';
-import type { CalendarPost } from './types';
+import { madeFromPrompt } from './reel-art-rules';
+import { sceneChart } from './reel-chart';
+import type { CalendarPost, ReelScene } from './types';
 
 // HTML for one post in a review email (the Sunday plan and change notices).
 
@@ -41,6 +43,36 @@ ${post.hashtags.map((t) => `#${t}`).join(' ')}</pre>
 <div style="color:#667;font-size:12px"><b>Why:</b> ${esc(post.rationale)}</div></div>`;
 }
 
+/** What a scene's chart draws, in a few words, so the reviewer knows to check it. */
+/** The generated backgrounds: what each was asked for, a link to it, or why the plain background was used. */
+function artNote(reel: NonNullable<CalendarPost['reel']>): string {
+  const art = reel.art;
+  if (!art) return '';
+  const rows = (['hook', 'rest'] as const)
+    .filter((role) => art[role]?.prompt.trim())
+    .map((role) => {
+      const img = art[role];
+      const name = role === 'hook' ? 'Hook and cover' : 'Every other scene';
+      const made = madeFromPrompt(img) ? (img.url ? ` <a href="${esc(img.url)}">view</a>` : ' (made on this run, not uploaded)') : '';
+      const note = img.note ? ` <span style="color:#92400e">${esc(img.note)}</span>` : '';
+      return `<li><b>${name}:</b> ${esc(img.prompt)}${made}${note}</li>`;
+    });
+  return rows.length
+    ? `<div style="font-size:13px;color:#667;margin:4px 0">Backgrounds (AI-generated photos, behind a dark scrim):</div><ul style="font-size:13px;margin-top:2px">${rows.join('')}</ul>`
+    : '';
+}
+
+function chartNote(scene: ReelScene): string {
+  const c = sceneChart(scene);
+  if (!c) return '';
+  const what =
+    c.kind === 'streak' ? `${c.trades} losses at ${c.risks.map((r) => `${r}%`).join(' and ')} risk`
+    : c.kind === 'recovery' ? `recovery from ${c.losses.map((l) => `${l}%`).join(', ')} losses`
+    : c.kind === 'compare' ? c.bars.map((b) => `${b.label} ${b.value}`).join(' vs ')
+    : `${c.trades} trades at ${c.winRate}% wins, ${c.reward}R, ${c.risks[0]}% risk`;
+  return `, chart (${c.kind}): ${esc(what)}`;
+}
+
 /** The Reel's watch link and its script, so the voiceover can be checked line by line. */
 function reelHtml(post: CalendarPost): string {
   const reel = post.reel!;
@@ -49,12 +81,12 @@ function reelHtml(post: CalendarPost): string {
     ? `<p style="font-size:15px"><a href="${esc(v.url)}"><b>▶ Watch the Reel</b></a> (${v.seconds}s, the exact video that will be published)</p>`
     : `<p style="font-size:14px;color:#92400e">${v?.file ? `Dry run: the video is in this run's preview artifact as <code>${esc(v.file)}</code>, not uploaded.` : 'The video has not been made yet.'}</p>`;
   const lines = reel.scenes
-    .map((s, i) => `<li><span style="color:#667">slide ${s.slide + 1}${s.cards?.length ? `, cards: ${s.cards.map((c) => `${esc(c.label)} ${esc(c.value)}`).join(' · ')}` : ''}:</span> ${esc(s.say)}</li>`)
+    .map((s) => `<li><span style="color:#667">slide ${s.slide + 1}${s.cards?.length ? `, cards: ${s.cards.map((c) => `${esc(c.label)} ${esc(c.value)}`).join(' · ')}` : ''}${chartNote(s)}:</span> ${esc(s.say)}</li>`)
     .join('');
   const trial = post.discovery
     ? `<p style="background:#eef6ff;border:1px solid #bfdbfe;padding:8px 10px;border-radius:6px;font-size:13px;margin:6px 0"><b>Trial Reel:</b> shown to people who don't follow us first. ${post.discovery.graduation === 'SS_PERFORMANCE' ? 'Instagram shares it with followers by itself if it performs well.' : 'It reaches followers only if someone shares it to them in the Instagram app.'}</p>`
     : '';
-  return `${watch}${trial}
+  return `${watch}${trial}${artNote(reel)}
 <div style="font-size:13px;color:#667;margin:4px 0">Voiceover (also the on-screen captions). Published with Instagram's "AI info" label because the voice is AI.</div>
 <ol style="font-size:14px;margin-top:4px">${lines}</ol>`;
 }

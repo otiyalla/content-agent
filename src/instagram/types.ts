@@ -95,17 +95,74 @@ export const ReelCardSchema = z.object({
   value: z.string().describe('The figure itself, copied from the slide, e.g. "-9.6%".'),
 });
 
+export const REEL_CHART_KINDS = ['none', 'streak', 'recovery', 'compare', 'expectancy'] as const;
+
+/**
+ * An animated chart under a scene's slide. The script names the chart and its inputs, and the code works out every
+ * point, so what's drawn is exact. Each figure it shows (inputs and results) must be on the slides.
+ */
+export const ReelChartSchema = z.object({
+  kind: z.enum(REEL_CHART_KINDS).describe(
+    '"none" for most scenes. "streak": the balance after a run of losses, one line per risk level. "recovery": each loss beside ' +
+      'the gain needed to get back. "compare": 2-4 figures from the slide as bars. "expectancy": a run of trades at a win rate ' +
+      'and reward:risk, ending on the expectancy per trade.',
+  ),
+  risks: z.array(z.number()).describe('streak: risk % per trade, one per line (1-2), e.g. [1, 5]. expectancy: [risk %]. [] otherwise.'),
+  trades: z.number().int().describe('streak: losses in a row, e.g. 10. expectancy: number of trades, e.g. 20. 0 otherwise.'),
+  losses: z.array(z.number()).describe('recovery: the losses in %, 1-3 of them, e.g. [10, 30, 50]. [] otherwise.'),
+  bars: z.array(ReelCardSchema).describe('compare: 2-4 bars, label under 6 words and value copied from the slide. [] otherwise.'),
+  winRate: z.number().describe('expectancy: win rate in %, e.g. 40. 0 otherwise.'),
+  reward: z.number().describe('expectancy: reward:risk of a win in R, e.g. 2. 0 otherwise.'),
+});
+
 export const ReelSceneSchema = z.object({
   slide: z.number().int().describe('Which carousel slide this scene shows (0-based index).'),
   say: z.string().describe('What the voice says over this scene: 6-30 words, spoken English, numbers as digits.'),
   cards: z.array(ReelCardSchema).describe('Up to 2 figure cards shown under the slide, for slides that compare numbers. Empty array if none.'),
+  chart: ReelChartSchema.describe('An animated chart under the slide, instead of cards. kind "none" for most scenes.'),
+});
+
+export const ReelArtSchema = z.object({
+  hook: z.string().describe(
+    'The hook scene\'s background: one sentence describing a real-looking, cinematic place or moment that carries the hook\'s ' +
+      'feeling (e.g. "a trader\'s empty desk at 3am, one lamp on, rain on the window"). No text, numbers, charts, screens, logos, ' +
+      'brands or real people.',
+  ),
+  rest: z.string().describe(
+    'One calm background shared by every other scene: a quieter, simpler place in the same world (e.g. "a city skyline at dawn ' +
+      'through a misted window"). Same rules: no text, numbers, charts, screens, logos, brands or real people.',
+  ),
 });
 
 export const ReelScriptSchema = z.object({
   scenes: z.array(ReelSceneSchema).describe('4-8 scenes, in slide order, starting on slide 0.'),
+  art: ReelArtSchema.describe('Two generated photo backgrounds: one for the hook, one shared by the other scenes.'),
   caption: z.string().describe('The Reel caption: a new hook line, 40-120 words, ends with the not-financial-advice line. No hashtags.'),
   hashtags: z.array(z.string()).describe('3-5 targeted hashtags without the # symbol.'),
 });
+
+export type ReelChart = z.infer<typeof ReelChartSchema>;
+/** A scene as stored: the chart is left out when there's none (so older Reels keep their fingerprints). */
+export type ReelScene = Omit<z.infer<typeof ReelSceneSchema>, 'chart'> & { chart?: ReelChart };
+/** A script as written: the model always sends a chart (kind "none" for most scenes) and art; one written by hand may leave them out. */
+export type ReelScript = Omit<z.infer<typeof ReelScriptSchema>, 'scenes' | 'art'> & { scenes: ReelScene[]; art?: z.infer<typeof ReelArtSchema> };
+
+/**
+ * A generated background (Nano Banana). Like the voice, it isn't reproducible: the prompt is part of the Reel's
+ * fingerprint, and the image made from it is kept and reused for every take until the prompt changes.
+ */
+export interface ReelImage {
+  /** What the script asked for (the style rules are added when it's made). */
+  prompt: string;
+  /** Public URL (R2), on live runs. */
+  url?: string;
+  /** Where the run saved it (out/...). */
+  file?: string;
+  /** The prompt the kept image was made from: if someone edits `prompt`, the image no longer matches and is made again. */
+  madeFrom?: string;
+  /** Why there's no image, when making it failed (the Reel then uses the plain brand background). */
+  note?: string;
+}
 
 // ---------------------------------------------------------------------------
 // Discovery Reels. Made for people who don't follow the account yet, and
@@ -124,13 +181,15 @@ export const DiscoveryReelSchema = z.object({
   hookType: z.enum(HOOK_TYPES).describe('Which kind of opening the first slide and first line use.'),
   slides: z.array(SlideSchema).describe('4-7 slides: cover first, cta last. Layouts cover, point, stat, list, mythfact, quote or cta only.'),
   scenes: z.array(ReelSceneSchema).describe('4-8 scenes, in slide order, starting on slide 0.'),
+  art: ReelArtSchema.describe('Two generated photo backgrounds: one for the hook, one shared by the other scenes.'),
   caption: z.string().describe('The Reel caption: hook line, 40-120 words, a follow ask, ends with the not-financial-advice line. No hashtags.'),
   hashtags: z.array(z.string()).describe('3-5 targeted hashtags without the # symbol.'),
   altText: z.string().describe('What the cover shows, for screen readers, under 300 characters.'),
   rationale: z.string().describe('Why this should stop a stranger scrolling, in one or two sentences.'),
 });
 
-export type DiscoveryReel = z.infer<typeof DiscoveryReelSchema>;
+/** As written by the model; one written by hand (or before charts and backgrounds) may leave charts and art out. */
+export type DiscoveryReel = Omit<z.infer<typeof DiscoveryReelSchema>, 'scenes' | 'art'> & { scenes: ReelScene[]; art?: z.infer<typeof ReelArtSchema> };
 
 /**
  * How a trial Reel reaches followers. SS_PERFORMANCE: Instagram shares it with them by itself if it performs well
@@ -139,8 +198,6 @@ export type DiscoveryReel = z.infer<typeof DiscoveryReelSchema>;
 export const TRIAL_GRADUATION = ['SS_PERFORMANCE', 'MANUAL'] as const;
 export type TrialGraduation = (typeof TRIAL_GRADUATION)[number];
 
-export type ReelScene = z.infer<typeof ReelSceneSchema>;
-export type ReelScript = z.infer<typeof ReelScriptSchema>;
 
 /** The rendered video: what was previewed is what publishes, so the take is kept, never re-recorded. */
 export interface ReelVideo {
@@ -159,6 +216,8 @@ export interface ReelPlan {
   /** Id of the carousel this Reel was made from. A discovery Reel has none: its own id. Also seeds the music choice. */
   from: string;
   scenes: ReelScene[];
+  /** Generated backgrounds: one for the hook, one shared by the other scenes. Left out on Reels made before them. */
+  art?: { hook: ReelImage; rest: ReelImage };
   video?: ReelVideo;
 }
 

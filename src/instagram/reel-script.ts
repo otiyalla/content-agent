@@ -5,8 +5,9 @@ import { env } from '../config/env';
 import { backupSteps, runChain } from '../services/llm-providers';
 import { REEL_SLOT, slotTime } from './calendar';
 import { qaPost } from './qa';
+import { EXPECTANCY_TRADES } from './reel-chart';
 import { BRAND_BRIEF, withFollowAsk } from './strategist';
-import { ReelScriptSchema, type CalendarPost, type ReelScript } from './types';
+import { ReelScriptSchema, type CalendarPost, type ReelPlan, type ReelScript } from './types';
 
 // ---------------------------------------------------------------------------
 // One carousel a week is also posted as a Reel (REEL_SLOT, Friday), so the same
@@ -39,6 +40,26 @@ export function pickReelSource(posts: CalendarPost[]): CalendarPost | undefined 
     );
 }
 
+/** How a script asks for charts and backgrounds (also used by discovery Reels, discovery.ts). */
+export const CHART_AND_ART_GUIDE = `- chart: an animated chart under the slide, for at most 2 scenes and never scene 1. The code draws every point
+  from the inputs you give, so give only inputs the slides state, and only chart what the slide is about. A chart
+  replaces cards (use one or the other). Every input and every result it shows must be on the slides:
+  - "streak": the balance after a run of losses. risks: 1-2 risk levels in %, trades: losses in a row.
+    E.g. slides say 10 losses at 1% risk cost about 9.6%, at 5% about 40% → risks [1, 5], trades 10.
+  - "recovery": each loss beside the gain needed to get back. losses: 1-3 losses in % (e.g. [10, 30, 50] when
+    the slides give the recoveries 11.1%, 42.9% and double).
+  - "compare": 2-4 bars, each a label under 6 words and a value copied from the slide (e.g. planned loss 50 vs
+    actual loss 65).
+  - "expectancy": a run of trades at a win rate, ending on the expectancy per trade in R. risks: [risk %],
+    winRate in %, reward in R, trades: ${EXPECTANCY_TRADES[0]}-${EXPECTANCY_TRADES[1]}, a count that makes the wins a whole
+    number (20 trades for 55% wins, not 10).
+  Every other scene has kind "none" with empty fields ([] and 0).
+- art: two photo backgrounds, each one plain sentence describing a real place or moment that fits the lesson's mood
+  (the code adds the look: dark, moody, cinematic). "hook" is striking, behind scene 1 and the cover (e.g. "a lone
+  trader's desk by a rain-streaked window at night"). "rest" is calm and simple, behind every other scene, where the
+  figures and charts sit (e.g. "a quiet city skyline at dusk, far away"). Never ask for text, numbers, charts,
+  screens, logos or faces: the slides carry all of that.`;
+
 export function scriptPrompt(source: CalendarPost): string {
   const slides = source.slides
     .map((s, i) => `${i}: ${s.layout} | kicker "${s.kicker}" | title "${s.title}"${s.stat ? ` | stat "${s.stat}"` : ''}${s.body ? ` | body "${s.body}"` : ''}${s.items.length ? ` | items ${JSON.stringify(s.items)}` : ''}`)
@@ -66,6 +87,7 @@ ${source.caption}
 - The last scene ends with "Educational, not financial advice."
 - cards: only for a slide whose body compares figures its title doesn't show (e.g. the damage at two risk levels).
   Up to 2 per scene: label under 6 words, value copied from the slide. Otherwise [].
+${CHART_AND_ART_GUIDE}
 - caption: written for Reels viewers. A different first line from the carousel's caption (a hook under 125
   characters), 40-120 words in short paragraphs, one call to action, then the line
   "Educational content, not financial advice." No hashtags in it.
@@ -99,6 +121,24 @@ export function writeScript(prompt: string): Promise<ReelScript> {
 
 const norm = (s: string) => s.normalize('NFC').replace(/\s+/g, ' ').trim().toLowerCase();
 
+/** The backgrounds the script asked for, stored only when there's at least one (a Reel without reads as it always did). */
+export function reelArt(art: ReelScript['art']): { art?: NonNullable<ReelPlan['art']> } {
+  const hook = art?.hook?.trim() ?? '';
+  const rest = art?.rest?.trim() ?? '';
+  return hook || rest ? { art: { hook: { prompt: hook }, rest: { prompt: rest } } } : {};
+}
+
+/** Scenes as stored: spoken text cleaned, at most 2 cards, and a chart only when there is a real one. */
+export function storedScenes(scenes: ReelScript['scenes']): ReelPlan['scenes'] {
+  return scenes.map((s) => ({
+    slide: s.slide,
+    say: s.say.replace(/\*\*/g, '').replace(/\s+/g, ' ').trim(),
+    cards: s.cards.slice(0, 2),
+    // Only a real chart is stored, so a Reel without one reads (and fingerprints) as it always did.
+    ...(s.chart && s.chart.kind !== 'none' ? { chart: s.chart } : {}),
+  }));
+}
+
 /** The Reel as a calendar post of its own, from its source carousel and script. */
 export function buildReelPost(week: string, weekMonday: Date, source: CalendarPost, script: ReelScript): CalendarPost {
   let caption = script.caption.trim();
@@ -122,7 +162,8 @@ export function buildReelPost(week: string, weekMonday: Date, source: CalendarPo
     rationale: `Reel version of ${source.id}, so the same lesson reaches people who watch Reels.`,
     reel: {
       from: source.id,
-      scenes: script.scenes.map((s) => ({ slide: s.slide, say: s.say.replace(/\*\*/g, '').replace(/\s+/g, ' ').trim(), cards: s.cards.slice(0, 2) })),
+      scenes: storedScenes(script.scenes),
+      ...reelArt(script.art),
     },
   };
 }

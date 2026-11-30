@@ -98,6 +98,23 @@ the on-screen captions, so it works with the sound off.
   The first scene (the hook) starts complete, so frame one already shows the whole hook. Frames are rasterized in
   parallel on all but one core: a 37-second Reel took about 80 seconds on a 10-core Mac, so expect a few minutes on
   a 4-core CI runner. Scene background images (generated, later) plug into `backdrop()`.
+- **Charts** (`src/instagram/reel-chart.ts`): up to 2 scenes (never the hook) can carry an animated chart under the
+  slide instead of cards. The script only names the chart and its inputs (`reel.scenes[].chart`); the code works
+  out every point, so what's drawn is exact. `streak`: the balance after a run of losses, one line per risk level.
+  `recovery`: each loss beside the gain needed to get back. `compare`: 2-4 of the slide's figures as bars.
+  `expectancy`: a run of trades at a win rate and reward:risk, ending on the expectancy per trade. Lines draw
+  across and bars grow as the voice reaches each figure, which pops in (with the pop sound) as it's said. Every
+  figure a chart shows, its inputs and its results, must be on the slides, at the slides' precision ("about -40%"
+  on the slide draws -40%), or `reelIssues` holds the Reel. Market-price charts come later, once there's a data
+  provider.
+- **Backgrounds** (`src/instagram/reel-art.ts`): two AI photos from Nano Banana 2.1 (`gemini-nano-banana-2.1`,
+  Gemini Interactions API, about $0.05 each). The script describes each in a sentence (`reel.art.hook` behind scene 1
+  and the cover, `reel.art.rest` behind every other scene); the code adds the look (dark, moody, navy and teal, no
+  text, numbers, charts, screens, logos or faces) and lays them under a dark scrim, darker behind the figures. Like
+  the voice, an image is made once, when a take is recorded, kept (`madeFrom` = the prompt it was made from; R2 on
+  live runs) and reused until its description changes; the descriptions are in the fingerprint. `reelIssues` holds a
+  description that asks for text, numbers or charts. With no `GEMINI_API_KEY`, or if a picture can't be made, the
+  Reel keeps the plain brand background and the review email says why. Every image carries Google's SynthID mark.
 - **What you review is what ships**: a voice never reads a line the same way twice, so the Sunday run records the
   Reel once, uploads it to R2 and the email links to that exact video. The publisher posts that take. Editing the
   script (`reel.scenes[].say` or `cards`), the slides it shows or the look makes a new take: you get a fresh preview
@@ -149,7 +166,8 @@ account, and published on Sunday at 13:00 UTC as an Instagram **trial Reel** (`s
   screens) and its script together, for a cold viewer: a hook in the first scene, one lesson, worked numbers, and a
   follow ask naming the weekly series for its pillar ("Follow @zenlot_app for more Survival Maths"). It never names
   Zenlot. It gets every check a Reel gets (font, brand, maths, market events, numbers only from the slides), plus its
-  own (`discoveryRuleIssues`). One retry, then a Reel that still breaks a rule is held like any post.
+  own (`discoveryRuleIssues`). One retry, then a Reel that still breaks a rule is held like any post. It may ask for
+  the same animated charts and photo backgrounds as the weekly Reel (`CHART_AND_ART_GUIDE` in `reel-script.ts`).
 - **Topics**: the next unused idea in `content/instagram/discovery-ideas.json`, in file order. Add ideas at the end;
   never change an id once used. An idea is used once a discovery Reel is made from it, unless you skip that Reel by
   hand (then it comes back next week). When the list runs out, the planner picks a topic and the plan email says so.
@@ -218,6 +236,7 @@ Secrets:
 | `SAFETY_BACKUP_EMAIL` | *(optional)* also gets the comment digest while `OWNER_AWAY` is `true` |
 | `RADAR_COMPETITOR_NAMES` | *(optional)* comma-separated names kept out of saved plans |
 | `XAI_API_KEY` | xAI Grok key, the second backup LLM (from console.x.ai) |
+| `GEMINI_API_KEY` | *(optional)* Gemini API key (aistudio.google.com) for the Reels' photo backgrounds; without it Reels use the plain brand background |
 | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `SMTP_*`, `EMAIL_*` | already used by the other agents |
 
 Variables:
@@ -251,3 +270,4 @@ Product facts used by every prompt live in `src/config/zenlot.ts` (from info.zen
 - GitHub Actions: about 22 short runs/week. Plan and publish runs install ffmpeg (about a minute) when the image lacks it.
 - Reels: one voice recording a week (about 150 words) plus Whisper timings and the script call: a few cents a week.
   About 9 MB of video per Reel in R2.
+- Reel backgrounds: two Nano Banana images per new script, about $0.10 a week (none for a re-take).

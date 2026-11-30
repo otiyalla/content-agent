@@ -7,6 +7,7 @@ import { env } from '../config/env';
 import { backupSteps, runChain } from '../services/llm-providers';
 import { DISCOVERY_SLOTS, WEEKLY_SLOTS, slotTime, type Slot } from './calendar';
 import { qaPost } from './qa';
+import { CHART_AND_ART_GUIDE, reelArt, storedScenes } from './reel-script';
 import { BRAND_BRIEF, withFollowAsk } from './strategist';
 import { topicsForPrompt } from './taxonomy';
 import { DiscoveryReelSchema, type CalendarPost, type DiscoveryReel, type TrialGraduation } from './types';
@@ -113,6 +114,7 @@ Layouts allowed: cover, point, stat, list, mythfact, quote, cta. Every slide has
 - The last scene asks them to follow and ends with "Educational, not financial advice."
 - cards: only for a slide whose body compares figures its title doesn't show. Up to 2 per scene: label under
   6 words, value copied from the slide. Otherwise [].
+${CHART_AND_ART_GUIDE}
 
 # Caption and tags
 - caption: line 1 is a new hook under 125 characters; 40-120 words in short paragraphs; one extra insight; a follow
@@ -174,7 +176,8 @@ export function buildDiscoveryPost(week: string, weekMonday: Date, slot: Pick<Sl
     rationale: reel.rationale,
     reel: {
       from: id, // nothing to retell: its own id, which also picks its music
-      scenes: reel.scenes.map((s) => ({ slide: s.slide, say: s.say.replace(/\*\*/g, '').replace(/\s+/g, ' ').trim(), cards: s.cards.slice(0, 2) })),
+      scenes: storedScenes(reel.scenes),
+      ...reelArt(reel.art),
     },
     discovery: { graduation: DISCOVERY_GRADUATION, ...(idea ? { ideaId: idea.id } : {}) },
   };
@@ -255,7 +258,8 @@ export async function planDiscoveryReels(
       if (problems.length) {
         console.warn(`[Discovery] ${post.id} issues: ${problems.join('; ')} — asking for a corrected version`);
         try {
-          const previous = { pillar: post.pillar, topic: post.topic, topicId: post.topicId, hookType: post.hookType, slides: post.slides, scenes: post.reel!.scenes, caption: post.caption, hashtags: post.hashtags, altText: post.altText };
+          const art = post.reel!.art && { hook: post.reel!.art.hook.prompt, rest: post.reel!.art.rest.prompt };
+          const previous = { pillar: post.pillar, topic: post.topic, topicId: post.topicId, hookType: post.hookType, slides: post.slides, scenes: post.reel!.scenes, art, caption: post.caption, hashtags: post.hashtags, altText: post.altText };
           const retry = `${prompt}\n\n# Your previous version\n${JSON.stringify(previous)}\n\nIt has these problems:\n- ${problems.join('\n- ')}\n\nReturn the whole Reel again. Fix every problem and leave the rest as it is.`;
           const fixed = buildDiscoveryPost(week, weekMonday, slot, await write(retry), idea);
           const fixedProblems = await check(fixed, others, weekMonday);

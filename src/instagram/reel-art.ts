@@ -5,7 +5,7 @@ import path from 'path';
 import { execFileSync } from 'child_process';
 import { env } from '../config/env';
 import { storageService } from '../services/storage.service';
-import { ART_MODEL, ART_ROLES, artPrompt, type ArtRole } from './reel-art-rules';
+import { ART_MODEL, ART_ROLES, artPrompt, madeFromPrompt, type ArtRole } from './reel-art-rules';
 import type { CalendarPost, ReelImage } from './types';
 
 export { ART_MODEL, ART_ROLES, ART_STYLE, artIssues, artPrompt, type ArtRole } from './reel-art-rules';
@@ -69,7 +69,7 @@ export function fitImage(data: Buffer): Buffer {
 }
 
 const dataUri = (jpeg: Buffer) => `data:image/jpeg;base64,${jpeg.toString('base64')}`;
-const kept = (img: ReelImage) => img.madeFrom === img.prompt;
+const kept = (img: ReelImage) => madeFromPrompt(img);
 
 /** A kept image's bytes: from this machine if it made it, else from R2. Undefined if it's not there or can't be read. */
 async function keptBytes(img: ReelImage, fetchFn: typeof fetch): Promise<Buffer | undefined> {

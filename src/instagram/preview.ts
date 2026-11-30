@@ -4,6 +4,7 @@ import { postAltTexts } from './alt-text';
 import { qaPost } from './qa';
 import { renderHash, renderPost } from './renderer';
 import { ensureReelVideo } from './reel';
+import { madeFromPrompt } from './reel-art-rules';
 import { sceneChart } from './reel-chart';
 import type { CalendarPost, ReelScene } from './types';
 
@@ -52,7 +53,7 @@ function artNote(reel: NonNullable<CalendarPost['reel']>): string {
     .map((role) => {
       const img = art[role];
       const name = role === 'hook' ? 'Hook and cover' : 'Every other scene';
-      const made = img.madeFrom === img.prompt ? (img.url ? ` <a href="${esc(img.url)}">view</a>` : ' (made on this run, not uploaded)') : '';
+      const made = madeFromPrompt(img) ? (img.url ? ` <a href="${esc(img.url)}">view</a>` : ' (made on this run, not uploaded)') : '';
       const note = img.note ? ` <span style="color:#92400e">${esc(img.note)}</span>` : '';
       return `<li><b>${name}:</b> ${esc(img.prompt)}${made}${note}</li>`;
     });

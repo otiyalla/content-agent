@@ -38,3 +38,10 @@ export function artIssues(art: { hook?: string; rest?: string } | undefined): st
   }
   return issues;
 }
+
+/**
+ * Whether a kept image was made from this description, compared as the fingerprint sees it (artPrompt), so an edit
+ * that doesn't change the take (a full stop, spaces) doesn't drop the photo that take shows.
+ */
+export const madeFromPrompt = (img: { prompt: string; madeFrom?: string }) =>
+  img.madeFrom !== undefined && artPrompt(img.madeFrom, 'hook') === artPrompt(img.prompt, 'hook');

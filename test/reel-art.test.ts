@@ -262,3 +262,20 @@ test('a new take recorded without a kept background forgets it, so a later cover
   const up = (async () => new Response(photo())) as unknown as typeof fetch;
   assert.deepEqual(await reelBackdrops(WEEK, post, { make: false, fetchFn: up }), {});
 });
+
+test('an edit the fingerprint ignores (a full stop, spaces) keeps the background, as it keeps the take', async () => {
+  const dir = path.join('out', 'instagram', WEEK);
+  try {
+    fs.mkdirSync(dir, { recursive: true });
+    const file = path.join(dir, 'kept-hook.jpg');
+    fs.writeFileSync(file, photo());
+    const post = reel({ hook: HOOK, rest: REST });
+    Object.assign(post.reel!.art!.hook, { madeFrom: HOOK, file });
+    const before = await reelFingerprint(post);
+    post.reel!.art!.hook.prompt = `  ${HOOK}.  `;
+    assert.equal(await reelFingerprint(post), before);
+    assert.deepEqual(Object.keys(await reelBackdrops(WEEK, post, { make: false })), ['hook']);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

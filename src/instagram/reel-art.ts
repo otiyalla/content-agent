@@ -5,7 +5,10 @@ import path from 'path';
 import { execFileSync } from 'child_process';
 import { env } from '../config/env';
 import { storageService } from '../services/storage.service';
+import { ART_MODEL, ART_ROLES, artPrompt, type ArtRole } from './reel-art-rules';
 import type { CalendarPost, ReelImage } from './types';
+
+export { ART_MODEL, ART_ROLES, ART_STYLE, artIssues, artPrompt, type ArtRole } from './reel-art-rules';
 
 // ---------------------------------------------------------------------------
 // The Reel's generated backgrounds (Nano Banana 2.1, through the Gemini Interactions API): a striking photo
@@ -21,45 +24,11 @@ import type { CalendarPost, ReelImage } from './types';
 // the preview says why. About $0.05 an image (2K).
 // ---------------------------------------------------------------------------
 
-export const ART_MODEL = 'gemini-nano-banana-2.1';
 const API = 'https://generativelanguage.googleapis.com/v1beta/interactions';
 const API_REVISION = '2026-05-20';
 const ART_TIMEOUT_MS = 180_000;
 const W = 1080;
 const H = 1920;
-
-export type ArtRole = 'hook' | 'rest';
-export const ART_ROLES: ArtRole[] = ['hook', 'rest'];
-
-/** The look and the rules every background gets, whatever the script asked for. */
-export const ART_STYLE =
-  'Cinematic vertical photograph, real-looking, shallow depth of field, soft focus, low-key moody light, deep navy and ' +
-  'teal tones with a few warm highlights. Calm composition with plenty of dark, empty space for text to sit on. ' +
-  'Absolutely no text, letters, numbers, charts, graphs, candlesticks or readable screens anywhere, and no logos or ' +
-  'brand marks on anything (devices, cups, clothing); ' +
-  'no recognisable people or faces.';
-
-/** The calm background sits behind charts and figures, so it's asked to be quieter still. */
-const REST_STYLE = ' Very simple and uncluttered, dim and even, nothing that draws the eye.';
-
-export const artPrompt = (prompt: string, role: ArtRole) => `${prompt.trim().replace(/\.?$/, '.')} ${ART_STYLE}${role === 'rest' ? REST_STYLE : ''}`;
-
-/** Words that ask for exactly what a background must never show. */
-const BANNED = /\b(text|caption|words?|letters?|numbers?|digits?|charts?|graphs?|candlesticks?|logos?|brands?|signs?|screens? (?:show|display)|ticker|price|percent)\b|\d|%|["“”]/i;
-
-/** Problems with the script's background descriptions (they're prompts, never shown, but they must ask for a picture). */
-export function artIssues(art: { hook?: string; rest?: string } | undefined): string[] {
-  if (!art) return [];
-  const issues: string[] = [];
-  for (const role of ART_ROLES) {
-    const p = (art[role] ?? '').trim();
-    if (!p) continue; // none asked for: that scene keeps the brand background
-    if (p.length > 300) issues.push(`Reel ${role} background: describe it in one sentence (under 300 characters)`);
-    const hit = BANNED.exec(p);
-    if (hit) issues.push(`Reel ${role} background asks for "${hit[0]}": backgrounds are a place or a moment, never text, numbers, charts or screens`);
-  }
-  return issues;
-}
 
 /** The image in an Interactions API answer: the model's output step, never its interim "thought" images. */
 export function imageFrom(response: unknown): Buffer {
@@ -115,12 +84,19 @@ async function keptBytes(img: ReelImage, fetchFn: typeof fetch): Promise<Buffer 
   }
 }
 
+/** Uploads a background to R2 under a content-addressed key and returns its URL. */
+function uploadArt(week: string, id: string, role: ArtRole, jpeg: Buffer): Promise<string> {
+  const sha = crypto.createHash('sha256').update(jpeg).digest('hex').slice(0, 12);
+  return storageService.upload(`instagram/${week}/${id}/reel-art-${role}-${sha}.jpg`, jpeg, 'image/jpeg');
+}
+
 export type ReelBackdrops = Partial<Record<ArtRole, string>>;
 
 /**
  * The Reel's backgrounds as data URIs, for its frames and cover. With `make`, used only when a new take is being
  * recorded, any image whose prompt has changed (or was never made) is made now, saved, uploaded on live runs, and
  * recorded on post.reel.art. Without it, only kept images are used, so a kept take's cover matches its video.
+ * On live runs a kept image that was only made locally (a dry run) is uploaded as it's used.
  * Never throws: a background that can't be made is left out and noted.
  */
 export async function reelBackdrops(
@@ -137,6 +113,17 @@ export async function reelBackdrops(
     if (!img?.prompt?.trim()) continue;
     const have = await keptBytes(img, fetchFn);
     if (have) {
+      // Made on a dry run, now used live: put it on R2 too, so a later run (on a fresh runner) can draw the same cover.
+      if (opts.live && !img.url) {
+        try {
+          img.url = await uploadArt(week, post.id, role, have);
+        } catch (err) {
+          for (const k of ['file', 'madeFrom', 'url'] as const) delete img[k];
+          img.note = `couldn't be uploaded (${err instanceof Error ? err.message : String(err)}), so the plain brand background was used`;
+          console.warn(`  [Reel] ${role} background ${img.note}`);
+          continue;
+        }
+      }
       out[role] = dataUri(have);
       continue;
     }
@@ -151,11 +138,7 @@ export async function reelBackdrops(
       const jpeg = fitImage(await makeImage(img.prompt, role, key, fetchFn));
       // Uploaded first: it's only recorded as kept once it's everywhere a later run will look for it, so a take
       // recorded without it (the upload failed) never gets a cover with it.
-      let url: string | undefined;
-      if (opts.live) {
-        const sha = crypto.createHash('sha256').update(jpeg).digest('hex').slice(0, 12);
-        url = await storageService.upload(`instagram/${week}/${post.id}/reel-art-${role}-${sha}.jpg`, jpeg, 'image/jpeg');
-      }
+      const url = opts.live ? await uploadArt(week, post.id, role, jpeg) : undefined;
       const file = path.join('out', 'instagram', week, `${post.id}-art-${role}.jpg`);
       fs.mkdirSync(path.dirname(file), { recursive: true });
       fs.writeFileSync(file, jpeg);

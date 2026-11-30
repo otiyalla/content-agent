@@ -197,3 +197,35 @@ test('a background whose upload fails is not kept, so the next take makes and up
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('a background made on a dry run is uploaded when a live run uses it, so later runs can find it', { skip: !hasFfmpeg() && 'needs ffmpeg' }, async (t) => {
+  const dir = path.join('out', 'instagram', WEEK);
+  const uploads: string[] = [];
+  t.mock.method(storageService, 'upload', async (key: string) => {
+    uploads.push(key);
+    return `https://r2.example/${key}`;
+  });
+  try {
+    const post = reel({ hook: HOOK, rest: REST });
+    const fetchFn = (async () => json(answer(photo()))) as unknown as typeof fetch;
+    await reelBackdrops(WEEK, post, { make: true, live: false, key: 'k', fetchFn });
+    assert.equal(post.reel!.art!.hook.url, undefined);
+    assert.equal(uploads.length, 0);
+    // A live run reuses it (nothing is made again), and puts it on R2 on the way: for a new take or a kept dry-run take.
+    const live = await reelBackdrops(WEEK, post, { make: false, live: true, fetchFn });
+    assert.deepEqual(Object.keys(live), ['hook', 'rest']);
+    assert.equal(uploads.length, 2);
+    assert.match(post.reel!.art!.hook.url!, /^https:\/\/r2\.example\/instagram\/TEST-reel-art\/2026-W48-fri\/reel-art-hook-/);
+    await reelBackdrops(WEEK, post, { make: true, live: true, fetchFn });
+    assert.equal(uploads.length, 2, 'already on R2: not uploaded again');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('the background rules QA uses load without configuration, so credential-free commands (ig:reshare) still run', () => {
+  const src = fs.readFileSync(path.join(__dirname, '../src/instagram/reel-art-rules.ts'), 'utf8');
+  assert.deepEqual(src.match(/^import .*$/gm) ?? [], []);
+  const qa = fs.readFileSync(path.join(__dirname, '../src/instagram/qa.ts'), 'utf8');
+  assert.doesNotMatch(qa, /from '\.\/reel-art'/);
+});

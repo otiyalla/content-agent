@@ -1150,7 +1150,8 @@ export async function ensureReelVideo(week: string, post: CalendarPost, fingerpr
   const kept = post.reel.video;
   if (kept?.fingerprint === fingerprint) {
     // The backgrounds this take was made with (kept ones only: nothing is made for a take that's already recorded).
-    const cover = await reelCover(post, (await reelBackdrops(week, post, { make: false })).hook);
+    // On live runs a background kept from a dry run is uploaded here too, like the take itself below.
+    const cover = await reelCover(post, (await reelBackdrops(week, post, { make: false, live })).hook);
     if (kept.url) return { video: kept, cover };
     // A take made earlier on this machine (a dry run) that nobody has had a link to: upload it rather than record again.
     if (kept.file && fs.existsSync(kept.file)) {

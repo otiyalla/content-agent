@@ -11,6 +11,7 @@ import { env } from '../config/env';
 import { storageService } from '../services/storage.service';
 import { COLORS, HANDLE, Z_MARK_DATA_URI, loadFonts } from './brand';
 import { drawableText, normalizeSlide, slideFigures } from './qa';
+import { ART_MODEL, ART_ROLES, artPrompt, backdropFor, reelBackdrops, type ReelBackdrops } from './reel-art';
 import { chartInputIssues, chartView, sceneChart, type ChartBar, type ChartLine, type ChartView } from './reel-chart';
 import { WHOOSH_PEAK, loadKit, soundMix, soundSignature, type SoundCue } from './reel-sound';
 import { richWords, type Run } from './rich-text';
@@ -627,9 +628,9 @@ export interface CaptionState {
 }
 
 /**
- * The background. Today it's the brand gradient with two soft glows that drift slowly. `image` is where a
- * generated scene image (Nano Banana, later) goes: full-bleed with a slow zoom and a dark scrim so the type stays
- * readable. Generated images aren't reproducible, so like the voice they'd be made once and kept with the take.
+ * The background: the brand gradient with two soft glows that drift slowly, or a generated photo (reel-art.ts)
+ * full-bleed with a slow zoom under a dark scrim so the type stays readable. The hook's photo is meant to be seen;
+ * the one behind every other scene sits under figures and charts, so its scrim is darker.
  */
 function backdrop(m: Motion, image?: string): El[] {
   const drift = m.still ? 0 : Math.sin((m.t / Math.max(m.len, 1)) * Math.PI) * 40;
@@ -639,9 +640,10 @@ function backdrop(m: Motion, image?: string): El[] {
   ];
   if (!image) return glows;
   const zoom = m.still ? 1.04 : 1.04 + 0.05 * clamp01(m.t / Math.max(m.len, 1));
+  const scrim = m.hook ? [0.72, 0.55, 0.9] : [0.84, 0.78, 0.94];
   return [
     h('img', { position: 'absolute', top: 0, left: 0, width: W, height: H, objectFit: 'cover', transform: `scale(${n4(zoom)})` }, undefined, { src: image, width: W, height: H }),
-    h('div', { position: 'absolute', top: 0, left: 0, width: W, height: H, backgroundImage: `linear-gradient(180deg, ${alpha(COLORS.bgBottom, 0.72)} 0%, ${alpha(COLORS.bgBottom, 0.55)} 45%, ${alpha(COLORS.bgBottom, 0.9)} 100%)` }),
+    h('div', { position: 'absolute', top: 0, left: 0, width: W, height: H, backgroundImage: `linear-gradient(180deg, ${scrim.map((a, i) => `${alpha(COLORS.bgBottom, a)} ${[0, 45, 100][i]}%`).join(', ')})` }),
   ];
 }
 
@@ -837,11 +839,11 @@ export async function reelLayoutIssues(post: Pick<CalendarPost, 'slides' | 'reel
   return [...new Set(issues)];
 }
 
-/** The cover: scene 1 without a caption, as a 1080x1920 JPEG. */
-export async function reelCover(post: Pick<CalendarPost, 'slides' | 'reel'>): Promise<Buffer> {
+/** The cover: scene 1 without a caption (on the hook's background, if it has one), as a 1080x1920 JPEG. */
+export async function reelCover(post: Pick<CalendarPost, 'slides' | 'reel'>, image?: string): Promise<Buffer> {
   const scene = post.reel?.scenes[0];
   if (!scene) throw new Error('Reel has no scenes');
-  const rendered = new Resvg(await reelFrameSvg(post, scene, ''), { fitTo: { mode: 'width', value: W } }).render();
+  const rendered = new Resvg(await reelFrameSvg(post, scene, '', image), { fitTo: { mode: 'width', value: W } }).render();
   return jpeg.encode({ data: Buffer.from(rendered.pixels), width: rendered.width, height: rendered.height }, 92).data;
 }
 
@@ -859,6 +861,10 @@ export async function reelFingerprint(post: Pick<CalendarPost, 'slides' | 'reel'
     for (const chunk of captionChunks(scene.say)) h.update(await reelFrameSvg(post, scene, chunk.text));
   }
   h.update(await reelFrameSvg(post, post.reel.scenes[0], ''));
+  // The backgrounds as asked for (the images themselves are made once, like the voice). Left out with none, so
+  // Reels without them keep their fingerprints.
+  const art = post.reel.art;
+  if (art) h.update(JSON.stringify([ART_MODEL, ...ART_ROLES.map((role) => (art[role]?.prompt.trim() ? artPrompt(art[role].prompt, role) : ''))]));
   return h.digest('hex').slice(0, 16);
 }
 
@@ -1046,7 +1052,7 @@ export async function encode(args: string[], frames: AsyncIterable<Buffer>, outp
  * Every frame is drawn (30 a second) from the scene's timeline: what has entered, what's counting, which caption
  * word is being said. Scenes cut hard into each other; a frame identical to the one before isn't drawn twice.
  */
-export async function renderReel(post: Pick<CalendarPost, 'id' | 'slides' | 'reel'>, outDir: string): Promise<RenderedReel> {
+export async function renderReel(post: Pick<CalendarPost, 'id' | 'slides' | 'reel'>, outDir: string, backdrops: ReelBackdrops = {}): Promise<RenderedReel> {
   const scenes = post.reel?.scenes ?? [];
   if (!scenes.length) throw new Error('Reel has no scenes');
   const work = fs.mkdtempSync(path.join(os.tmpdir(), 'zenlot-reel-'));
@@ -1091,7 +1097,7 @@ export async function renderReel(post: Pick<CalendarPost, 'id' | 'slides' | 'ree
         while (f < count && ahead.length < pool.size * 2) {
           const t = f / FPS;
           while (k + 1 < timed.length && t >= starts[k + 1]) k++;
-          const svg = await reelMotionFrameSvg(post, timed[k], k, t - starts[k]);
+          const svg = await reelMotionFrameSvg(post, timed[k], k, t - starts[k], backdropFor(backdrops, k));
           if (svg !== lastSvg) {
             last = pool.render(svg);
             last.catch(() => undefined); // awaited in order below; this only stops an early failure being "unhandled"
@@ -1118,7 +1124,7 @@ export async function renderReel(post: Pick<CalendarPost, 'id' | 'slides' | 'ree
       '-filter_complex', af.join(';'), '-map', '0:v', '-map', '[a]', '-t', total.toFixed(3), // apad is endless: cut at the video's length
       '-c:v', 'libx264', '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-r', String(FPS), '-g', String(FPS * 2), '-maxrate', '20M', '-bufsize', '20M', '-crf', '19',
       '-c:a', 'aac', '-b:a', '128k', '-ar', '48000', '-ac', '2', '-movflags', '+faststart', file], frames(), file).finally(() => pool.close());
-    const cover = await reelCover(post);
+    const cover = await reelCover(post, backdrops.hook);
     fs.writeFileSync(path.join(outDir, `${post.id}-cover.jpg`), cover);
     return { file, cover, seconds: Number(total.toFixed(1)) };
   } finally {
@@ -1144,7 +1150,9 @@ export async function ensureReelVideo(week: string, post: CalendarPost, fingerpr
   const live = !env.DRY_RUN && storageService.configured;
   const kept = post.reel.video;
   if (kept?.fingerprint === fingerprint) {
-    const cover = await reelCover(post);
+    // The backgrounds this take was made with (kept ones only: nothing is made for a take that's already recorded).
+    // On live runs a background kept from a dry run is uploaded here too, like the take itself below.
+    const cover = await reelCover(post, (await reelBackdrops(week, post, { make: false, live })).hook);
     if (kept.url) return { video: kept, cover };
     // A take made earlier on this machine (a dry run) that nobody has had a link to: upload it rather than record again.
     if (kept.file && fs.existsSync(kept.file)) {
@@ -1154,7 +1162,8 @@ export async function ensureReelVideo(week: string, post: CalendarPost, fingerpr
   }
 
   console.log(`  🎬 Recording and assembling the Reel ${post.id}...`);
-  const r = await renderReel(post, path.join('out', 'instagram', week));
+  const backdrops = await reelBackdrops(week, post, { make: true, live });
+  const r = await renderReel(post, path.join('out', 'instagram', week), backdrops);
   const video: ReelVideo = { fingerprint, file: path.relative(process.cwd(), r.file), seconds: r.seconds, renderedAt: new Date().toISOString() };
   if (live) await upload(week, post.id, video, fs.readFileSync(r.file), r.cover);
   post.reel.video = video;

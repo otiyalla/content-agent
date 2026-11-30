@@ -5,6 +5,7 @@ import { mondayOf } from './calendar';
 import { eventIssues, postFields } from './events';
 import { layoutIssues } from './layout-check';
 import { mathIssues, textMathIssues } from './math-check';
+import { artIssues } from './reel-art-rules';
 import { chartInputIssues, chartView, sceneChart, type OnSlides } from './reel-chart';
 import { SCREENS } from './screens';
 import type { Ask } from './templates';
@@ -261,6 +262,8 @@ export function reelIssues(post: { slides: Slide[]; reel?: ReelPlan; scheduledAt
   const { body } = fontCoverage();
   const onChartSlides = slideFigures(post.slides);
   let total = 0;
+  const art = post.reel?.art;
+  if (art) issues.push(...artIssues({ hook: art.hook?.prompt, rest: art.rest?.prompt }));
   scenes.forEach((scene, i) => {
     const where = `Reel scene ${i + 1}`;
     if (!Number.isInteger(scene.slide) || !post.slides[scene.slide]) issues.push(`${where} shows slide ${scene.slide + 1}, which doesn't exist`);

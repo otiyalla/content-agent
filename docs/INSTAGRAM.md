@@ -105,6 +105,14 @@ the on-screen captions, so it works with the sound off.
   figure a chart shows, its inputs and its results, must be on the slides, at the slides' precision ("about -40%"
   on the slide draws -40%), or `reelIssues` holds the Reel. Market-price charts come later, once there's a data
   provider.
+- **Backgrounds** (`src/instagram/reel-art.ts`): two AI photos from Nano Banana 2.1 (`gemini-nano-banana-2.1`,
+  Gemini Interactions API, about $0.05 each). The script describes each in a sentence (`reel.art.hook` behind scene 1
+  and the cover, `reel.art.rest` behind every other scene); the code adds the look (dark, moody, navy and teal, no
+  text, numbers, charts, screens, logos or faces) and lays them under a dark scrim, darker behind the figures. Like
+  the voice, an image is made once, when a take is recorded, kept (`madeFrom` = the prompt it was made from; R2 on
+  live runs) and reused until its description changes; the descriptions are in the fingerprint. `reelIssues` holds a
+  description that asks for text, numbers or charts. With no `GEMINI_API_KEY`, or if a picture can't be made, the
+  Reel keeps the plain brand background and the review email says why. Every image carries Google's SynthID mark.
 - **What you review is what ships**: a voice never reads a line the same way twice, so the Sunday run records the
   Reel once, uploads it to R2 and the email links to that exact video. The publisher posts that take. Editing the
   script (`reel.scenes[].say` or `cards`), the slides it shows or the look makes a new take: you get a fresh preview
@@ -198,6 +206,7 @@ Secrets:
 | `SAFETY_BACKUP_EMAIL` | *(optional)* also gets the comment digest while `OWNER_AWAY` is `true` |
 | `RADAR_COMPETITOR_NAMES` | *(optional)* comma-separated names kept out of saved plans |
 | `XAI_API_KEY` | xAI Grok key, the second backup LLM (from console.x.ai) |
+| `GEMINI_API_KEY` | *(optional)* Gemini API key (aistudio.google.com) for the Reels' photo backgrounds; without it Reels use the plain brand background |
 | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `SMTP_*`, `EMAIL_*` | already used by the other agents |
 
 Variables:
@@ -231,3 +240,4 @@ Product facts used by every prompt live in `src/config/zenlot.ts` (from info.zen
 - GitHub Actions: about 22 short runs/week. Plan and publish runs install ffmpeg (about a minute) when the image lacks it.
 - Reels: one voice recording a week (about 150 words) plus Whisper timings and the script call: a few cents a week.
   About 9 MB of video per Reel in R2.
+- Reel backgrounds: two Nano Banana images per new script, about $0.10 a week (none for a re-take).

@@ -6,7 +6,7 @@
     {
       "id": "2026-W49-mon",
       "scheduledAt": "2026-11-30T13:00:00.000Z",
-      "status": "scheduled",
+      "status": "published",
       "pillar": "risk-math",
       "topic": "Slippage maths: how a stop that fills worse turns 1% risk into 1.3%, and how smaller size limits it around the US jobs report",
       "topicId": "position-sizing",
@@ -103,7 +103,23 @@
       "rationale": "Not enough data yet, so this follows the brief: a fresh risk-math angle (slippage) not covered by the earlier drawdown and sizing posts, with every figure shown as a checkable sum. It uses the US jobs report as a pure risk-process reminder with no market view. Slide 2 works as a stand-alone hook.",
       "previewHash": "a3cb139fa8a3ca06",
       "previewRenderHash": "3826b28d70ac38af",
-      "previewedAt": "2026-11-30T13:07:45.960Z"
+      "previewedAt": "2026-11-30T13:07:45.960Z",
+      "published": {
+        "mediaId": "18144631918628070",
+        "permalink": "https://www.instagram.com/p/DgYA28UAAlC/",
+        "publishedAt": "2026-11-30T18:08:44.312Z",
+        "imageUrls": [
+          "https://social.zenlot.net/instagram/2026-W49/2026-W49-mon/1-c13565f205d4.jpg",
+          "https://social.zenlot.net/instagram/2026-W49/2026-W49-mon/2-0a1f8618df7e.jpg",
+          "https://social.zenlot.net/instagram/2026-W49/2026-W49-mon/3-cf560d83a6c9.jpg",
+          "https://social.zenlot.net/instagram/2026-W49/2026-W49-mon/4-69dcb69da85b.jpg",
+          "https://social.zenlot.net/instagram/2026-W49/2026-W49-mon/5-78299d21151b.jpg",
+          "https://social.zenlot.net/instagram/2026-W49/2026-W49-mon/6-fe05aebf9136.jpg",
+          "https://social.zenlot.net/instagram/2026-W49/2026-W49-mon/7-148e7cc59e17.jpg",
+          "https://social.zenlot.net/instagram/2026-W49/2026-W49-mon/8-b7102cd5015c.jpg"
+        ],
+        "storyMediaId": "18000205704022495"
+      }
     },
     {
       "id": "2026-W49-tue",

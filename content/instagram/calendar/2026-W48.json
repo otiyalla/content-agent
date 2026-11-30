@@ -501,16 +501,30 @@
         ]
       },
       "insights": {
-        "fetchedAt": "2026-11-29T22:19:12.605Z",
+        "fetchedAt": "2026-11-30T18:08:55.366Z",
         "reach": 3,
         "saved": 0,
         "shares": 0,
         "likes": 1,
         "comments": 0,
-        "views": 4,
+        "views": 7,
         "follows": 0,
         "profileVisits": 0,
         "linkTaps": 0
+      },
+      "insightSnapshots": {
+        "48h": {
+          "fetchedAt": "2026-11-30T18:08:55.366Z",
+          "reach": 3,
+          "saved": 0,
+          "shares": 0,
+          "likes": 1,
+          "comments": 0,
+          "views": 7,
+          "follows": 0,
+          "profileVisits": 0,
+          "linkTaps": 0
+        }
       }
     }
   ]

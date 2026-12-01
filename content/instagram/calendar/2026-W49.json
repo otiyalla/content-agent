@@ -124,7 +124,7 @@
     {
       "id": "2026-W49-tue",
       "scheduledAt": "2026-12-01T13:00:00.000Z",
-      "status": "scheduled",
+      "status": "published",
       "pillar": "myth-busting",
       "topic": "Myth: you can set your stop after entering. Fact: the stop comes first because it sets size and R",
       "topicId": "trade-planning",
@@ -153,7 +153,15 @@
       "rationale": "Not enough data yet. A single mythfact is a saveable format and adds a new pre-trade rule rather than repeating the earlier six-point checklist. It supports the week's theme of deciding before the moment.",
       "previewHash": "7c11e32922efcbe0",
       "previewRenderHash": "1a83f8e3a0538fc3",
-      "previewedAt": "2026-12-01T13:09:07.032Z"
+      "previewedAt": "2026-12-01T13:09:07.032Z",
+      "published": {
+        "mediaId": "18433788625150650",
+        "permalink": "https://www.instagram.com/p/DganEg_Evel/",
+        "publishedAt": "2026-12-01T18:21:11.513Z",
+        "imageUrls": [
+          "https://social.zenlot.net/instagram/2026-W49/2026-W49-tue/1-ef4eea387af7.jpg"
+        ]
+      }
     },
     {
       "id": "2026-W49-wed",

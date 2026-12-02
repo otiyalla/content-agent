@@ -1,4 +1,5 @@
 import * as z from 'zod/v4';
+import type { MarketSeries } from './market-rules';
 import { SCREEN_IDS } from './screens';
 import { TOPIC_IDS, type TopicId } from './taxonomy';
 
@@ -95,7 +96,8 @@ export const ReelCardSchema = z.object({
   value: z.string().describe('The figure itself, copied from the slide, e.g. "-9.6%".'),
 });
 
-export const REEL_CHART_KINDS = ['none', 'streak', 'recovery', 'compare', 'expectancy'] as const;
+export const REEL_CHART_KINDS = ['none', 'streak', 'recovery', 'compare', 'expectancy', 'market'] as const;
+export const MARKET_TRENDS = ['none', 'up', 'down', 'range'] as const;
 
 /**
  * An animated chart under a scene's slide. The script names the chart and its inputs, and the code works out every
@@ -105,7 +107,8 @@ export const ReelChartSchema = z.object({
   kind: z.enum(REEL_CHART_KINDS).describe(
     '"none" for most scenes. "streak": the balance after a run of losses, one line per risk level. "recovery": each loss beside ' +
       'the gain needed to get back. "compare": 2-4 figures from the slide as bars. "expectancy": a run of trades at a win rate ' +
-      'and reward:risk, ending on the expectancy per trade.',
+      'and reward:risk, ending on the expectancy per trade. "market": real daily exchange rates for one pair over a past ' +
+      'period (Federal Reserve data), drawn by the code.',
   ),
   risks: z.array(z.number()).describe('streak: risk % per trade, one per line (1-2), e.g. [1, 5]. expectancy: [risk %]. [] otherwise.'),
   trades: z.number().int().describe('streak: losses in a row, e.g. 10. expectancy: number of trades, e.g. 20. 0 otherwise.'),
@@ -113,6 +116,10 @@ export const ReelChartSchema = z.object({
   bars: z.array(ReelCardSchema).describe('compare: 2-4 bars, label under 6 words and value copied from the slide. [] otherwise.'),
   winRate: z.number().describe('expectancy: win rate in %, e.g. 40. 0 otherwise.'),
   reward: z.number().describe('expectancy: reward:risk of a win in R, e.g. 2. 0 otherwise.'),
+  pair: z.string().describe('market: the pair, e.g. "EUR/USD". "" otherwise.'),
+  from: z.string().describe('market: the first day, YYYY-MM-DD. "" otherwise.'),
+  to: z.string().describe('market: the last day, YYYY-MM-DD. "" otherwise.'),
+  trend: z.enum(MARKET_TRENDS).describe('market: what the voice says the pair did over the period: "up", "down" or "range" (went nowhere). "none" otherwise.'),
 });
 
 export const ReelSceneSchema = z.object({
@@ -141,7 +148,8 @@ export const ReelScriptSchema = z.object({
   hashtags: z.array(z.string()).describe('3-5 targeted hashtags without the # symbol.'),
 });
 
-export type ReelChart = z.infer<typeof ReelChartSchema>;
+/** A chart as stored: a market chart also carries the rates it draws, fetched when the Reel is planned (market-data.ts). */
+export type ReelChart = z.infer<typeof ReelChartSchema> & { data?: MarketSeries };
 /** A scene as stored: the chart is left out when there's none (so older Reels keep their fingerprints). */
 export type ReelScene = Omit<z.infer<typeof ReelSceneSchema>, 'chart'> & { chart?: ReelChart };
 /** A script as written: the model always sends a chart (kind "none" for most scenes) and art; one written by hand may leave them out. */

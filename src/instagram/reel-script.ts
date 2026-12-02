@@ -5,7 +5,8 @@ import { env } from '../config/env';
 import { backupSteps, runChain } from '../services/llm-providers';
 import { REEL_SLOT, slotTime } from './calendar';
 import { qaPost } from './qa';
-import { EXPECTANCY_TRADES } from './reel-chart';
+import { MARKET_PAIRS, attachMarketData, withMarketCredit, type MarketSeries } from './market-data';
+import { EXPECTANCY_TRADES, MARKET_MAX_DAYS, dayName, marketSummary, sceneChart } from './reel-chart';
 import { BRAND_BRIEF, withFollowAsk } from './strategist';
 import { ReelScriptSchema, type CalendarPost, type ReelPlan, type ReelScript } from './types';
 
@@ -40,7 +41,13 @@ export function pickReelSource(posts: CalendarPost[]): CalendarPost | undefined 
     );
 }
 
-export function scriptPrompt(source: CalendarPost): string {
+/**
+ * The script prompt. Market charts are offered only with a FRED key (without one they could never be drawn);
+ * `today` bounds the periods they may show.
+ */
+export function scriptPrompt(source: CalendarPost, opts: { market?: boolean; today?: Date } = {}): string {
+  const market = opts.market ?? !!env.FRED_API_KEY;
+  const lastDay = new Date((opts.today ?? new Date()).getTime() - 10 * 86_400_000).toISOString().slice(0, 10);
   const slides = source.slides
     .map((s, i) => `${i}: ${s.layout} | kicker "${s.kicker}" | title "${s.title}"${s.stat ? ` | stat "${s.stat}"` : ''}${s.body ? ` | body "${s.body}"` : ''}${s.items.length ? ` | items ${JSON.stringify(s.items)}` : ''}`)
     .join('\n');
@@ -78,8 +85,19 @@ ${source.caption}
     actual loss 65).
   - "expectancy": a run of trades at a win rate, ending on the expectancy per trade in R. risks: [risk %],
     winRate in %, reward in R, trades: ${EXPECTANCY_TRADES[0]}-${EXPECTANCY_TRADES[1]}, a count that makes the wins a whole
-    number (20 trades for 55% wins, not 10).
-  Every other scene has kind "none" with empty fields ([] and 0).
+    number (20 trades for 55% wins, not 10).${
+      market
+        ? `
+  - "market": real daily exchange rates (Federal Reserve data) for one pair over a past period, for a lesson about
+    how markets really move (a trend, a range, a volatile stretch). pair: one of ${Object.keys(MARKET_PAIRS).join(', ')}.
+    from, to: YYYY-MM-DD, 2 weeks to ${Math.floor(MARKET_MAX_DAYS / 365)} years long, ending by ${lastDay}. trend: what the voice says the pair
+    did: "up", "down" or "range" (went back and forth). The code fetches the rates and checks the trend against
+    them. It shows the first and last rate, the % move and the biggest daily move; you can't see those yet, so
+    don't say them. Past only: never a forecast, a signal or what to trade next. Its inputs needn't be on the slides.`
+        : `
+  Never use kind "market": there's no market data available.`
+    }
+  Every other scene has kind "none" with empty fields ([], 0 and "", trend "none").
 - art: two photo backgrounds, each one plain sentence describing a real place or moment that fits the lesson's mood
   (the code adds the look: dark, moody, cinematic). "hook" is striking, behind scene 1 and the cover (e.g. "a lone
   trader's desk by a rain-streaked window at night"). "rest" is calm and simple, behind every other scene, where the
@@ -113,7 +131,40 @@ export function writeScript(prompt: string): Promise<ReelScript> {
     name: step.name,
     run: async () => ReelScriptSchema.parse(JSON.parse((await step.run()).match(/\{[\s\S]*\}/)?.[0] ?? '{}')),
   }));
-  return runChain('writeReelScript', [{ name: 'anthropic', run: () => scriptWithClaude(prompt) }, ...backups]);
+  return runChain<ReelScript>('writeReelScript', [{ name: 'anthropic', run: () => scriptWithClaude(prompt) }, ...backups]);
+}
+
+/** The real figures behind each market chart, for a corrected script (the first one was written without them). */
+function marketFacts(post: CalendarPost): string[] {
+  return (post.reel?.scenes ?? []).flatMap((scene, i) => {
+    const chart = sceneChart(scene);
+    const d = chart?.kind === 'market' ? chart.data : undefined;
+    if (!chart || !d || d.values.length < 2) return [];
+    const m = marketSummary(chart.pair, d);
+    return [
+      `scene ${i + 1}: ${chart.pair} went from ${m.start} on ${dayName(d.dates[0])} to ${m.end} on ${dayName(d.dates[d.dates.length - 1])}, ` +
+        `${m.move}; low ${m.low}, high ${m.high}, biggest day ${m.biggest}.`,
+    ];
+  });
+}
+
+/** The script as the model wrote it, without the rates the code stored on its charts. */
+const asWritten = (post: CalendarPost) => (post.reel?.scenes ?? []).map((scene) => (scene.chart?.data ? { ...scene, chart: { ...scene.chart, data: undefined } } : scene));
+
+/**
+ * The caption with a citation for each series the Reel draws (with the day its rates were fetched) and FRED's
+ * notice, as FRED's team asked; any earlier credit is replaced, and a Reel without rates has none.
+ */
+export function creditMarketData(post: CalendarPost): void {
+  const drawn = (post.reel?.scenes ?? []).flatMap((s) => (s.chart?.kind === 'market' && s.chart.data ? [s.chart.data] : []));
+  post.caption = withMarketCredit(post.caption, drawn.map((d: MarketSeries) => ({ series: d.series, accessed: d.accessed ?? new Date().toISOString().slice(0, 10) })));
+}
+
+/** A Reel built from a script, with its market charts' rates fetched and credited, and everything that stops it publishing. */
+async function checked(post: CalendarPost, source: CalendarPost, weekMonday: Date): Promise<string[]> {
+  const fetched = await attachMarketData(post.reel!.scenes);
+  creditMarketData(post);
+  return [...new Set([...fetched, ...(await reelProblems(post, source, weekMonday))])];
 }
 
 const norm = (s: string) => s.normalize('NFC').replace(/\s+/g, ' ').trim().toLowerCase();
@@ -185,13 +236,15 @@ export async function planReel(week: string, weekMonday: Date, posts: CalendarPo
   try {
     const prompt = scriptPrompt(source);
     let post = buildReelPost(week, weekMonday, source, await write(prompt));
-    let problems = await reelProblems(post, source, weekMonday);
+    let problems = await checked(post, source, weekMonday);
     if (problems.length) {
       console.warn(`[Reel] script issues: ${problems.join('; ')} — asking for a corrected script`);
       try {
-        const retry = `${prompt}\n\n# Your previous script\n${JSON.stringify({ scenes: post.reel!.scenes, caption: post.caption, hashtags: post.hashtags })}\n\nIt has these problems:\n- ${problems.join('\n- ')}\n\nReturn the whole script again. Fix every problem and leave the rest as it is.`;
+        const facts = marketFacts(post);
+        const real = facts.length ? `\n\n# The market charts' real rates\n- ${facts.join('\n- ')}\nYou may now say these figures, written exactly so.` : '';
+        const retry = `${prompt}\n\n# Your previous script\n${JSON.stringify({ scenes: asWritten(post), caption: post.caption, hashtags: post.hashtags })}\n\nIt has these problems:\n- ${problems.join('\n- ')}${real}\n\nReturn the whole script again. Fix every problem and leave the rest as it is.`;
         const fixed = buildReelPost(week, weekMonday, source, await write(retry));
-        const fixedProblems = await reelProblems(fixed, source, weekMonday);
+        const fixedProblems = await checked(fixed, source, weekMonday);
         if (fixedProblems.length <= problems.length) [post, problems] = [fixed, fixedProblems];
       } catch (err) {
         console.warn(`[Reel] correction failed, keeping the first script: ${err instanceof Error ? err.message : err}`);

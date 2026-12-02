@@ -6,7 +6,7 @@ import { eventIssues, postFields } from './events';
 import { layoutIssues } from './layout-check';
 import { mathIssues, textMathIssues } from './math-check';
 import { artIssues } from './reel-art-rules';
-import { chartInputIssues, chartView, sceneChart, type OnSlides } from './reel-chart';
+import { chartInputIssues, chartView, marketSayIssue, sceneChart, type OnSlides } from './reel-chart';
 import { SCREENS } from './screens';
 import type { Ask } from './templates';
 import type { ReelPlan, Slide } from './types';
@@ -251,7 +251,7 @@ export function slideFigures(slides: Slide[]): OnSlides {
  * checks (font, brand, maths, market events), and every number spoken or shown on a card must be on the slides:
  * the script retells the carousel, it never adds a figure of its own.
  */
-export function reelIssues(post: { slides: Slide[]; reel?: ReelPlan; scheduledAt?: string }, opts: { weekStart?: Date } = {}): string[] {
+export function reelIssues(post: { slides: Slide[]; reel?: ReelPlan; scheduledAt?: string; caption?: string }, opts: { weekStart?: Date } = {}): string[] {
   const scenes = post.reel?.scenes ?? [];
   const issues: string[] = [];
   if (scenes.length < 3 || scenes.length > 8) issues.push(`Reel has ${scenes.length} scenes; it needs 3 to 8`);
@@ -261,6 +261,16 @@ export function reelIssues(post: { slides: Slide[]; reel?: ReelPlan; scheduledAt
   const slideWords = new Set(slideText.toLowerCase().match(/[a-z]+/g) ?? []);
   const { body } = fontCoverage();
   const onChartSlides = slideFigures(post.slides);
+  // A market chart's figures come from real rates, not the slides: the voice may say them too (as the chart writes them).
+  const marketCharts = scenes.map((scene) => {
+    const chart = sceneChart(scene);
+    return chart?.kind === 'market' && !chartInputIssues(chart).length ? chart : null;
+  });
+  const chartCount = marketCharts.filter(Boolean).length;
+  const marketViews = marketCharts.map((chart) => (chart ? chartView(chart, onChartSlides) : null));
+  // Compared as numbers, so "1.137" is the chart's "1.1370" and "12" its "12.0".
+  const asNumber = (n: string) => String(Number(n));
+  const fromMarket = new Set(marketViews.flatMap((v) => v?.figures ?? []).map(asNumber));
   let total = 0;
   const art = post.reel?.art;
   if (art) issues.push(...artIssues({ hook: art.hook?.prompt, rest: art.rest?.prompt }));
@@ -297,14 +307,32 @@ export function reelIssues(post: { slides: Slide[]; reel?: ReelPlan; scheduledAt
       if (!c.value.trim()) issues.push(`${where} has a card with no figure`);
       for (const issue of textMathIssues(`${c.label} ${c.value}`)) issues.push(`${where} card ${issue}`);
     }
-    const added = [...new Set(numbersIn(texts.join(' ')).filter((num) => !onSlides.has(num)))];
+    const view = marketViews[i];
+    if (view?.kind === 'lines') {
+      for (const text of [...view.lines.map((l) => l.label), view.axis, view.source ?? '']) {
+        const missing = missingGlyphs(plainText(text, body).text, body);
+        if (missing.length) issues.push(`${where}'s market chart: font can't draw ${missing.map((m) => `"${m}"`).join(', ')}`);
+      }
+    }
+    // What the voice says about a charted pair, in any scene, must match its rates. "The pair" means this scene's
+    // chart, or the Reel's only one; with several, a scene without its own can't say which.
+    for (const [j, chart] of marketCharts.entries()) {
+      const said = chart && marketSayIssue(chart, scene.say, { thePair: j === i || chartCount === 1 });
+      if (said) issues.push(`${where} ${said}`);
+    }
+    const added = [...new Set(numbersIn(texts.join(' ')).filter((num) => !onSlides.has(num) && !fromMarket.has(asNumber(num))))];
     // A number said in words passes if the slides use the same word or show the figure it stands for.
     for (const w of (texts.join(' ').toLowerCase().match(/[a-z]+/g) ?? [])) {
       const figures = NUMBER_WORDS[w];
       if (figures && !slideWords.has(w) && !figures.some((f) => onSlides.has(f))) added.push(w);
     }
-    if (added.length) issues.push(`${where} says ${[...new Set(added)].map((num) => `"${num}"`).join(', ')}, which no slide shows; a Reel only retells the slides' numbers, written as digits`);
+    if (added.length) issues.push(`${where} says ${[...new Set(added)].map((num) => `"${num}"`).join(', ')}, which no slide shows; a Reel only retells the slides' numbers (and a market chart's), written as digits`);
   });
+  // So must the caption: it's read beside the chart.
+  for (const chart of marketCharts) {
+    const said = chart && post.caption && marketSayIssue(chart, post.caption, { thePair: chartCount === 1 });
+    if (said) issues.push(`Reel caption ${said}`);
+  }
   if (total > MAX_REEL_WORDS) issues.push(`Reel script has ${total} words; keep it under ${MAX_REEL_WORDS} (about 70 seconds)`);
   if (scenes.length && !/not financial advice/i.test(scenes[scenes.length - 1].say)) issues.push('Reel\'s last scene must say "not financial advice"');
   const week = opts.weekStart ?? (post.scheduledAt ? mondayOf(new Date(post.scheduledAt)) : undefined);

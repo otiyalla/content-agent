@@ -103,8 +103,27 @@ the on-screen captions, so it works with the sound off.
   `expectancy`: a run of trades at a win rate and reward:risk, ending on the expectancy per trade. Lines draw
   across and bars grow as the voice reaches each figure, which pops in (with the pop sound) as it's said. Every
   figure a chart shows, its inputs and its results, must be on the slides, at the slides' precision ("about -40%"
-  on the slide draws -40%), or `reelIssues` holds the Reel. Market-price charts come later, once there's a data
-  provider.
+  on the slide draws -40%), or `reelIssues` holds the Reel.
+- **Market charts** (`market`, `src/instagram/market-data.ts`): real daily exchange rates for one pair (EUR/USD,
+  GBP/USD, AUD/USD, NZD/USD, USD/JPY, USD/CAD, USD/CHF) over a past period of 2 weeks to 5 years, from the Federal
+  Reserve's H.10 rates through the FRED API. One rate a day, so it's a line, not candles, and FRED runs about a
+  week behind. The script picks the pair, the period and what it says the pair did (`up`, `down` or `range`); the
+  code fetches the rates when the Reel is planned and again on every preview, re-preview, publish and go-live
+  check. FRED's terms don't allow storing its data for this use, so the rates live in memory for one run only and
+  are never written to the calendar (`calendarJson` drops them); the chart's pair and period are what's saved.
+  Before fetching, the code checks through FRED's API that the series is still tagged "Public Domain: Citation
+  Requested" and refuses any other (FRED requires the source's permission for those). Requests are paced under
+  FRED's 2 a second. The rates are checked against both the trend and what any scene or the caption says the pair
+  did ("EUR/USD climbed" when it fell is held; "didn't rise" and "a lower high" aren't read as claims). Up or down
+  means a net move of at least 1% and at least a sixth of the low-to-high swing; a range means a net move within a
+  third of the swing, or under 1%. A wrong trend, or rates that couldn't be fetched (FRED is retried), sends the
+  script back with the real figures. The chart shows the first and last rate, the % move and the biggest daily
+  move, and the voice may quote those; it never forecasts. The chart carries its source, and the caption ends
+  with a citation in FRED's format (source, series title and ID, "retrieved from FRED, Federal Reserve Bank of St.
+  Louis", the series URL and the day it was fetched) and FRED's "not endorsed or certified" notice, which the
+  tool also logs whenever it fetches. If FRED is unreachable at publish time the chart can't be drawn, so the
+  Reel's fingerprint changes and it's re-previewed rather than posted unchecked. Without `FRED_API_KEY` the script
+  isn't offered market charts.
 - **Backgrounds** (`src/instagram/reel-art.ts`): two AI photos from Nano Banana 2.1 (`gemini-nano-banana-2.1`,
   Gemini Interactions API, about $0.05 each). The script describes each in a sentence (`reel.art.hook` behind scene 1
   and the cover, `reel.art.rest` behind every other scene); the code adds the look (dark, moody, navy and teal, no
@@ -207,6 +226,7 @@ Secrets:
 | `RADAR_COMPETITOR_NAMES` | *(optional)* comma-separated names kept out of saved plans |
 | `XAI_API_KEY` | xAI Grok key, the second backup LLM (from console.x.ai) |
 | `GEMINI_API_KEY` | *(optional)* Gemini API key (aistudio.google.com) for the Reels' photo backgrounds; without it Reels use the plain brand background |
+| `FRED_API_KEY` | *(optional)* your own free FRED API key (fred.stlouisfed.org, My Account → API Keys), per FRED's terms, for the Reels' market charts; without it Reels don't use them |
 | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `SMTP_*`, `EMAIL_*` | already used by the other agents |
 
 Variables:

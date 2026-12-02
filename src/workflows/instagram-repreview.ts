@@ -1,5 +1,6 @@
 import { env } from '../config/env';
 import { CHANGE_HOLD_MS, canStillPublish, markPreviewed, previewMismatch, scheduleProblem } from '../instagram/approval';
+import { refreshMarketData } from '../instagram/market-data';
 import { renderHash } from '../instagram/renderer';
 import { isoWeekId, loadCalendar, saveCalendar } from '../instagram/calendar';
 import { sendChangePreview } from '../instagram/preview';
@@ -30,6 +31,8 @@ async function main() {
       try {
         const problem = scheduleProblem(post);
         if (problem) throw new Error(problem);
+        // An edited market chart gets its rates first, so the fingerprint marked as previewed is the one that publishes.
+        for (const problem of (await refreshMarketData(post)).problems) console.warn(`  ${post.id}: ${problem}`);
         const fingerprint = await renderHash(post);
         // A Reel also needs a video of exactly this script; the preview records it (needs ffmpeg and OPENAI_API_KEY).
         const mismatch = previewMismatch(post, fingerprint) ?? reelVideoMismatch(post, fingerprint);

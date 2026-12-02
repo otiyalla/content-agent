@@ -166,7 +166,7 @@
     {
       "id": "2026-W49-wed",
       "scheduledAt": "2026-12-02T13:00:00.000Z",
-      "status": "scheduled",
+      "status": "published",
       "pillar": "founder",
       "topic": "From the Founder: why I started journaling mistakes in an Excel sheet, what the sheet couldn't do, and how it evolved into Zenlot",
       "topicId": "zenlot",
@@ -254,7 +254,21 @@
       "rationale": "The most recent Zenlot post was product, so this week is founder. It is the first founder post, so it tells the origin part only: errors off-plan, the Excel sheet and its limits, using only the stated facts, with the sheet layout and one journal screen. Not enough data yet to judge formats; a comment ask suits a personal story.",
       "previewHash": "a707112b02188546",
       "previewRenderHash": "13991c0fdc128916",
-      "previewedAt": "2026-12-02T13:08:17.111Z"
+      "previewedAt": "2026-12-02T13:08:17.111Z",
+      "published": {
+        "mediaId": "18141719279500457",
+        "permalink": "https://www.instagram.com/p/DgdKckPo-lj/",
+        "publishedAt": "2026-12-02T18:08:48.011Z",
+        "imageUrls": [
+          "https://social.zenlot.net/instagram/2026-W49/2026-W49-wed/1-280f4b064640.jpg",
+          "https://social.zenlot.net/instagram/2026-W49/2026-W49-wed/2-39f2a58c67bb.jpg",
+          "https://social.zenlot.net/instagram/2026-W49/2026-W49-wed/3-49c545032e05.jpg",
+          "https://social.zenlot.net/instagram/2026-W49/2026-W49-wed/4-bf38d7a76440.jpg",
+          "https://social.zenlot.net/instagram/2026-W49/2026-W49-wed/5-c7f40be713ea.jpg",
+          "https://social.zenlot.net/instagram/2026-W49/2026-W49-wed/6-f8a14fa69e71.jpg",
+          "https://social.zenlot.net/instagram/2026-W49/2026-W49-wed/7-55f358d582de.jpg"
+        ]
+      }
     },
     {
       "id": "2026-W49-thu",

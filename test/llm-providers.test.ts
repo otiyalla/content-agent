@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import * as z from 'zod/v4';
 
 // Both SDKs make their requests through the stand-in below, which each test points at its own fake. OpenAI gets a
 // key here (the shared setup leaves it empty) so the chain is the real one: OpenAI first, then Claude. The module
@@ -8,7 +9,7 @@ let handler: typeof fetch = (async () => new Response('no handler', { status: 50
 const realFetch = globalThis.fetch;
 globalThis.fetch = ((input: Parameters<typeof fetch>[0], init?: RequestInit) => handler(input, init)) as typeof fetch;
 process.env.OPENAI_API_KEY = 'test';
-const { complete } = require('../src/services/llm-providers') as typeof import('../src/services/llm-providers');
+const { complete, schemaSteps } = require('../src/services/llm-providers') as typeof import('../src/services/llm-providers');
 test.after(() => {
   globalThis.fetch = realFetch;
 });
@@ -27,7 +28,7 @@ function fakeApis(sent: Sent, openai: { content?: string; finish_reason?: string
     if (url.includes('api.openai.com')) {
       if (typeof openai === 'number') return json({ error: { message: 'down', type: 'server_error' } }, openai);
       const { content = '', finish_reason = 'stop' } = openai;
-      return json({ id: 'c1', object: 'chat.completion', created: 0, model: 'served-model', choices: [{ index: 0, finish_reason, message: { role: 'assistant', content } }] });
+      return json({ id: 'c1', object: 'chat.completion', created: 0, model: 'served-model', choices: [{ index: 0, finish_reason, message: { role: 'assistant', content } }], usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 } });
     }
     return json({ id: 'msg_1', type: 'message', role: 'assistant', model: 'claude', stop_details: null, stop_reason: 'end_turn', content: [{ type: 'text', text: 'from claude' }], usage: { input_tokens: 1, output_tokens: 1 }, ...claude });
   }) as typeof fetch;
@@ -51,6 +52,26 @@ test('OpenAI answers first: Terra for posts and replies, Luna for the short jobs
   assert.equal(queries.response_format, undefined);
 });
 
+test('writing jobs ask OpenAI Sol for strict structured output and check the answer against the schema', async () => {
+  const sent: Sent = [];
+  const Plan = z.object({ title: z.string(), slides: z.number().int().min(1) });
+  const [step] = schemaSteps('Plan it.', Plan, { name: 'plan', maxTokens: 16000, tier: 'writing' });
+  handler = fakeApis(sent, { content: '{"title":"A week","slides":5}' });
+  assert.deepEqual(await step.run(), { title: 'A week', slides: 5 });
+  const [{ body }] = toOpenAI(sent);
+  assert.equal(body.model, 'gpt-6.2-sol');
+  assert.equal(body.max_completion_tokens, 32000);
+  const format = body.response_format as { type: string; json_schema: { name: string; strict: boolean; schema: Record<string, unknown> } };
+  assert.equal(format.type, 'json_schema');
+  assert.equal(format.json_schema.name, 'plan');
+  assert.equal(format.json_schema.strict, true);
+  assert.equal(format.json_schema.schema.additionalProperties, false);
+  assert.equal(format.json_schema.schema.$schema, undefined, 'the draft marker is left out');
+
+  handler = fakeApis(sent, { content: '{"title":"A week","slides":0}' });
+  await assert.rejects(step.run(), /too_small|>=1/, "an answer that doesn't fit the schema isn't accepted");
+});
+
 test('when OpenAI fails, Claude Sonnet 5.5 takes complex jobs, at low effort with the refusal fallback on', async () => {
   const sent: Sent = [];
   handler = fakeApis(sent, 400, { content: [{ type: 'thinking', thinking: '', signature: 's' }, { type: 'text', text: 'from claude' }] });
@@ -62,6 +83,15 @@ test('when OpenAI fails, Claude Sonnet 5.5 takes complex jobs, at low effort wit
   assert.equal(body.fallbacks, 'default');
   assert.match(headers.get('anthropic-beta') ?? '', /server-side-fallback-2026-07-01/);
   assert.equal(body.thinking, undefined, "thinking isn't sent: Sonnet 5.5 rejects turning it off");
+});
+
+test('writing jobs through complete() fall back to Opus 5.5', async () => {
+  const sent: Sent = [];
+  handler = fakeApis(sent, 400);
+  await complete('write', 'Write.', { maxTokens: 6000, tier: 'writing' });
+  const [{ body }] = toClaude(sent);
+  assert.equal(body.model, 'claude-opus-5-5');
+  assert.equal(body.fallbacks, 'default');
 });
 
 test('short jobs fall back to Haiku 5.5, without the refusal fallback it lacks', async () => {

@@ -349,6 +349,15 @@ export function reelIssues(post: { slides: Slide[]; reel?: ReelPlan; scheduledAt
   });
   // So must the caption: it's read beside the chart.
   for (const said of marketClaimIssues(marketCharts, post.caption ?? '')) issues.push(`Reel caption ${said}`);
+  // And the slides: a discovery Reel writes its own, and a slide sits on screen right above the chart. "The pair" on a
+  // slide means the chart of the scene that shows it.
+  if (marketCharts.some(Boolean)) {
+    post.slides.forEach((sl, k) => {
+      const own = scenes.findIndex((scene, i) => scene.slide === k && marketCharts[i]);
+      const text = [sl.kicker, sl.title, sl.stat, sl.body, ...sl.items].filter(Boolean).map((t) => t.replace(/\*\*/g, '')).join('.\n');
+      for (const said of marketClaimIssues(marketCharts, text, own < 0 ? undefined : own)) issues.push(`slide ${k + 1} ${said}`);
+    });
+  }
   if (total > MAX_REEL_WORDS) issues.push(`Reel script has ${total} words; keep it under ${MAX_REEL_WORDS} (about 70 seconds)`);
   if (scenes.length && !/not financial advice/i.test(scenes[scenes.length - 1].say)) issues.push('Reel\'s last scene must say "not financial advice"');
   const week = opts.weekStart ?? (post.scheduledAt ? mondayOf(new Date(post.scheduledAt)) : undefined);

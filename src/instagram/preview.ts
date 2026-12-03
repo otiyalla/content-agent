@@ -1,6 +1,7 @@
 import path from 'path';
 import { emailService } from '../services/email.service';
 import { postAltTexts } from './alt-text';
+import { refreshMarketData } from './market-data';
 import { qaPost } from './qa';
 import { renderHash, renderPost } from './renderer';
 import { ensureReelVideo } from './reel';
@@ -69,6 +70,7 @@ function chartNote(scene: ReelScene): string {
     c.kind === 'streak' ? `${c.trades} losses at ${c.risks.map((r) => `${r}%`).join(' and ')} risk`
     : c.kind === 'recovery' ? `recovery from ${c.losses.map((l) => `${l}%`).join(', ')} losses`
     : c.kind === 'compare' ? c.bars.map((b) => `${b.label} ${b.value}`).join(' vs ')
+    : c.kind === 'market' ? `${c.pair} from ${c.from} to ${c.to}, said to go ${c.trend} (real rates, Federal Reserve H.10 via FRED)`
     : `${c.trades} trades at ${c.winRate}% wins, ${c.reward}R, ${c.risks[0]}% risk`;
   return `, chart (${c.kind}): ${esc(what)}`;
 }
@@ -114,6 +116,8 @@ export function repoLink(file: string): string | null {
 
 /** Emails a preview of a post that changed after the last preview, or was never previewed. Throws if the email couldn't be sent. */
 export async function sendChangePreview(week: string, post: CalendarPost, publishAfter: Date, reason = 'it changed since the last preview'): Promise<void> {
+  // A hand-edited market chart gets the rates for its new pair or period first, so the take and the checks draw them.
+  await refreshMarketData(post);
   // For a Reel this records a new take if the script or frames changed; the email links to that exact video.
   const images = await previewImages(week, post);
   const qa = await qaPost(post);

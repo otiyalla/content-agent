@@ -40,5 +40,23 @@
     "followers": 12,
     "posts": 6,
     "recordedAt": "2026-11-29T21:16:20.458Z"
+  },
+  {
+    "date": "2026-11-30",
+    "followers": 12,
+    "posts": 7,
+    "recordedAt": "2026-11-30T18:07:43.624Z"
+  },
+  {
+    "date": "2026-12-01",
+    "followers": 12,
+    "posts": 8,
+    "recordedAt": "2026-12-01T18:20:50.323Z"
+  },
+  {
+    "date": "2026-12-02",
+    "followers": 13,
+    "posts": 9,
+    "recordedAt": "2026-12-02T18:07:42.131Z"
   }
 ]

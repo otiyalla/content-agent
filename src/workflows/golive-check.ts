@@ -6,6 +6,7 @@ import { instagramService } from '../services/social/instagram.service';
 import { storageService } from '../services/storage.service';
 import { ZENLOT_LINKS } from '../config/zenlot';
 import { isoWeekId, loadCalendar } from '../instagram/calendar';
+import { refreshMarketData } from '../instagram/market-data';
 import { qaPost } from '../instagram/qa';
 import type { CalendarPost } from '../instagram/types';
 
@@ -101,7 +102,10 @@ async function checkCalendar(now: Date) {
   let blocked = 0;
   for (const { post } of posts) {
     if (willMiss.has(post.id)) continue;
-    const qa = await qaPost(JSON.parse(JSON.stringify(post)));
+    // As the publisher will: an edited market chart gets its rates first (on a copy: this check saves nothing).
+    const copy = JSON.parse(JSON.stringify(post)) as CalendarPost;
+    await refreshMarketData(copy);
+    const qa = await qaPost(copy);
     if (qa.blocking.length) {
       blocked++;
       add('FAIL', 'Calendar', `${post.id} won't publish: ${qa.blocking.join('; ')}`);

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { contentHash } from '../src/instagram/approval';
 import { DISCOVERY_SLOTS, REEL_SLOT, WEEKLY_SLOTS, loadCalendar } from '../src/instagram/calendar';
-import { buildDiscoveryPost, discoveryProblems, discoveryRuleIssues, loadIdeas, planDiscoveryReels, unusedIdeas, type DiscoveryIdea } from '../src/instagram/discovery';
+import { buildDiscoveryPost, discoveryProblems, discoveryPrompt, discoveryRuleIssues, loadIdeas, planDiscoveryReels, unusedIdeas, type DiscoveryIdea } from '../src/instagram/discovery';
 import { performanceSummary } from '../src/instagram/strategist';
 import type { CalendarPost, DiscoveryReel } from '../src/instagram/types';
 import { instagramService } from '../src/services/social/instagram.service';
@@ -189,7 +189,7 @@ test('discovery Reels are summarised apart from the weekly Reels', () => {
 });
 
 test('discovery Reels keep the charts and backgrounds they ask for, like the weekly Reel', () => {
-  const none = { kind: 'none' as const, risks: [], trades: 0, losses: [], bars: [], winRate: 0, reward: 0 };
+  const none = { kind: 'none' as const, risks: [], trades: 0, losses: [], bars: [], winRate: 0, reward: 0, pair: '', from: '', to: '', trend: 'none' as const };
   const streak = { ...none, kind: 'streak' as const, risks: [1, 5], trades: 5 };
   const scenes = sampleDiscovery().scenes.map((s, i) => ({ ...s, chart: i === 2 ? streak : none }));
   const p = post({ scenes, art: { hook: 'a lone desk lamp at night', rest: 'a quiet skyline at dawn' } });
@@ -197,4 +197,14 @@ test('discovery Reels keep the charts and backgrounds they ask for, like the wee
   assert.ok(p.reel!.scenes.every((s, i) => i === 2 || !('chart' in s)), 'kind "none" is not stored');
   assert.deepEqual(p.reel!.art, { hook: { prompt: 'a lone desk lamp at night' }, rest: { prompt: 'a quiet skyline at dawn' } });
   assert.equal(post().reel!.art, undefined); // none asked for: plain brand background
+});
+
+test('discovery Reels draw no market charts: their rates would never be fetched, checked or credited', () => {
+  assert.match(discoveryPrompt(null, []), /Never use kind "market"/);
+  assert.doesNotMatch(discoveryPrompt(null, []), /"market": real daily exchange rates/);
+  const none = { kind: 'none' as const, risks: [], trades: 0, losses: [], bars: [], winRate: 0, reward: 0, pair: '', from: '', to: '', trend: 'none' as const };
+  const market = { ...none, kind: 'market' as const, pair: 'EUR/USD', from: '2025-01-06', to: '2025-03-28', trend: 'down' as const };
+  const scenes = sampleDiscovery().scenes.map((s, i) => ({ ...s, chart: i === 2 ? market : none }));
+  assert.ok(discoveryRuleIssues(post({ scenes }), []).some((p) => /no market charts/.test(p)));
+  assert.ok(!discoveryRuleIssues(post(), []).some((p) => /market/.test(p)));
 });

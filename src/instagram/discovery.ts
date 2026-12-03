@@ -7,7 +7,7 @@ import { env } from '../config/env';
 import { backupSteps, runChain } from '../services/llm-providers';
 import { DISCOVERY_SLOTS, WEEKLY_SLOTS, slotTime, type Slot } from './calendar';
 import { qaPost } from './qa';
-import { CHART_AND_ART_GUIDE, reelArt, storedScenes } from './reel-script';
+import { chartAndArtGuide, reelArt, storedScenes } from './reel-script';
 import { BRAND_BRIEF, withFollowAsk } from './strategist';
 import { topicsForPrompt } from './taxonomy';
 import { DiscoveryReelSchema, type CalendarPost, type DiscoveryReel, type TrialGraduation } from './types';
@@ -114,7 +114,7 @@ Layouts allowed: cover, point, stat, list, mythfact, quote, cta. Every slide has
 - The last scene asks them to follow and ends with "Educational, not financial advice."
 - cards: only for a slide whose body compares figures its title doesn't show. Up to 2 per scene: label under
   6 words, value copied from the slide. Otherwise [].
-${CHART_AND_ART_GUIDE}
+${chartAndArtGuide({ market: false })}
 
 # Caption and tags
 - caption: line 1 is a new hook under 125 characters; 40-120 words in short paragraphs; one extra insight; a follow
@@ -148,7 +148,7 @@ export function writeDiscovery(prompt: string): Promise<DiscoveryReel> {
     name: step.name,
     run: async () => DiscoveryReelSchema.parse(JSON.parse((await step.run()).match(/\{[\s\S]*\}/)?.[0] ?? '{}')),
   }));
-  return runChain('writeDiscoveryReel', [{ name: 'anthropic', run: () => writeWithClaude(prompt) }, ...backups]);
+  return runChain<DiscoveryReel>('writeDiscoveryReel', [{ name: 'anthropic', run: () => writeWithClaude(prompt) }, ...backups]);
 }
 
 /** The discovery Reel as a calendar post of its own. */
@@ -199,6 +199,8 @@ export function discoveryRuleIssues(post: CalendarPost, others: CalendarPost[]):
   if (slides[slides.length - 1]?.layout !== 'cta') problems.push('discovery Reel must end on a cta slide');
   const odd = [...new Set(slides.map((s) => s.layout).filter((l) => !DISCOVERY_LAYOUTS.has(l)))];
   if (odd.length) problems.push(`discovery Reel uses ${odd.join(', ')}; only ${[...DISCOVERY_LAYOUTS].join(', ')} work in it`);
+  // Its rates would never be fetched, checked or credited here (that's reel-script.ts's job for the weekly Reel).
+  if ((post.reel?.scenes ?? []).some((s) => s.chart?.kind === 'market')) problems.push('discovery Reels draw no market charts; use another chart or none');
   // It's for strangers: teaching only. The follow ask's @zenlot_app is the one mention allowed.
   const said = [...slides.flatMap((s) => [s.kicker, s.title, s.body, s.stat, ...s.items]), ...(post.reel?.scenes ?? []).map((s) => s.say), post.caption.replace(/@zenlot_app/gi, '')];
   if (said.some((t) => /\bzenlot\b/i.test(t))) problems.push('discovery Reel names Zenlot; it only teaches (the caption\'s "Follow @zenlot_app" is added for you)');

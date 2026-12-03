@@ -12,6 +12,7 @@ import { CHANGE_HOLD_MS, MAX_LATENESS_MS, canStillPublish, markPreviewed, previe
 import { sendChangePreview, sendMissedNotice } from '../instagram/preview';
 import { AWAY_REASON, skipWhileAway } from '../instagram/away';
 import { reshareStoryFor } from '../instagram/reshare-story';
+import { refreshMarketData } from '../instagram/market-data';
 import { reelVideoMismatch } from '../instagram/reel';
 import type { CalendarPost, WeekCalendar } from '../instagram/types';
 
@@ -248,6 +249,12 @@ async function main() {
       // email a new preview and hold the post.
       let fingerprint: string;
       try {
+        // A hand-edited market chart needs the rates for its new pair or period before it's fingerprinted and checked.
+        // Rates are never saved, so they're fetched every run; only a new vintage or caption credit is worth saving.
+        const fresh = await refreshMarketData(post);
+        if (fresh.credited || fresh.dated) changed = true;
+        // Without its rates the chart isn't the one previewed: retry next run rather than call the Reel changed.
+        if (fresh.problems.length) throw new Error(fresh.problems.join('; '));
         fingerprint = await renderHash(post);
       } catch (err) {
         // One broken post must not stop the others.

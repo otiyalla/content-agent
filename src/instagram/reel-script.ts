@@ -156,7 +156,7 @@ const asWritten = (post: CalendarPost) => (post.reel?.scenes ?? []).map((scene) 
 
 /**
  * The caption with a citation for each series the Reel draws (with the day its rates were fetched) and FRED's
- * notice, as FRED's team asked; any earlier credit is replaced, and a Reel without rates has none.
+ * notice, as FRED's terms ask; any earlier credit is replaced, and a Reel without rates has none.
  */
 export function creditMarketData(post: CalendarPost): void {
   const drawn = (post.reel?.scenes ?? []).flatMap((s) => (s.chart?.kind === 'market' && s.chart.data ? [s.chart.data] : []));

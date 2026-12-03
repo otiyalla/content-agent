@@ -1,10 +1,10 @@
 // The market charts' rules: which pairs, how they're written, the credit they carry. No imports, so QA can load
 // them without the app's config (fetching the rates is market-data.ts).
 //
-// What FRED allows here (the FRED team's written reply, 30 Nov 2026): only "Public Domain: Citation Requested"
-// series, through the owner's own FRED API key; the rates are never stored (they're fetched each run and kept only
-// in memory); every Reel cites the source and FRED with the date the data was accessed, and says it uses FRED but
-// isn't endorsed or certified by the Federal Reserve Bank of St. Louis. At most 2 requests a second.
+// The rules this follows for FRED data: only "Public Domain: Citation Requested" series, through the owner's own
+// FRED API key; the rates are never stored (they're fetched each run and kept only in memory, with the chart's
+// vintage date saved); every Reel cites the source and FRED with the data's date, and says it uses FRED but isn't
+// endorsed or certified by the Federal Reserve Bank of St. Louis. At most 2 requests a second.
 
 /** The pairs a chart can show, as traders write them, with their H.10 series (all quoted the market's way round). */
 export const MARKET_PAIRS = {

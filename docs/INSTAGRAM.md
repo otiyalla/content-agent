@@ -118,8 +118,8 @@ the on-screen captions, so it works with the sound off.
   are never written to the calendar (`calendarJson` drops them). What's saved is the pair, the period and a
   `vintage`: the day the rates were first fetched. Every later run fetches them as FRED published them that day
   (ALFRED's real-time period), so a revision can't change a Reel after its preview; a vintage that can't hold the
-  period (an edited end date after it, or a date in the future) is set to today again. FRED confirmed this setup,
-  and the use on Zenlot's Instagram, in writing (December 2026; the emails are not to be quoted publicly).
+  period (less than 10 days after its end, FRED's publishing lag, or a date in the future) is set to today again,
+  and the caption's citation is re-dated to match.
   Before fetching, the code checks through FRED's API that the series is still tagged "Public Domain: Citation
   Requested" and refuses any other (FRED requires the source's permission for those). Requests are paced under
   FRED's 2 a second. The rates are checked against both the trend and what any scene or the caption says the pair

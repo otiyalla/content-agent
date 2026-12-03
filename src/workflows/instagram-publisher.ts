@@ -251,7 +251,8 @@ async function main() {
         // Rates are never saved, so they're fetched every run; only a new vintage or caption credit is worth saving.
         const fresh = await refreshMarketData(post);
         if (fresh.credited || fresh.dated) changed = true;
-        for (const problem of fresh.problems) console.warn(`  ${post.id}: ${problem}`);
+        // Without its rates the chart isn't the one previewed: retry next run rather than call the Reel changed.
+        if (fresh.problems.length) throw new Error(fresh.problems.join('; '));
         fingerprint = await renderHash(post);
       } catch (err) {
         // One broken post must not stop the others.

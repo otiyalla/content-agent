@@ -32,7 +32,9 @@ async function main() {
         const problem = scheduleProblem(post);
         if (problem) throw new Error(problem);
         // An edited market chart gets its rates first, so the fingerprint marked as previewed is the one that publishes.
-        for (const problem of (await refreshMarketData(post)).problems) console.warn(`  ${post.id}: ${problem}`);
+        // A chart without its rates would be previewed (and marked previewed) as something that never publishes.
+        const { problems } = await refreshMarketData(post);
+        if (problems.length) throw new Error(problems.join('; '));
         const fingerprint = await renderHash(post);
         // A Reel also needs a video of exactly this script; the preview records it (needs ffmpeg and OPENAI_API_KEY).
         const mismatch = previewMismatch(post, fingerprint) ?? reelVideoMismatch(post, fingerprint);

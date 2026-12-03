@@ -546,3 +546,43 @@ test('a vintage too soon after the period (FRED publishes about a week late) is 
   await refreshMarketData(kept, { key: 'k', fetchFn: fakeFred(), ...quick, today: new Date('2026-12-20T12:00:00Z') });
   assert.equal(kept.reel!.scenes[2].chart!.vintage, '2026-12-10');
 });
+
+test("rates FRED couldn't send leave a previewed Reel unfingerprinted: the publisher and re-preview retry, not re-preview", async () => {
+  const post = buildReelPost('2026-W48', MONDAY, source(), script(scenes(marketChart({ vintage: '2026-11-30' }))));
+  const previewed = await reelFingerprint(post);
+  const { refreshMarketData } = await import('../src/instagram/market-data');
+  const down = (async () => new Response('busy', { status: 503 })) as unknown as typeof fetch;
+  post.reel!.scenes[2].chart!.data = undefined; // rates are never saved: each run fetches them again
+  const got = await refreshMarketData(post, { key: 'k', fetchFn: down, ...quick, today: new Date('2026-12-02T00:00:00Z') });
+  assert.equal(got.problems.length, 1);
+  // Fingerprinted now, the unchanged Reel would look edited since its preview.
+  assert.notEqual(await reelFingerprint(post), previewed);
+  for (const file of ['src/workflows/instagram-publisher.ts', 'src/workflows/instagram-repreview.ts']) {
+    const src = fs.readFileSync(file, 'utf8');
+    const refresh = src.indexOf('refreshMarketData(post)');
+    const guard = src.indexOf('problems.length) throw new Error(', refresh);
+    assert.ok(refresh > 0 && guard > refresh && guard < src.indexOf('await renderHash(post)', refresh), `${file} stops before fingerprinting when rates are missing`);
+  }
+});
+
+test('a pair charted twice: a named claim is held to its own scene\'s chart, or to whichever of the pair\'s charts it agrees with', () => {
+  const later = rates('2023-01-02', 60, 1.05, 1.10);
+  const up = marketChart({ trend: 'up', from: later.from, to: later.last, data: { series: 'DEXUSEU', from: later.from, to: later.last, dates: later.dates, values: later.values } });
+  const two = scenes(marketChart(), 'EUR/USD slid all through those weeks.');
+  two.splice(3, 0, { slide: 4, say: 'A year on, EUR/USD climbed back.', cards: [], chart: up });
+  const issues = (s: ReelScene[], caption?: string) => {
+    const post = buildReelPost('2026-W48', MONDAY, source(), script(s));
+    if (caption !== undefined) post.caption = caption;
+    return reelIssues(post).filter((i) => /EUR\/USD/.test(i));
+  };
+  assert.deepEqual(issues(two), [], 'each scene is read against its own EUR/USD chart');
+  // A scene without a chart, or the caption, may name either period.
+  two[1].say = 'EUR/USD fell, then it rose.';
+  assert.deepEqual(issues(two, 'EUR/USD fell hard. Then EUR/USD rose.'), []);
+  // A claim no chart of the pair bears out is still caught, and a scene's own chart can't be excused by the other one.
+  two[1].say = 'EUR/USD went nowhere.';
+  assert.match(issues(two).join(), /scene 2 says EUR\/USD went nowhere/);
+  two[1].say = 'Then it was calm.';
+  two[2].say = 'EUR/USD climbed all through those weeks.';
+  assert.match(issues(two).join(), /scene 3 says EUR\/USD rose, but it fell/);
+});

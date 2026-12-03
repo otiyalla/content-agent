@@ -4,12 +4,13 @@ import { loadFonts } from './brand';
 import { mondayOf } from './calendar';
 import { eventIssues, postFields } from './events';
 import { layoutIssues } from './layout-check';
+import { seriesMatches } from './market-rules';
 import { mathIssues, textMathIssues } from './math-check';
 import { artIssues } from './reel-art-rules';
 import { chartInputIssues, chartView, marketSayIssue, sceneChart, type OnSlides } from './reel-chart';
 import { SCREENS } from './screens';
 import type { Ask } from './templates';
-import type { ReelPlan, Slide } from './types';
+import type { ReelChart, ReelPlan, Slide } from './types';
 
 // ---------------------------------------------------------------------------
 // Slide QA: runs before a post is planned, previewed or published.
@@ -247,6 +248,29 @@ export function slideFigures(slides: Slide[]): OnSlides {
 }
 
 /**
+ * What a text (a scene's voice, or the caption) says about the charted pairs that their rates don't bear out, read a
+ * sentence at a time. "The pair" means the scene's own chart, or the Reel's only one. A pair named outright is held
+ * to the scene's own chart when that's the pair; otherwise, when the pair is charted twice (two periods), to
+ * whichever of its charts the sentence agrees with, so "EUR/USD fell" can tell one of them.
+ */
+function marketClaimIssues(charts: Array<ReelChart | null>, text: string, own?: number): string[] {
+  const count = charts.filter(Boolean).length;
+  const byPair = new Map<string, number[]>();
+  charts.forEach((c, j) => {
+    if (c && seriesMatches(c.data, c.pair, c.from, c.to)) byPair.set(c.pair, [...(byPair.get(c.pair) ?? []), j]);
+  });
+  const issues: string[] = [];
+  for (const sentence of text.split(/(?<=[.!?;])\s+|\n+/)) {
+    for (const charted of byPair.values()) {
+      const held = own !== undefined && charted.includes(own) ? [own] : charted;
+      const said = held.map((j) => marketSayIssue(charts[j]!, sentence, { thePair: j === own || count === 1 }));
+      if (said.every(Boolean)) issues.push(said[0]!);
+    }
+  }
+  return issues;
+}
+
+/**
  * Problems with a Reel's script. The voice and the captions say exactly these words, so they get the slides'
  * checks (font, brand, maths, market events), and every number spoken or shown on a card must be on the slides:
  * the script retells the carousel, it never adds a figure of its own.
@@ -266,7 +290,6 @@ export function reelIssues(post: { slides: Slide[]; reel?: ReelPlan; scheduledAt
     const chart = sceneChart(scene);
     return chart?.kind === 'market' && !chartInputIssues(chart).length ? chart : null;
   });
-  const chartCount = marketCharts.filter(Boolean).length;
   const marketViews = marketCharts.map((chart) => (chart ? chartView(chart, onChartSlides) : null));
   // Compared as numbers, so "1.137" is the chart's "1.1370" and "12" its "12.0".
   const asNumber = (n: string) => String(Number(n));
@@ -314,12 +337,8 @@ export function reelIssues(post: { slides: Slide[]; reel?: ReelPlan; scheduledAt
         if (missing.length) issues.push(`${where}'s market chart: font can't draw ${missing.map((m) => `"${m}"`).join(', ')}`);
       }
     }
-    // What the voice says about a charted pair, in any scene, must match its rates. "The pair" means this scene's
-    // chart, or the Reel's only one; with several, a scene without its own can't say which.
-    for (const [j, chart] of marketCharts.entries()) {
-      const said = chart && marketSayIssue(chart, scene.say, { thePair: j === i || chartCount === 1 });
-      if (said) issues.push(`${where} ${said}`);
-    }
+    // What the voice says about a charted pair, in any scene, must match its rates.
+    for (const said of marketClaimIssues(marketCharts, scene.say, i)) issues.push(`${where} ${said}`);
     const added = [...new Set(numbersIn(texts.join(' ')).filter((num) => !onSlides.has(num) && !fromMarket.has(asNumber(num))))];
     // A number said in words passes if the slides use the same word or show the figure it stands for.
     for (const w of (texts.join(' ').toLowerCase().match(/[a-z]+/g) ?? [])) {
@@ -329,10 +348,7 @@ export function reelIssues(post: { slides: Slide[]; reel?: ReelPlan; scheduledAt
     if (added.length) issues.push(`${where} says ${[...new Set(added)].map((num) => `"${num}"`).join(', ')}, which no slide shows; a Reel only retells the slides' numbers (and a market chart's), written as digits`);
   });
   // So must the caption: it's read beside the chart.
-  for (const chart of marketCharts) {
-    const said = chart && post.caption && marketSayIssue(chart, post.caption, { thePair: chartCount === 1 });
-    if (said) issues.push(`Reel caption ${said}`);
-  }
+  for (const said of marketClaimIssues(marketCharts, post.caption ?? '')) issues.push(`Reel caption ${said}`);
   if (total > MAX_REEL_WORDS) issues.push(`Reel script has ${total} words; keep it under ${MAX_REEL_WORDS} (about 70 seconds)`);
   if (scenes.length && !/not financial advice/i.test(scenes[scenes.length - 1].say)) issues.push('Reel\'s last scene must say "not financial advice"');
   const week = opts.weekStart ?? (post.scheduledAt ? mondayOf(new Date(post.scheduledAt)) : undefined);

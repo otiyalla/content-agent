@@ -138,7 +138,7 @@ async function scriptWithClaude(prompt: string): Promise<ReelScript> {
 /** OpenAI (GPT-6.2 Sol, structured output), then Claude Opus 5.5, then Grok (JSON checked against the same schema). */
 export function writeScript(prompt: string): Promise<ReelScript> {
   const backups = schemaSteps(prompt, ReelScriptSchema, { name: 'reel_script', maxTokens: 6000, tier: 'writing' });
-  return runChain<ReelScript>('writeReelScript', openAIFirst({ name: 'anthropic', run: () => scriptWithClaude(prompt) }, backups));
+  return runChain<ReelScript>('writeReelScript', openAIFirst<ReelScript>({ name: 'anthropic', run: () => scriptWithClaude(prompt) }, backups));
 }
 
 /** The real figures behind each market chart, for a corrected script (the first one was written without them). */

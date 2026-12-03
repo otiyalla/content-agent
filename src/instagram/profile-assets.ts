@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import satori from 'satori';
+import { drawSvg } from './draw';
 import { Resvg } from '@resvg/resvg-js';
 import jpeg from 'jpeg-js';
 import { COLORS, HANDLE, Z_MARK_DATA_URI, loadFonts } from './brand';
@@ -79,7 +79,7 @@ function cover(icon: string): El {
 }
 
 async function render(el: El): Promise<Buffer> {
-  const svg = await satori(el as unknown as Parameters<typeof satori>[0], { ...STORY, fonts: loadFonts() });
+  const svg = await drawSvg(el, { ...STORY, fonts: loadFonts() });
   const img = new Resvg(svg, { fitTo: { mode: 'width', value: STORY.width } }).render();
   return jpeg.encode({ data: Buffer.from(img.pixels), width: img.width, height: img.height }, 92).data;
 }

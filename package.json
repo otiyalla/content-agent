@@ -28,27 +28,27 @@
     "ig:music": "ts-node src/instagram/reel-music.ts"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.10.0",
-    "@aws-sdk/client-s3": "^3.1171.0",
+    "@anthropic-ai/sdk": "^1.16.0",
+    "@aws-sdk/client-s3": "^3.1184.0",
     "@fontsource/jetbrains-mono": "^5.3.0",
     "@fontsource/plus-jakarta-sans": "^5.3.0",
     "@resvg/resvg-js": "^2.6.2",
-    "@tavily/core": "^0.0.2",
-    "dotenv": "^16.4.5",
+    "@tavily/core": "^1.1.0",
+    "dotenv": "^18.0.10",
     "jpeg-js": "^0.4.4",
-    "nodemailer": "^6.9.13",
-    "openai": "^4.47.1",
-    "satori": "^0.18.0",
+    "nodemailer": "^10.6.3",
+    "openai": "^7.68.0",
+    "satori": "^0.64.3",
     "snoowrap": "^1.23.0",
     "twitter-api-v2": "^1.16.1",
-    "zod": "^3.23.8"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/jpeg-js": "^0.3.0",
-    "@types/node": "^20.12.12",
-    "@types/nodemailer": "^6.4.15",
+    "@types/node": "^22.20.7",
+    "@types/nodemailer": "^8.0.2",
     "ts-node": "^10.9.2",
-    "typescript": "^5.4.5"
+    "typescript": "^6.0.3"
   },
   "engines": {
     "node": ">=20"

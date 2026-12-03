@@ -1,6 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
-import OpenAI from 'openai';
-import type { Fetch } from 'openai/core';
+import OpenAI, { type ClientOptions } from 'openai';
 import * as z from 'zod/v4';
 import { env } from '../config/env';
 
@@ -74,8 +73,8 @@ const REQUEST_LIMITS: Record<Tier, { timeout: number; maxRetries: number }> = {
 };
 
 const claude = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
-// Node's own fetch, looked up on each call (the SDK would otherwise bring node-fetch), so tests can stand in for it.
-const nodeFetch = ((url: string, init?: RequestInit) => globalThis.fetch(url, init)) as unknown as Fetch;
+// Node's own fetch, looked up on each call rather than captured when the client is built, so tests can stand in for it.
+const nodeFetch: NonNullable<ClientOptions['fetch']> = (url, init) => globalThis.fetch(url, init);
 const openai = env.OPENAI_API_KEY ? new OpenAI({ apiKey: env.OPENAI_API_KEY, fetch: nodeFetch }) : null;
 const xai = env.XAI_API_KEY ? new OpenAI({ apiKey: env.XAI_API_KEY, baseURL: 'https://api.x.ai/v1', fetch: nodeFetch }) : null;
 

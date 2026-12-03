@@ -167,7 +167,7 @@ export async function makeMusic(opts: { key: string; force?: string[]; dir?: str
 }
 
 if (require.main === module) {
-  require('dotenv/config');
+  require('../config/load-dotenv');
   const key = process.env.GEMINI_API_KEY;
   if (!key) {
     console.error('GEMINI_API_KEY is not set. Add a Gemini API key from a Google Cloud project with billing to .env.');

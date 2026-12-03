@@ -1,4 +1,4 @@
-import 'dotenv/config';
+import '../config/load-dotenv';
 
 // Prints the Instagram account behind IG_ACCESS_TOKEN, including the numeric
 // user ID to put in IG_USER_ID. Only needs IG_ACCESS_TOKEN to be set.

@@ -157,7 +157,7 @@ async function writeWithClaude(prompt: string): Promise<DiscoveryReel> {
 /** OpenAI (GPT-6.2 Sol, structured output), then Claude Opus 5.5, then Grok (JSON checked against the same schema). */
 export function writeDiscovery(prompt: string): Promise<DiscoveryReel> {
   const backups = schemaSteps(prompt, DiscoveryReelSchema, { name: 'discovery_reel', maxTokens: 8000, tier: 'writing' });
-  return runChain<DiscoveryReel>('writeDiscoveryReel', openAIFirst({ name: 'anthropic', run: () => writeWithClaude(prompt) }, backups));
+  return runChain<DiscoveryReel>('writeDiscoveryReel', openAIFirst<DiscoveryReel>({ name: 'anthropic', run: () => writeWithClaude(prompt) }, backups));
 }
 
 /** The discovery Reel as a calendar post of its own. */

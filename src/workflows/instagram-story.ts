@@ -1,4 +1,4 @@
-import 'dotenv/config';
+import '../config/load-dotenv';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';

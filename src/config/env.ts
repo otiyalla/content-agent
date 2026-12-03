@@ -1,8 +1,5 @@
+import './load-dotenv';
 import { z } from 'zod';
-import dotenv from 'dotenv';
-
-// Load environment variables from .env file
-dotenv.config();
 
 const envSchema = z.object({
   ANTHROPIC_API_KEY: z.string().min(1, "Anthropic API Key is required"),
@@ -36,7 +33,7 @@ const envSchema = z.object({
   REDDIT_PASSWORD: z.string().optional(),
 
   SMTP_HOST: z.string().default('smtp.gmail.com'),
-  SMTP_PORT: z.string().transform(Number).default('587'),
+  SMTP_PORT: z.string().default('587').transform(Number),
   SMTP_USER: z.string().optional(),
   SMTP_PASS: z.string().optional(),
   EMAIL_FROM: z.string().default('Zenlot Agent <info@zenlot.net>'),
@@ -79,7 +76,7 @@ const envSchema = z.object({
 const parseResult = envSchema.safeParse(process.env);
 
 if (!parseResult.success) {
-  console.error('❌ Invalid environment variables:', parseResult.error.format());
+  console.error('❌ Invalid environment variables:', z.treeifyError(parseResult.error));
   process.exit(1);
 }
 

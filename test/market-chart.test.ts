@@ -628,3 +628,17 @@ test("a slide's claim about a charted pair must match its rates too (discovery R
   plain.slides[4].title = 'EUR/USD climbed all through early 2022';
   assert.deepEqual(reelIssues(plain).filter((i) => /^slide /.test(i)), []);
 });
+
+test("a vintage is FRED's own day (St. Louis), not UTC's: just after midnight UTC, FRED's today is still yesterday", async () => {
+  const chart = marketChart({ data: undefined });
+  const asked: string[] = [];
+  // 02:00 UTC on 3 December is 20:00 on 2 December in St. Louis: FRED refuses a realtime_start of the 3rd.
+  const problems = await attachMarketData([{ chart }], { key: 'k', fetchFn: fakeFred(fall, PUBLIC, asked), ...quick, today: new Date('2026-12-03T02:00:00Z') });
+  assert.deepEqual(problems, []);
+  assert.equal(chart.vintage, '2026-12-02');
+  assert.ok(asked.some((u) => u.includes('realtime_start=2026-12-02')));
+  // Once it's past midnight there too, it's the 3rd.
+  const later = marketChart({ data: undefined });
+  await attachMarketData([{ chart: later }], { key: 'k', fetchFn: fakeFred(), ...quick, today: new Date('2026-12-03T07:00:00Z') });
+  assert.equal(later.vintage, '2026-12-03');
+});

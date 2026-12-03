@@ -7,7 +7,11 @@ dotenv.config();
 const envSchema = z.object({
   ANTHROPIC_API_KEY: z.string().min(1, "Anthropic API Key is required"),
   OPENAI_API_KEY: z.string().optional(),
-  // xAI Grok — second backup LLM after OpenAI
+  // OpenAI model IDs per job (see llm-providers.ts); set only to change the defaults
+  OPENAI_MODEL_WRITING: z.string().optional(), // week plan, Reel scripts: default gpt-6.2-sol
+  OPENAI_MODEL: z.string().optional(), // posts, replies, analysis: default gpt-6.1-terra
+  OPENAI_MODEL_SIMPLE: z.string().optional(), // search queries, scores: default gpt-6-luna
+  // xAI Grok — second backup LLM, after Claude
   XAI_API_KEY: z.string().optional(),
   XAI_MODEL: z.string().optional(), // default grok-4.7
   XAI_MODEL_SIMPLE: z.string().optional(), // default grok-4.3

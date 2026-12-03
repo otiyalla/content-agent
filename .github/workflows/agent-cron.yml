@@ -64,8 +64,8 @@ jobs:
         run: npm ci
 
       # ── Shared env block used by all steps ─────────────────────────────────
-      # Each step declares only the vars it needs. LLM chain: ANTHROPIC_API_KEY is primary,
-      # OPENAI_API_KEY is the first fallback, XAI_API_KEY (Grok) the second.
+      # Each step declares only the vars it needs. LLM chain: OPENAI_API_KEY is primary,
+      # ANTHROPIC_API_KEY is the first fallback, XAI_API_KEY (Grok) the second.
 
       - name: Run Pain Point Hunter
         if: |

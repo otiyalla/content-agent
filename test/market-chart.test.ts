@@ -586,3 +586,15 @@ test('a pair charted twice: a named claim is held to its own scene\'s chart, or 
   two[2].say = 'EUR/USD climbed all through those weeks.';
   assert.match(issues(two).join(), /scene 3 says EUR\/USD rose, but it fell/);
 });
+
+test('previewing a saved week fetches its market charts\' rates first: a saved calendar has none, and a chart without them is dropped', async () => {
+  const { reelFrameSvg } = await import('../src/instagram/reel');
+  const post = buildReelPost('2026-W48', MONDAY, source(), script(scenes(marketChart({ vintage: '2026-11-30' }))));
+  const scene = post.reel!.scenes[2];
+  const drawn = await reelFrameSvg(post, scene, '');
+  const saved = JSON.parse(calendarJson({ week: '2026-W48', theme: 't', generatedAt: '', posts: [post] })).posts[0];
+  assert.notEqual(await reelFrameSvg(saved, saved.reel.scenes[2], ''), drawn, 'without its rates the scene renders with no chart');
+  const src = fs.readFileSync('src/workflows/instagram-preview.ts', 'utf8');
+  const fetch = src.indexOf('attachMarketData(post.reel.scenes');
+  assert.ok(fetch > 0 && fetch < src.indexOf('await reelFrameSvg('), 'the preview fetches the rates before drawing the scenes');
+});

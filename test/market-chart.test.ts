@@ -612,6 +612,23 @@ test('a period ending inside FRED\'s publishing lag is refused, not given a vint
   assert.match(problems.join(), /too recent/);
 });
 
+test("a slide's claim about a charted pair must match its rates too (discovery Reels write their own slides)", () => {
+  const withSlide = (title: string, k = 4) => {
+    const post = buildReelPost('2026-W48', MONDAY, source(), script(scenes(marketChart(), 'Look at how this period played out.')));
+    post.slides[k].title = title;
+    return reelIssues(post).filter((i) => /^slide /.test(i));
+  };
+  assert.match(withSlide('EUR/USD **climbed** all through early 2022').join(' | '), /slide 5 says EUR\/USD rose, but it fell from 1.1370 on 3 Jan 2022/);
+  assert.match(withSlide('The pair went sideways in early 2022').join(' | '), /slide 5 says .*went nowhere, but it fell/);
+  assert.deepEqual(withSlide('EUR/USD **slid** through early 2022'), []);
+  // A slide no chart scene shows still can't contradict the charted pair it names.
+  assert.match(withSlide('EUR/USD rallied hard in early 2022', 2).join(' | '), /slide 3 says EUR\/USD rose/);
+  // No market chart: slides aren't read for pair claims at all.
+  const plain = buildReelPost('2026-W48', MONDAY, source(), script(scenes({ ...marketChart(), kind: 'none', data: undefined }, 'Ten losses in a row at 1% risk cost about 9.6%.')));
+  plain.slides[4].title = 'EUR/USD climbed all through early 2022';
+  assert.deepEqual(reelIssues(plain).filter((i) => /^slide /.test(i)), []);
+});
+
 test("a vintage is FRED's own day (St. Louis), not UTC's: just after midnight UTC, FRED's today is still yesterday", async () => {
   const chart = marketChart({ data: undefined });
   const asked: string[] = [];

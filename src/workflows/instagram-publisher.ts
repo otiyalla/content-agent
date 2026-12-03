@@ -90,7 +90,8 @@ async function publishReel(post: CalendarPost): Promise<void> {
   const video = post.reel!.video;
   const caption = `${post.caption.trim()}${hashtagsBlock(post)}`;
   if (env.DRY_RUN) {
-    console.log(`  [DRY RUN] would publish the Reel ${video?.url ?? video?.file ?? '(no video yet)'} (${video?.seconds ?? '?'}s) with the AI label and caption:\n${caption.split('\n').map((l) => `    ${l}`).join('\n')}`);
+    const trial = post.discovery ? ` as a trial Reel (non-followers first, graduation ${post.discovery.graduation})` : '';
+    console.log(`  [DRY RUN] would publish the Reel ${video?.url ?? video?.file ?? '(no video yet)'} (${video?.seconds ?? '?'}s)${trial} with the AI label and caption:\n${caption.split('\n').map((l) => `    ${l}`).join('\n')}`);
     return;
   }
   // The preview step makes the video; reaching here without it means the calendar was edited by hand.
@@ -105,11 +106,12 @@ async function publishReel(post: CalendarPost): Promise<void> {
     console.warn(`  ⚠️  Already live at ${live.permalink ?? live.mediaId}; recorded it instead of publishing again`);
     return;
   }
-  const { mediaId, permalink } = await instagramService.publishReel(video.url, caption, video.coverUrl, match);
+  const trial = post.discovery?.graduation;
+  const { mediaId, permalink } = await instagramService.publishReel(video.url, caption, video.coverUrl, match, trial);
   post.status = 'published';
-  post.published = { mediaId, permalink, publishedAt: new Date().toISOString(), imageUrls: video.coverUrl ? [video.coverUrl] : [], videoUrl: video.url };
+  post.published = { mediaId, permalink, publishedAt: new Date().toISOString(), imageUrls: video.coverUrl ? [video.coverUrl] : [], videoUrl: video.url, ...(trial ? { trial } : {}) };
   delete post.lastError;
-  console.log(`  ✅ Published the Reel ${permalink ?? mediaId}`);
+  console.log(`  ✅ Published the ${trial ? 'trial ' : ''}Reel ${permalink ?? mediaId}`);
 }
 
 // Pillars whose posts also get a Story pointing at them, and the Highlight it belongs in.

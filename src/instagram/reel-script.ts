@@ -42,39 +42,13 @@ export function pickReelSource(posts: CalendarPost[]): CalendarPost | undefined 
 }
 
 /**
- * The script prompt. Market charts are offered only with a FRED key (without one they could never be drawn);
- * `today` bounds the periods they may show.
+ * How a script asks for charts and backgrounds (also used by discovery Reels, discovery.ts). Market charts are
+ * offered only when `market` is true: the caller must then fetch, check and credit their rates.
  */
-export function scriptPrompt(source: CalendarPost, opts: { market?: boolean; today?: Date } = {}): string {
-  const market = opts.market ?? !!env.FRED_API_KEY;
+export function chartAndArtGuide(opts: { market: boolean; today?: Date }): string {
+  const { market } = opts;
   const lastDay = new Date((opts.today ?? new Date()).getTime() - MARKET_LAG_DAYS * 86_400_000).toISOString().slice(0, 10);
-  const slides = source.slides
-    .map((s, i) => `${i}: ${s.layout} | kicker "${s.kicker}" | title "${s.title}"${s.stat ? ` | stat "${s.stat}"` : ''}${s.body ? ` | body "${s.body}"` : ''}${s.items.length ? ` | items ${JSON.stringify(s.items)}` : ''}`)
-    .join('\n');
-  return `You turn one of Zenlot's Instagram carousels into a short Reel: the same slides, one per scene, laid out for 9:16,
-with an AI voiceover and the spoken words as on-screen captions.
-${BRAND_BRIEF}
-# The carousel
-Series: ${source.series || '(none)'} · pillar ${source.pillar}
-Slides (index: layout | fields). "**x**" marks highlighted words; never put ** in what is spoken.
-${slides}
-
-Its caption (write a new one; don't reuse it):
-${source.caption}
-
-# Write the Reel
-- 4-8 scenes in slide order. Scene 1 shows slide 0 and opens with the hook; say the most striking number early.
-  End on the cta slide if there is one. You may skip a slide or give one slide two scenes, but never go backwards.
-- Each "say" is 6-30 words of natural spoken English: short sentences, contractions, an upbeat trading coach talking
-  to a friend. No hype words, no "guys", no emojis, no hashtags.
-- The whole script is 90-150 words (35-60 seconds).
-- Only say numbers that are on the slides, written as digits the way the slides write them ("10,000", "11.1%").
-  Never add a statistic, a result or an example the slides don't have.
-- Education only: no signals, predictions or promises. Don't name Zenlot.
-- The last scene ends with "Educational, not financial advice."
-- cards: only for a slide whose body compares figures its title doesn't show (e.g. the damage at two risk levels).
-  Up to 2 per scene: label under 6 words, value copied from the slide. Otherwise [].
-- chart: an animated chart under the slide, for at most 2 scenes and never scene 1. The code draws every point
+  return `- chart: an animated chart under the slide, for at most 2 scenes and never scene 1. The code draws every point
   from the inputs you give, so give only inputs the slides state, and only chart what the slide is about. A chart
   replaces cards (use one or the other). Every input and every result it shows must be on the slides:
   - "streak": the balance after a run of losses. risks: 1-2 risk levels in %, trades: losses in a row.
@@ -105,7 +79,42 @@ ${source.caption}
   (the code adds the look: dark, moody, cinematic). "hook" is striking, behind scene 1 and the cover (e.g. "a lone
   trader's desk by a rain-streaked window at night"). "rest" is calm and simple, behind every other scene, where the
   figures and charts sit (e.g. "a quiet city skyline at dusk, far away"). Never ask for text, numbers, charts,
-  screens, logos or faces: the slides carry all of that.
+  screens, logos or faces: the slides carry all of that.`;
+}
+
+/**
+ * The script prompt. Market charts are offered only with a FRED key (without one they could never be drawn);
+ * `today` bounds the periods they may show.
+ */
+export function scriptPrompt(source: CalendarPost, opts: { market?: boolean; today?: Date } = {}): string {
+  const market = opts.market ?? !!env.FRED_API_KEY;
+  const slides = source.slides
+    .map((s, i) => `${i}: ${s.layout} | kicker "${s.kicker}" | title "${s.title}"${s.stat ? ` | stat "${s.stat}"` : ''}${s.body ? ` | body "${s.body}"` : ''}${s.items.length ? ` | items ${JSON.stringify(s.items)}` : ''}`)
+    .join('\n');
+  return `You turn one of Zenlot's Instagram carousels into a short Reel: the same slides, one per scene, laid out for 9:16,
+with an AI voiceover and the spoken words as on-screen captions.
+${BRAND_BRIEF}
+# The carousel
+Series: ${source.series || '(none)'} · pillar ${source.pillar}
+Slides (index: layout | fields). "**x**" marks highlighted words; never put ** in what is spoken.
+${slides}
+
+Its caption (write a new one; don't reuse it):
+${source.caption}
+
+# Write the Reel
+- 4-8 scenes in slide order. Scene 1 shows slide 0 and opens with the hook; say the most striking number early.
+  End on the cta slide if there is one. You may skip a slide or give one slide two scenes, but never go backwards.
+- Each "say" is 6-30 words of natural spoken English: short sentences, contractions, an upbeat trading coach talking
+  to a friend. No hype words, no "guys", no emojis, no hashtags.
+- The whole script is 90-150 words (35-60 seconds).
+- Only say numbers that are on the slides, written as digits the way the slides write them ("10,000", "11.1%").
+  Never add a statistic, a result or an example the slides don't have.
+- Education only: no signals, predictions or promises. Don't name Zenlot.
+- The last scene ends with "Educational, not financial advice."
+- cards: only for a slide whose body compares figures its title doesn't show (e.g. the damage at two risk levels).
+  Up to 2 per scene: label under 6 words, value copied from the slide. Otherwise [].
+${chartAndArtGuide({ market, today: opts.today })}
 - caption: written for Reels viewers. A different first line from the carousel's caption (a hook under 125
   characters), 40-120 words in short paragraphs, one call to action, then the line
   "Educational content, not financial advice." No hashtags in it.
@@ -138,7 +147,7 @@ export function writeScript(prompt: string): Promise<ReelScript> {
 }
 
 /** The real figures behind each market chart, for a corrected script (the first one was written without them). */
-function marketFacts(post: CalendarPost): string[] {
+export function marketFacts(post: CalendarPost): string[] {
   return (post.reel?.scenes ?? []).flatMap((scene, i) => {
     const chart = sceneChart(scene);
     const d = chart?.kind === 'market' ? chart.data : undefined;
@@ -151,8 +160,14 @@ function marketFacts(post: CalendarPost): string[] {
   });
 }
 
+/** For a corrected script: the market charts' real figures, which it may now say (empty without any). */
+export function realRatesNote(post: CalendarPost): string {
+  const facts = marketFacts(post);
+  return facts.length ? `\n\n# The market charts' real rates\n- ${facts.join('\n- ')}\nYou may now say these figures, written exactly so.` : '';
+}
+
 /** The script as the model wrote it, without the rates the code stored on its charts. */
-const asWritten = (post: CalendarPost) => (post.reel?.scenes ?? []).map((scene) => (scene.chart?.data ? { ...scene, chart: { ...scene.chart, data: undefined } } : scene));
+export const asWritten = (post: CalendarPost) => (post.reel?.scenes ?? []).map((scene) => (scene.chart?.data ? { ...scene, chart: { ...scene.chart, data: undefined } } : scene));
 
 /**
  * The caption with a citation for each series the Reel draws (with the day its rates were fetched) and FRED's
@@ -173,10 +188,21 @@ async function checked(post: CalendarPost, source: CalendarPost, weekMonday: Dat
 const norm = (s: string) => s.normalize('NFC').replace(/\s+/g, ' ').trim().toLowerCase();
 
 /** The backgrounds the script asked for, stored only when there's at least one (a Reel without reads as it always did). */
-function reelArt(art: ReelScript['art']): { art?: NonNullable<ReelPlan['art']> } {
+export function reelArt(art: ReelScript['art']): { art?: NonNullable<ReelPlan['art']> } {
   const hook = art?.hook?.trim() ?? '';
   const rest = art?.rest?.trim() ?? '';
   return hook || rest ? { art: { hook: { prompt: hook }, rest: { prompt: rest } } } : {};
+}
+
+/** Scenes as stored: spoken text cleaned, at most 2 cards, and a chart only when there is a real one. */
+export function storedScenes(scenes: ReelScript['scenes']): ReelPlan['scenes'] {
+  return scenes.map((s) => ({
+    slide: s.slide,
+    say: s.say.replace(/\*\*/g, '').replace(/\s+/g, ' ').trim(),
+    cards: s.cards.slice(0, 2),
+    // Only a real chart is stored, so a Reel without one reads (and fingerprints) as it always did.
+    ...(s.chart && s.chart.kind !== 'none' ? { chart: s.chart } : {}),
+  }));
 }
 
 /** The Reel as a calendar post of its own, from its source carousel and script. */
@@ -202,13 +228,7 @@ export function buildReelPost(week: string, weekMonday: Date, source: CalendarPo
     rationale: `Reel version of ${source.id}, so the same lesson reaches people who watch Reels.`,
     reel: {
       from: source.id,
-      scenes: script.scenes.map((s) => ({
-        slide: s.slide,
-        say: s.say.replace(/\*\*/g, '').replace(/\s+/g, ' ').trim(),
-        cards: s.cards.slice(0, 2),
-        // Only a real chart is stored, so a Reel without one reads (and fingerprints) as it always did.
-        ...(s.chart && s.chart.kind !== 'none' ? { chart: s.chart } : {}),
-      })),
+      scenes: storedScenes(script.scenes),
       ...reelArt(script.art),
     },
   };
@@ -243,8 +263,7 @@ export async function planReel(week: string, weekMonday: Date, posts: CalendarPo
     if (problems.length) {
       console.warn(`[Reel] script issues: ${problems.join('; ')} — asking for a corrected script`);
       try {
-        const facts = marketFacts(post);
-        const real = facts.length ? `\n\n# The market charts' real rates\n- ${facts.join('\n- ')}\nYou may now say these figures, written exactly so.` : '';
+        const real = realRatesNote(post);
         const retry = `${prompt}\n\n# Your previous script\n${JSON.stringify({ scenes: asWritten(post), caption: post.caption, hashtags: post.hashtags })}\n\nIt has these problems:\n- ${problems.join('\n- ')}${real}\n\nReturn the whole script again. Fix every problem and leave the rest as it is.`;
         const fixed = buildReelPost(week, weekMonday, source, await write(retry));
         const fixedProblems = await checked(fixed, source, weekMonday);

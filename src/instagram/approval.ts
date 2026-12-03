@@ -48,10 +48,10 @@ export function canStillPublish(post: Pick<CalendarPost, 'scheduledAt'>, after: 
   return nextPublishRun(after).getTime() - Date.parse(post.scheduledAt) <= MAX_LATENESS_MS;
 }
 
-export function contentHash(post: Pick<CalendarPost, 'slides' | 'caption' | 'hashtags' | 'altText' | 'reel'>): string {
+export function contentHash(post: Pick<CalendarPost, 'slides' | 'caption' | 'hashtags' | 'altText' | 'reel' | 'discovery'>): string {
   // A Reel's script counts as its text (not its rendered video, which changes when it's made). Feed posts have no
   // "reel" key, so their hashes are unchanged. A market chart's rates aren't text: they're fetched each run, never saved.
-  const content = JSON.stringify({ slides: post.slides, caption: post.caption, hashtags: post.hashtags, altText: post.altText, reel: post.reel && scenesForHash(post.reel.scenes, 'drop') });
+  const content = JSON.stringify({ slides: post.slides, caption: post.caption, hashtags: post.hashtags, altText: post.altText, reel: post.reel && scenesForHash(post.reel.scenes, 'drop'), trial: post.discovery?.graduation });
   return crypto.createHash('sha256').update(content).digest('hex').slice(0, 16);
 }
 

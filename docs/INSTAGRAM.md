@@ -7,10 +7,11 @@ Sunday 16:00 UTC ─ planner ──► pulls insights on recent posts (what got 
                               ► emails last week's report on its own, so it arrives even if planning fails
                               ► Claude Opus 5.5 plans 5 posts for next week
                               ► writes Friday's Reel from one of those carousels (see Reels below)
+                              ► writes Sunday's discovery Reel for non-followers (see Discovery Reels below)
                               ► saves content/instagram/calendar/<week>.json (committed)
                               ► renders every slide, records the Reel, emails the full preview
 
-Mon–Thu + Sat 13:07 ─ publisher ──► renders the post from the calendar JSON
+Daily 13:07 ─ publisher ──► renders the post from the calendar JSON
                                        ► uploads JPEGs to Cloudflare R2
                                        ► publishes via the Instagram API, records permalink
 18:07 daily ─ retry for anything that failed
@@ -34,6 +35,7 @@ It ranks by follows per 1,000 reach once there are 10 follows; before that, by e
 | Thu | single | Trader's Mind | psychology (often a hypothetical scenario) |
 | Sat | carousel | Weekend Review | journaling and weekly review |
 | Fri | Reel | (the source carousel's) | a carousel from that week, retold as a video |
+| Sun | Discovery Reel (trial) | the series for its pillar | one lesson for people who don't follow us yet |
 
 Founder posts ("From the Founder") are first person and use only the founder story in `src/config/zenlot.ts`. Their
 caption is signed "— Otonye, founder of Zenlot" by code (`FOUNDER_SIGN_OFF`). They may show the founder's original
@@ -175,6 +177,39 @@ the on-screen captions, so it works with the sound off.
   visits; the planner sees them labelled as Reels.
 
 To veto a Reel, set its `"status"` to `"skipped"` like any post. To fix a line, edit `reel.scenes[].say`.
+
+## Discovery Reels
+
+Every week, besides Friday's Reel, the planner writes a **discovery Reel**: made for people who have never seen the
+account, and published on Sunday at 13:00 UTC as an Instagram **trial Reel** (`src/instagram/discovery.ts`).
+
+- **Who sees it**: a trial Reel is a normal Reel on the account, shown to non-followers first. It doesn't go to
+  followers' feeds at first. It's a post, not a message: nothing is sent to anyone's inbox.
+- **Graduation**: published with `trial_params: {"graduation_strategy": "SS_PERFORMANCE"}`, so Instagram shares it
+  with followers by itself if it performs well with non-followers. `MANUAL` (share it yourself in the Instagram app)
+  is the other option: set `"discovery": {"graduation": "MANUAL"}` on the post, which sends a fresh preview. Like
+  other Reels it also sends `share_to_feed: true`, so a graduated Reel can show in the Feed tab as well as Reels.
+  Checked against Meta's IG User Media reference and Content Publishing guide (v27.0) on 30 Nov 2026. They don't say
+  how long a trial runs before it graduates, or name any limit on who can post one.
+- **Content**: there's no carousel behind it. One model call writes its slides (4-7, cover first, cta last; no app
+  screens) and its script together, for a cold viewer: a hook in the first scene, one lesson, worked numbers, and a
+  follow ask naming the weekly series for its pillar ("Follow @zenlot_app for more Survival Maths"). It never names
+  Zenlot. It gets every check a Reel gets (font, brand, maths, market events, numbers only from the slides), plus its
+  own (`discoveryRuleIssues`). One retry, then a Reel that still breaks a rule is held like any post. It may ask for
+  the same animated charts and photo backgrounds as the weekly Reel (`chartAndArtGuide` in `reel-script.ts`).
+- **Market charts**: only for an idea marked `"market": true` (a lesson about how a pair really moved), and only
+  with `FRED_API_KEY`. Then its rates are fetched, checked against what the voice and caption say, and credited in
+  the caption, exactly as for the weekly Reel; the retry is told the real figures. Any other discovery Reel that
+  draws one is sent back. Without a key, a market idea is still made, with no market chart, and the email says so.
+- **Topics**: the next unused idea in `content/instagram/discovery-ideas.json`, in file order. The five risk and
+  discipline ideas alternate with three price-movement ones (`"market": true`). Add ideas at the end;
+  never change an id once used. An idea is used once a discovery Reel is made from it, unless you skip that Reel by
+  hand (then it comes back next week). When the list runs out, the planner picks a topic and the plan email says so.
+- **More a week**: each entry in `DISCOVERY_SLOTS` (`src/instagram/calendar.ts`) is one discovery Reel a week. To post
+  two, add a second day, e.g. `{ day: 'wed', hourUtc: 18 }`. Use a day and time with no other post: the post id is
+  `<week>-<day>`, and the planner skips a slot whose day already has a post.
+- **Results**: listed apart from the weekly Reels in the planner's summary, and only compared with each other.
+  Not yet confirmed from a live post: whether Meta's insights show non-follower reach or the trial's graduation.
 
 ## Running locally
 

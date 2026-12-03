@@ -25,7 +25,12 @@ export interface CompleteOptions {
   json?: boolean;
 }
 
-const CLAUDE_MODEL = 'claude-sonnet-4-6';
+// Sonnet 5.5 at low effort: the everyday model for short completions. It always thinks a little (thinking can't be
+// turned off), and its tokenizer counts about 30% more tokens than Sonnet 4.6 for the same text, so a caller's
+// maxTokens (sized for 4.6 without thinking) is raised for Claude: the cap costs nothing unless it's used.
+const CLAUDE_MODEL = 'claude-sonnet-5-5';
+const CLAUDE_EFFORT = 'low';
+const claudeMaxTokens = (maxTokens: number) => Math.max(4096, maxTokens * 2);
 
 const OPENAI_MODELS: Record<Tier, string> = { complex: 'gpt-4o', simple: 'gpt-4o-mini' };
 
@@ -56,12 +61,18 @@ export class LLMChainError extends Error {
 }
 
 async function viaClaude(prompt: string, opts: CompleteOptions): Promise<string> {
-  const message = await claude.messages.create({
+  const message = await claude.beta.messages.create({
     model: CLAUDE_MODEL,
-    max_tokens: opts.maxTokens,
+    max_tokens: claudeMaxTokens(opts.maxTokens),
+    output_config: { effort: CLAUDE_EFFORT },
+    // A policy decline is retried on Anthropic's own fallback model first, as the Instagram writing calls do.
+    betas: ['server-side-fallback-2026-07-01'],
+    fallbacks: 'default',
     messages: [{ role: 'user', content: prompt }],
   });
-  if (message.stop_reason === 'refusal') throw new Error('Claude declined the request');
+  if (message.stop_reason === 'refusal') throw new Error(`Claude declined the request (${message.stop_details?.category ?? 'unknown'})`);
+  // A cut-off answer (often broken JSON) goes to the backups rather than to the caller.
+  if (message.stop_reason === 'max_tokens') throw new Error('Claude ran out of tokens before finishing');
   return message.content.map((b) => (b.type === 'text' ? b.text : '')).join('');
 }
 

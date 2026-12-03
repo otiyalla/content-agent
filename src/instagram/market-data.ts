@@ -98,12 +98,16 @@ export async function fetchSeries(
   }
   const asOf: Record<string, string> = opts.vintage ? { realtime_start: opts.vintage, realtime_end: opts.vintage } : {};
   const body = await fred('/observations', { series_id: series, observation_start: from, observation_end: to, ...asOf }, key, fetchFn, opts);
-  return { series, from, to, ...parseObservations(body), accessed: opts.vintage ?? isoDay(opts.today ?? new Date()) };
+  return { series, from, to, ...parseObservations(body), accessed: opts.vintage ?? fredDay(opts.today ?? new Date()) };
 }
 
 type Scenes = Array<{ chart?: { kind?: string; pair?: string; from?: string; to?: string; vintage?: string; data?: MarketSeries } }>;
 
-const isoDay = (d: Date) => d.toISOString().slice(0, 10);
+/**
+ * The day it is for FRED (YYYY-MM-DD), in St. Louis: its "today", and so the latest vintage it accepts. Until
+ * midnight there, it's still yesterday for FRED after midnight UTC.
+ */
+const fredDay = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
 
 /**
  * A vintage that can hold the chart's period: a real day, not in the future, and far enough after the period's
@@ -122,7 +126,7 @@ async function fetchMissing(scenes: Scenes, opts: FetchOpts): Promise<{ problems
   const problems: string[] = [];
   let fetched = 0;
   let dated = 0;
-  const today = isoDay(opts.today ?? new Date());
+  const today = fredDay(opts.today ?? new Date());
   const key = opts.key ?? env.FRED_API_KEY;
   for (const [i, scene] of scenes.entries()) {
     const c = scene.chart;
@@ -191,7 +195,7 @@ export async function refreshMarketData(
     scenes.find((s) => s.chart?.kind === 'market' && isMarketPair(s.chart.pair ?? '') && MARKET_PAIRS[s.chart.pair as keyof typeof MARKET_PAIRS] === series && s.chart.vintage)?.chart?.vintage;
   const redated = drawn.some((series) => vintage(series) !== undefined && vintage(series) !== cited[series]);
   if (redated || drawn.join() !== creditedSeries(post.caption).join()) {
-    const today = isoDay(opts.today ?? new Date());
+    const today = fredDay(opts.today ?? new Date());
     post.caption = withMarketCredit(post.caption, drawn.map((series) => ({ series, accessed: vintage(series) ?? cited[series] ?? today })));
     credited = true;
   }

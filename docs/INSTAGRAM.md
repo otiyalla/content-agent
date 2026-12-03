@@ -5,7 +5,7 @@ Plans, designs and publishes Zenlot's Instagram feed every week.
 ```
 Sunday 16:00 UTC ─ planner ──► pulls insights on recent posts (what got saved/shared)
                               ► emails last week's report on its own, so it arrives even if planning fails
-                              ► Claude Opus 5.5 plans 5 posts for next week
+                              ► GPT-6.2 Sol plans 5 posts for next week (Claude Opus 5.5 if OpenAI fails)
                               ► writes Friday's Reel from one of those carousels (see Reels below)
                               ► writes Sunday's discovery Reel for non-followers (see Discovery Reels below)
                               ► saves content/instagram/calendar/<week>.json (committed)
@@ -291,16 +291,23 @@ Follow [GO-LIVE.md](GO-LIVE.md): run the `golive-check` job, clear every ❌, re
 
 ## LLM failover
 
-Every agent uses the same chain (`src/services/llm-providers.ts`): **Claude → OpenAI → xAI Grok**.
+Every agent uses the same chain (`src/services/llm-providers.ts`): **OpenAI → Claude → xAI Grok**.
 Providers without a key are skipped. Each hop is logged as `[LLM_FALLBACK]` in the Action logs.
-The Instagram planner uses Claude Opus 5.5 with schema-enforced output; backups return JSON that is
-validated against the same schema before it is accepted.
+
+| Job | OpenAI (primary) | Claude (backup) |
+|---|---|---|
+| Week plan, Reel and discovery scripts | GPT-6.2 Sol (`OPENAI_MODEL_WRITING`) | Opus 5.5, schema-enforced output |
+| Posts, Reddit replies, comment triage, pain-point analysis | GPT-6.1 Terra (`OPENAI_MODEL`) | Sonnet 5.5, low effort |
+| Search queries, scores | GPT-6 Luna (`OPENAI_MODEL_SIMPLE`) | Haiku 5.5, low effort |
+
+The OpenAI model IDs default to `gpt-6.2-sol`, `gpt-6.1-terra` and `gpt-6-luna`; set the variables above to
+change them. OpenAI and Grok return JSON that is validated against the same schema before it is accepted.
 
 Product facts used by every prompt live in `src/config/zenlot.ts` (from info.zenlot.net). Update it when the app changes.
 
 ## Costs
 
-- Claude Opus 5.5: one planning call per week (~3k in / ~10k out tokens): well under $1/month.
+- GPT-6.2 Sol ($2 / $10 per 1M tokens): one planning call per week (~3k in / ~10k out tokens): well under $1/month.
 - R2: free tier (10 GB storage, no egress fees). About 25 images/week ≈ 5 MB.
 - GitHub Actions: about 22 short runs/week. Plan and publish runs install ffmpeg (about a minute) when the image lacks it.
 - Reels: one voice recording a week (about 150 words) plus Whisper timings and the script call: a few cents a week.

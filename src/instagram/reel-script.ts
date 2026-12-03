@@ -2,7 +2,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import * as z from 'zod/v4';
 import { env } from '../config/env';
-import { backupSteps, runChain } from '../services/llm-providers';
+import { backupSteps, openAIFirst, runChain } from '../services/llm-providers';
 import { REEL_SLOT, slotTime } from './calendar';
 import { qaPost } from './qa';
 import { MARKET_LAG_DAYS, MARKET_PAIRS, attachMarketData, withMarketCredit, type MarketSeries } from './market-data';
@@ -136,14 +136,14 @@ async function scriptWithClaude(prompt: string): Promise<ReelScript> {
   return response.parsed_output;
 }
 
-/** Claude, then OpenAI and Grok (JSON validated against the same schema). */
+/** OpenAI (GPT-6.2 Sol), then Claude Opus 5.5, then Grok (JSON validated against the same schema). */
 export function writeScript(prompt: string): Promise<ReelScript> {
   const schema = JSON.stringify(z.toJSONSchema(ReelScriptSchema));
-  const backups = backupSteps(`${prompt}\n\nReturn ONLY a JSON object matching this JSON Schema:\n${schema}`, { maxTokens: 6000, tier: 'complex', json: true }).map((step) => ({
+  const backups = backupSteps(`${prompt}\n\nReturn ONLY a JSON object matching this JSON Schema:\n${schema}`, { maxTokens: 6000, tier: 'writing', json: true }).map((step) => ({
     name: step.name,
     run: async () => ReelScriptSchema.parse(JSON.parse((await step.run()).match(/\{[\s\S]*\}/)?.[0] ?? '{}')),
   }));
-  return runChain<ReelScript>('writeReelScript', [{ name: 'anthropic', run: () => scriptWithClaude(prompt) }, ...backups]);
+  return runChain<ReelScript>('writeReelScript', openAIFirst({ name: 'anthropic', run: () => scriptWithClaude(prompt) }, backups));
 }
 
 /** The real figures behind each market chart, for a corrected script (the first one was written without them). */

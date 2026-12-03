@@ -4,7 +4,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import * as z from 'zod/v4';
 import { env } from '../config/env';
-import { backupSteps, runChain } from '../services/llm-providers';
+import { backupSteps, openAIFirst, runChain } from '../services/llm-providers';
 import { DISCOVERY_SLOTS, WEEKLY_SLOTS, slotTime, type Slot } from './calendar';
 import { qaPost } from './qa';
 import { attachMarketData } from './market-data';
@@ -155,14 +155,14 @@ async function writeWithClaude(prompt: string): Promise<DiscoveryReel> {
   return response.parsed_output;
 }
 
-/** Claude, then OpenAI and Grok (JSON validated against the same schema). */
+/** OpenAI (GPT-6.2 Sol), then Claude Opus 5.5, then Grok (JSON validated against the same schema). */
 export function writeDiscovery(prompt: string): Promise<DiscoveryReel> {
   const schema = JSON.stringify(z.toJSONSchema(DiscoveryReelSchema));
-  const backups = backupSteps(`${prompt}\n\nReturn ONLY a JSON object matching this JSON Schema:\n${schema}`, { maxTokens: 8000, tier: 'complex', json: true }).map((step) => ({
+  const backups = backupSteps(`${prompt}\n\nReturn ONLY a JSON object matching this JSON Schema:\n${schema}`, { maxTokens: 8000, tier: 'writing', json: true }).map((step) => ({
     name: step.name,
     run: async () => DiscoveryReelSchema.parse(JSON.parse((await step.run()).match(/\{[\s\S]*\}/)?.[0] ?? '{}')),
   }));
-  return runChain<DiscoveryReel>('writeDiscoveryReel', [{ name: 'anthropic', run: () => writeWithClaude(prompt) }, ...backups]);
+  return runChain<DiscoveryReel>('writeDiscoveryReel', openAIFirst({ name: 'anthropic', run: () => writeWithClaude(prompt) }, backups));
 }
 
 /** The discovery Reel as a calendar post of its own. */

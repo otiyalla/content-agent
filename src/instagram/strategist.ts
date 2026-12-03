@@ -2,7 +2,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import * as z from 'zod/v4';
 import { env } from '../config/env';
-import { backupSteps, runChain } from '../services/llm-providers';
+import { backupSteps, openAIFirst, runChain } from '../services/llm-providers';
 import { FOUNDER_SIGN_OFF, ZENLOT_PRODUCT } from '../config/zenlot';
 import { screensForPrompt } from './screens';
 import { qaPost } from './qa';
@@ -538,11 +538,11 @@ async function planWithClaude(prompt: string): Promise<WeekPlan> {
   return response.parsed_output;
 }
 
-/** Backup path (OpenAI, then Grok): JSON mode + schema in the prompt, validated with zod. */
+/** OpenAI (GPT-6.2 Sol, first) and Grok (last): JSON mode + schema in the prompt, validated with zod. */
 function backupPlanSteps(prompt: string) {
   const schema = JSON.stringify(z.toJSONSchema(WeekPlanSchema));
   const fullPrompt = `${prompt}\n\nReturn ONLY a JSON object matching this JSON Schema:\n${schema}`;
-  return backupSteps(fullPrompt, { maxTokens: 16000, tier: 'complex', json: true }).map((step) => ({
+  return backupSteps(fullPrompt, { maxTokens: 16000, tier: 'writing', json: true }).map((step) => ({
     name: step.name,
     run: async () => {
       const text = await step.run();
@@ -553,7 +553,7 @@ function backupPlanSteps(prompt: string) {
 }
 
 function plan(prompt: string): Promise<WeekPlan> {
-  return runChain('planInstagramWeek', [{ name: 'anthropic', run: () => planWithClaude(prompt) }, ...backupPlanSteps(prompt)]);
+  return runChain('planInstagramWeek', openAIFirst({ name: 'anthropic', run: () => planWithClaude(prompt) }, backupPlanSteps(prompt)));
 }
 
 /** The retry sees the plan it's correcting, so it fixes the problems instead of writing five new posts. */

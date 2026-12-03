@@ -196,8 +196,13 @@ account, and published on Sunday at 13:00 UTC as an Instagram **trial Reel** (`s
   follow ask naming the weekly series for its pillar ("Follow @zenlot_app for more Survival Maths"). It never names
   Zenlot. It gets every check a Reel gets (font, brand, maths, market events, numbers only from the slides), plus its
   own (`discoveryRuleIssues`). One retry, then a Reel that still breaks a rule is held like any post. It may ask for
-  the same animated charts and photo backgrounds as the weekly Reel (`CHART_AND_ART_GUIDE` in `reel-script.ts`).
-- **Topics**: the next unused idea in `content/instagram/discovery-ideas.json`, in file order. Add ideas at the end;
+  the same animated charts and photo backgrounds as the weekly Reel (`chartAndArtGuide` in `reel-script.ts`).
+- **Market charts**: only for an idea marked `"market": true` (a lesson about how a pair really moved), and only
+  with `FRED_API_KEY`. Then its rates are fetched, checked against what the voice and caption say, and credited in
+  the caption, exactly as for the weekly Reel; the retry is told the real figures. Any other discovery Reel that
+  draws one is sent back. Without a key, a market idea is still made, with no market chart, and the email says so.
+- **Topics**: the next unused idea in `content/instagram/discovery-ideas.json`, in file order. The five risk and
+  discipline ideas alternate with three price-movement ones (`"market": true`). Add ideas at the end;
   never change an id once used. An idea is used once a discovery Reel is made from it, unless you skip that Reel by
   hand (then it comes back next week). When the list runs out, the planner picks a topic and the plan email says so.
 - **More a week**: each entry in `DISCOVERY_SLOTS` (`src/instagram/calendar.ts`) is one discovery Reel a week. To post

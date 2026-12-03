@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { contentHash } from '../src/instagram/approval';
+import { env } from '../src/config/env';
+import { FRED_NOTICE, attachMarketData } from '../src/instagram/market-data';
 import { DISCOVERY_SLOTS, REEL_SLOT, WEEKLY_SLOTS, loadCalendar } from '../src/instagram/calendar';
 import { buildDiscoveryPost, discoveryProblems, discoveryPrompt, discoveryRuleIssues, loadIdeas, planDiscoveryReels, unusedIdeas, type DiscoveryIdea } from '../src/instagram/discovery';
 import { performanceSummary } from '../src/instagram/strategist';
@@ -20,7 +22,7 @@ const IDEAS: DiscoveryIdea[] = [
 const post = (o: Partial<DiscoveryReel> = {}, idea: DiscoveryIdea | null = IDEAS[0]) => buildDiscoveryPost('2026-W50', MONDAY, SUNDAY, { ...sampleDiscovery(), ...o }, idea);
 // The full checks render every slide and frame, which takes a lot of memory per call. The planning tests use the
 // discovery rules alone; the full checks run on the sample once, and once to show they're wired in.
-const rulesOnly = async (p: CalendarPost, others: CalendarPost[]) => discoveryRuleIssues(p, others);
+const rulesOnly = async (p: CalendarPost, others: CalendarPost[], _w: Date, opts: { market?: boolean } = {}) => discoveryRuleIssues(p, others, opts);
 
 test('one discovery Reel a week, on Sunday, on a day of its own', () => {
   assert.deepEqual(DISCOVERY_SLOTS, [{ day: 'sun', hourUtc: 13 }]);
@@ -29,9 +31,14 @@ test('one discovery Reel a week, on Sunday, on a day of its own', () => {
   assert.equal(new Set(DISCOVERY_SLOTS.map((s) => s.day)).size, DISCOVERY_SLOTS.length);
 });
 
-test('the ideas file starts with the five owner topics, ids unique', () => {
+test('the ideas file: the five owner topics with three price-movement ones in between, ids unique', () => {
   const ideas = loadIdeas();
-  assert.deepEqual(ideas.map((i) => i.id), ['three-risk-mistakes', 'lot-size-over-entry', 'profitable-trades-not-trader', 'five-losses-account', 'how-disciplined-traders-journal']);
+  assert.deepEqual(ideas.map((i) => i.id), [
+    'three-risk-mistakes', 'how-far-a-pair-moves', 'lot-size-over-entry', 'trend-vs-range',
+    'profitable-trades-not-trader', 'months-going-nowhere', 'five-losses-account', 'how-disciplined-traders-journal',
+  ]);
+  assert.deepEqual(ideas.filter((i) => i.market).map((i) => i.id), ['how-far-a-pair-moves', 'trend-vs-range', 'months-going-nowhere']);
+  assert.equal(new Set(ideas.map((i) => i.id)).size, ideas.length);
   assert.ok(ideas.every((i) => i.angle.length > 0));
 });
 
@@ -207,4 +214,57 @@ test('discovery Reels draw no market charts: their rates would never be fetched,
   const scenes = sampleDiscovery().scenes.map((s, i) => ({ ...s, chart: i === 2 ? market : none }));
   assert.ok(discoveryRuleIssues(post({ scenes }), []).some((p) => /no market charts/.test(p)));
   assert.ok(!discoveryRuleIssues(post(), []).some((p) => /market/.test(p)));
+});
+
+const NONE = { kind: 'none' as const, risks: [], trades: 0, losses: [], bars: [], winRate: 0, reward: 0, pair: '', from: '', to: '', trend: 'none' as const };
+const EURUSD = { ...NONE, kind: 'market' as const, pair: 'EUR/USD', from: '2025-01-06', to: '2025-03-28', trend: 'up' as const };
+const PAIR_IDEA: DiscoveryIdea = { id: 'how-far-a-pair-moves', idea: 'How far can a currency pair really move in a week?', angle: '', market: true };
+const withMarket = (): DiscoveryReel => ({ ...sampleDiscovery(), scenes: sampleDiscovery().scenes.map((s, i) => ({ ...s, chart: i === 2 ? EURUSD : NONE })) });
+
+test('a price-movement idea may draw market charts; the others may not', () => {
+  assert.match(discoveryPrompt(PAIR_IDEA, [], { market: true }), /"market": real daily exchange rates/);
+  assert.match(discoveryPrompt(PAIR_IDEA, [], { market: true }), /Show it with real market charts/);
+  assert.match(discoveryPrompt(IDEAS[0], [], { market: false }), /Never use kind "market"/);
+  // No FRED key in tests, so even a market idea gets no market charts by default.
+  assert.match(discoveryPrompt(PAIR_IDEA, []), /Never use kind "market"/);
+  const p = post({ scenes: withMarket().scenes }, PAIR_IDEA);
+  assert.deepEqual(discoveryRuleIssues(p, [], { market: true }).filter((i) => /market/.test(i)), []);
+  assert.ok(discoveryRuleIssues(p, []).some((i) => /no market charts/.test(i)));
+});
+
+test("planning a price-movement Reel: its rates are fetched and credited, and without a key it's planned without them", async () => {
+  // Without a key: planned as usual, no fetch, and the email says it has no market chart.
+  let fetches = 0;
+  const attach = async (scenes: Parameters<typeof attachMarketData>[0]) => {
+    fetches++;
+    for (const s of scenes) if (s.chart?.kind === 'market') s.chart.data = { series: 'DEXUSEU', from: s.chart.from!, to: s.chart.to!, dates: ['2025-01-06', '2025-03-28'], values: [1.03, 1.08], accessed: '2026-12-01' };
+    return [] as string[];
+  };
+  const plain = await planDiscoveryReels('2026-W50', MONDAY, [], [], { check: rulesOnly, attach, ideas: [PAIR_IDEA], write: async () => sampleDiscovery() });
+  assert.equal(fetches, 0);
+  assert.equal(plain.posts[0].status, 'scheduled', plain.posts[0].held?.join());
+  assert.ok(plain.warnings.some((w) => /no FRED_API_KEY, so it has no market chart/.test(w)));
+
+  const was = env.FRED_API_KEY;
+  (env as { FRED_API_KEY?: string }).FRED_API_KEY = 'k';
+  try {
+    let asked = '';
+    const planned = await planDiscoveryReels('2026-W50', MONDAY, [], [], { check: rulesOnly, attach, ideas: [PAIR_IDEA], write: async (prompt) => ((asked = prompt), withMarket()) });
+    assert.match(asked, /"market": real daily exchange rates/);
+    assert.equal(fetches, 1);
+    const p = planned.posts[0];
+    assert.equal(p.status, 'scheduled', p.held?.join());
+    assert.deepEqual(p.reel!.scenes[2].chart?.data?.values, [1.03, 1.08]);
+    assert.ok(p.caption.endsWith(FRED_NOTICE), 'the caption credits FRED');
+    assert.deepEqual(planned.warnings, []);
+
+    // A non-market idea that draws one anyway is sent back, even with a key, and never fetched.
+    fetches = 0;
+    const other = await planDiscoveryReels('2026-W50', MONDAY, [], [], { check: rulesOnly, attach, ideas: IDEAS, write: async () => withMarket() });
+    assert.equal(fetches, 0);
+    assert.equal(other.posts[0].status, 'skipped');
+    assert.ok(other.posts[0].held!.some((h) => /no market charts/.test(h)));
+  } finally {
+    (env as { FRED_API_KEY?: string }).FRED_API_KEY = was;
+  }
 });

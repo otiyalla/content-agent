@@ -7,7 +7,8 @@ import { env } from '../config/env';
 import { backupSteps, runChain } from '../services/llm-providers';
 import { DISCOVERY_SLOTS, WEEKLY_SLOTS, slotTime, type Slot } from './calendar';
 import { qaPost } from './qa';
-import { chartAndArtGuide, reelArt, storedScenes } from './reel-script';
+import { attachMarketData } from './market-data';
+import { asWritten, chartAndArtGuide, creditMarketData, realRatesNote, reelArt, storedScenes } from './reel-script';
 import { BRAND_BRIEF, withFollowAsk } from './strategist';
 import { topicsForPrompt } from './taxonomy';
 import { DiscoveryReelSchema, type CalendarPost, type DiscoveryReel, type TrialGraduation } from './types';
@@ -38,13 +39,18 @@ export interface DiscoveryIdea {
   id: string;
   idea: string;
   angle: string;
+  /** A lesson about how a pair really moved: its Reel may draw real market charts (FRED rates). */
+  market?: boolean;
 }
+
+/** Whether a discovery Reel may draw market charts: only for a market idea, and only with a FRED key to fetch them. */
+export const marketAllowed = (idea: DiscoveryIdea | null): boolean => !!idea?.market && !!env.FRED_API_KEY;
 
 export function loadIdeas(file = IDEAS_FILE): DiscoveryIdea[] {
   if (!fs.existsSync(file)) return [];
   const ideas = (JSON.parse(fs.readFileSync(file, 'utf8')) as { ideas?: unknown }).ideas;
   if (!Array.isArray(ideas)) throw new Error(`${path.basename(file)} has no list of ideas`);
-  return ideas.filter((i): i is DiscoveryIdea => typeof i?.id === 'string' && typeof i?.idea === 'string' && i.idea.trim() !== '').map((i) => ({ ...i, angle: i.angle ?? '' }));
+  return ideas.filter((i): i is DiscoveryIdea => typeof i?.id === 'string' && typeof i?.idea === 'string' && i.idea.trim() !== '').map((i) => ({ ...i, angle: i.angle ?? '', market: i.market === true }));
 }
 
 /**
@@ -62,7 +68,9 @@ export function seriesFor(pillar: CalendarPost['pillar']): string {
   return WEEKLY_SLOTS.find((s) => s.pillars.includes(pillar))?.series ?? 'Survival Maths';
 }
 
-export function discoveryPrompt(idea: DiscoveryIdea | null, recent: CalendarPost[]): string {
+/** The prompt for one discovery Reel. Market charts are offered only for a market idea with a FRED key (`opts` overrides). */
+export function discoveryPrompt(idea: DiscoveryIdea | null, recent: CalendarPost[], opts: { market?: boolean; today?: Date } = {}): string {
+  const market = opts.market ?? marketAllowed(idea);
   const series = [...new Set(WEEKLY_SLOTS.filter((s) => !s.pillars.includes('product')).map((s) => `${s.series} (${s.pillars.join(', ')})`))].join('; ');
   const earlier = recent
     .filter((p) => p.discovery)
@@ -72,7 +80,13 @@ export function discoveryPrompt(idea: DiscoveryIdea | null, recent: CalendarPost
   const topic = idea
     ? `# The topic
 ${idea.idea}
-${idea.angle ? `Angle: ${idea.angle}` : ''}`
+${idea.angle ? `Angle: ${idea.angle}` : ''}${
+        market
+          ? `
+Show it with real market charts (kind "market", see below) on the slides about how the pair moved: past periods
+only, told as what happened, never what comes next. Every other figure is an illustrative example, as usual.`
+          : ''
+      }`
     : `# The topic
 Choose one yourself: a single, concrete risk or discipline lesson a stranger can learn in 40 seconds. It must be
 different from these earlier discovery Reels:
@@ -83,7 +97,7 @@ work cold: no "as we covered", no series in-jokes, no assumed context. It earns 
 fast. You write its slides (the visuals, laid out 9:16) and the voiceover script together.
 ${BRAND_BRIEF}
 For a discovery Reel: never name Zenlot or the app in the slides or script. The caption ends with a follow ask
-(added for you if missing). No market event, date or news.
+(added for you if missing). No market event, date or news${market ? ' (a market chart\'s past period is the one exception)' : ''}.
 
 ${topic}
 
@@ -114,7 +128,7 @@ Layouts allowed: cover, point, stat, list, mythfact, quote, cta. Every slide has
 - The last scene asks them to follow and ends with "Educational, not financial advice."
 - cards: only for a slide whose body compares figures its title doesn't show. Up to 2 per scene: label under
   6 words, value copied from the slide. Otherwise [].
-${chartAndArtGuide({ market: false })}
+${chartAndArtGuide({ market, today: opts.today })}
 
 # Caption and tags
 - caption: line 1 is a new hook under 125 characters; 40-120 words in short paragraphs; one extra insight; a follow
@@ -186,12 +200,12 @@ export function buildDiscoveryPost(week: string, weekMonday: Date, slot: Pick<Sl
 const norm = (s: string) => s.normalize('NFC').replace(/\s+/g, ' ').trim().toLowerCase();
 
 /** Everything that stops a discovery Reel from publishing as it is: every post's checks, then its own rules. */
-export async function discoveryProblems(post: CalendarPost, others: CalendarPost[], weekStart: Date): Promise<string[]> {
-  return [...new Set([...(await qaPost(post, { fix: true, weekStart })).blocking, ...discoveryRuleIssues(post, others)])];
+export async function discoveryProblems(post: CalendarPost, others: CalendarPost[], weekStart: Date, opts: { market?: boolean } = {}): Promise<string[]> {
+  return [...new Set([...(await qaPost(post, { fix: true, weekStart })).blocking, ...discoveryRuleIssues(post, others, opts)])];
 }
 
 /** The rules only a discovery Reel has: its shape, no selling, and a caption of its own. */
-export function discoveryRuleIssues(post: CalendarPost, others: CalendarPost[]): string[] {
+export function discoveryRuleIssues(post: CalendarPost, others: CalendarPost[], opts: { market?: boolean } = {}): string[] {
   const problems: string[] = [];
   const { slides } = post;
   if (slides.length < 4 || slides.length > 7) problems.push(`discovery Reel has ${slides.length} slides; it needs 4 to 7`);
@@ -199,8 +213,10 @@ export function discoveryRuleIssues(post: CalendarPost, others: CalendarPost[]):
   if (slides[slides.length - 1]?.layout !== 'cta') problems.push('discovery Reel must end on a cta slide');
   const odd = [...new Set(slides.map((s) => s.layout).filter((l) => !DISCOVERY_LAYOUTS.has(l)))];
   if (odd.length) problems.push(`discovery Reel uses ${odd.join(', ')}; only ${[...DISCOVERY_LAYOUTS].join(', ')} work in it`);
-  // Its rates would never be fetched, checked or credited here (that's reel-script.ts's job for the weekly Reel).
-  if ((post.reel?.scenes ?? []).some((s) => s.chart?.kind === 'market')) problems.push('discovery Reels draw no market charts; use another chart or none');
+  // Only a market idea's Reel draws real rates (fetched, checked and credited by planDiscoveryReels).
+  if (!opts.market && (post.reel?.scenes ?? []).some((s) => s.chart?.kind === 'market')) {
+    problems.push("this discovery Reel draws no market charts (only a market idea's does); use another chart or none");
+  }
   // It's for strangers: teaching only. The follow ask's @zenlot_app is the one mention allowed.
   const said = [...slides.flatMap((s) => [s.kicker, s.title, s.body, s.stat, ...s.items]), ...(post.reel?.scenes ?? []).map((s) => s.say), post.caption.replace(/@zenlot_app/gi, '')];
   if (said.some((t) => /\bzenlot\b/i.test(t))) problems.push('discovery Reel names Zenlot; it only teaches (the caption\'s "Follow @zenlot_app" is added for you)');
@@ -230,11 +246,14 @@ export async function planDiscoveryReels(
     ideas?: DiscoveryIdea[];
     slots?: Array<Pick<Slot, 'day' | 'hourUtc'>>;
     check?: typeof discoveryProblems;
+    /** Fetches each market chart's rates (attachMarketData); tests pass a fake. */
+    attach?: typeof attachMarketData;
   } = {},
 ): Promise<PlannedDiscovery> {
   const write = opts.write ?? writeDiscovery;
   const check = opts.check ?? discoveryProblems;
   const slots = opts.slots ?? DISCOVERY_SLOTS;
+  const attach = opts.attach ?? attachMarketData;
   const out: CalendarPost[] = [];
   const warnings: string[] = [];
   let ideas: DiscoveryIdea[];
@@ -253,18 +272,26 @@ export async function planDiscoveryReels(
     const idea = ideas.shift() ?? null;
     if (!idea) warnings.push(`The discovery ideas list has run out, so the planner chose the ${slot.day} discovery Reel's topic. Add ideas to content/instagram/discovery-ideas.json.`);
     try {
-      const prompt = discoveryPrompt(idea, [...history, ...out]);
+      const market = marketAllowed(idea);
+      if (idea?.market && !market) warnings.push(`The ${slot.day} discovery Reel ("${idea.id}") is about how a pair moved, but there's no FRED_API_KEY, so it has no market chart.`);
+      const prompt = discoveryPrompt(idea, [...history, ...out], { market });
       const others = [...weekPosts, ...out];
+      // As for the weekly Reel: market charts get their rates and the caption its FRED credit before the checks.
+      const checked = async (p: CalendarPost) => {
+        const fetched = market ? await attach(p.reel!.scenes) : [];
+        if (market) creditMarketData(p);
+        return [...new Set([...fetched, ...(await check(p, others, weekMonday, { market }))])];
+      };
       let post = buildDiscoveryPost(week, weekMonday, slot, await write(prompt), idea);
-      let problems = await check(post, others, weekMonday);
+      let problems = await checked(post);
       if (problems.length) {
         console.warn(`[Discovery] ${post.id} issues: ${problems.join('; ')} — asking for a corrected version`);
         try {
           const art = post.reel!.art && { hook: post.reel!.art.hook.prompt, rest: post.reel!.art.rest.prompt };
-          const previous = { pillar: post.pillar, topic: post.topic, topicId: post.topicId, hookType: post.hookType, slides: post.slides, scenes: post.reel!.scenes, art, caption: post.caption, hashtags: post.hashtags, altText: post.altText };
-          const retry = `${prompt}\n\n# Your previous version\n${JSON.stringify(previous)}\n\nIt has these problems:\n- ${problems.join('\n- ')}\n\nReturn the whole Reel again. Fix every problem and leave the rest as it is.`;
+          const previous = { pillar: post.pillar, topic: post.topic, topicId: post.topicId, hookType: post.hookType, slides: post.slides, scenes: asWritten(post), art, caption: post.caption, hashtags: post.hashtags, altText: post.altText };
+          const retry = `${prompt}\n\n# Your previous version\n${JSON.stringify(previous)}\n\nIt has these problems:\n- ${problems.join('\n- ')}${realRatesNote(post)}\n\nReturn the whole Reel again. Fix every problem and leave the rest as it is.`;
           const fixed = buildDiscoveryPost(week, weekMonday, slot, await write(retry), idea);
-          const fixedProblems = await check(fixed, others, weekMonday);
+          const fixedProblems = await checked(fixed);
           if (fixedProblems.length <= problems.length) [post, problems] = [fixed, fixedProblems];
         } catch (err) {
           console.warn(`[Discovery] correction failed, keeping the first version: ${err instanceof Error ? err.message : err}`);

@@ -147,7 +147,7 @@ export function writeScript(prompt: string): Promise<ReelScript> {
 }
 
 /** The real figures behind each market chart, for a corrected script (the first one was written without them). */
-function marketFacts(post: CalendarPost): string[] {
+export function marketFacts(post: CalendarPost): string[] {
   return (post.reel?.scenes ?? []).flatMap((scene, i) => {
     const chart = sceneChart(scene);
     const d = chart?.kind === 'market' ? chart.data : undefined;
@@ -160,8 +160,14 @@ function marketFacts(post: CalendarPost): string[] {
   });
 }
 
+/** For a corrected script: the market charts' real figures, which it may now say (empty without any). */
+export function realRatesNote(post: CalendarPost): string {
+  const facts = marketFacts(post);
+  return facts.length ? `\n\n# The market charts' real rates\n- ${facts.join('\n- ')}\nYou may now say these figures, written exactly so.` : '';
+}
+
 /** The script as the model wrote it, without the rates the code stored on its charts. */
-const asWritten = (post: CalendarPost) => (post.reel?.scenes ?? []).map((scene) => (scene.chart?.data ? { ...scene, chart: { ...scene.chart, data: undefined } } : scene));
+export const asWritten = (post: CalendarPost) => (post.reel?.scenes ?? []).map((scene) => (scene.chart?.data ? { ...scene, chart: { ...scene.chart, data: undefined } } : scene));
 
 /**
  * The caption with a citation for each series the Reel draws (with the day its rates were fetched) and FRED's
@@ -257,8 +263,7 @@ export async function planReel(week: string, weekMonday: Date, posts: CalendarPo
     if (problems.length) {
       console.warn(`[Reel] script issues: ${problems.join('; ')} — asking for a corrected script`);
       try {
-        const facts = marketFacts(post);
-        const real = facts.length ? `\n\n# The market charts' real rates\n- ${facts.join('\n- ')}\nYou may now say these figures, written exactly so.` : '';
+        const real = realRatesNote(post);
         const retry = `${prompt}\n\n# Your previous script\n${JSON.stringify({ scenes: asWritten(post), caption: post.caption, hashtags: post.hashtags })}\n\nIt has these problems:\n- ${problems.join('\n- ')}${real}\n\nReturn the whole script again. Fix every problem and leave the rest as it is.`;
         const fixed = buildReelPost(week, weekMonday, source, await write(retry));
         const fixedProblems = await checked(fixed, source, weekMonday);

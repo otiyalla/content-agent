@@ -119,6 +119,32 @@
           "https://social.zenlot.net/instagram/2026-W49/2026-W49-mon/8-b7102cd5015c.jpg"
         ],
         "storyMediaId": "18000205704022495"
+      },
+      "insights": {
+        "fetchedAt": "2026-12-03T13:07:46.999Z",
+        "reach": 2,
+        "saved": 0,
+        "shares": 0,
+        "likes": 1,
+        "comments": 0,
+        "views": 6,
+        "follows": 0,
+        "profileVisits": 0,
+        "linkTaps": 0
+      },
+      "insightSnapshots": {
+        "48h": {
+          "fetchedAt": "2026-12-03T13:07:46.999Z",
+          "reach": 2,
+          "saved": 0,
+          "shares": 0,
+          "likes": 1,
+          "comments": 0,
+          "views": 6,
+          "follows": 0,
+          "profileVisits": 0,
+          "linkTaps": 0
+        }
       }
     },
     {
@@ -306,8 +332,8 @@
       "series": "Trader's Mind",
       "rationale": "This is the week's single clearly labelled hypothetical, in its natural home. The only question layout this week, chosen to test interactive engagement, since there is not enough data yet. It avoids repeating the earlier losing-streak angle by focusing on the decision after losses.",
       "previewHash": "92cc4055308fb636",
-      "previewRenderHash": "e0050ff8342b1522",
-      "previewedAt": "2026-11-29T16:07:47.107Z"
+      "previewRenderHash": "9d79c0f587a26aa9",
+      "previewedAt": "2026-12-03T13:07:43.404Z"
     },
     {
       "id": "2026-W49-sat",

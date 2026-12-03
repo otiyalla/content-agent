@@ -407,7 +407,7 @@
         ]
       },
       "insights": {
-        "fetchedAt": "2026-11-29T22:19:11.676Z",
+        "fetchedAt": "2026-12-03T13:07:45.481Z",
         "reach": 11,
         "saved": 0,
         "shares": 0,
@@ -427,6 +427,18 @@
           "likes": 4,
           "comments": 0,
           "views": 17,
+          "follows": 0,
+          "profileVisits": 0,
+          "linkTaps": 0
+        },
+        "7d": {
+          "fetchedAt": "2026-12-03T13:07:45.481Z",
+          "reach": 11,
+          "saved": 0,
+          "shares": 0,
+          "likes": 5,
+          "comments": 0,
+          "views": 18,
           "follows": 0,
           "profileVisits": 0,
           "linkTaps": 0

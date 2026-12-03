@@ -187,6 +187,32 @@
         "imageUrls": [
           "https://social.zenlot.net/instagram/2026-W49/2026-W49-tue/1-ef4eea387af7.jpg"
         ]
+      },
+      "insights": {
+        "fetchedAt": "2026-12-03T18:23:30.266Z",
+        "reach": 2,
+        "saved": 0,
+        "shares": 0,
+        "likes": 2,
+        "comments": 0,
+        "views": 7,
+        "follows": 0,
+        "profileVisits": 0,
+        "linkTaps": 0
+      },
+      "insightSnapshots": {
+        "48h": {
+          "fetchedAt": "2026-12-03T18:23:30.266Z",
+          "reach": 2,
+          "saved": 0,
+          "shares": 0,
+          "likes": 2,
+          "comments": 0,
+          "views": 7,
+          "follows": 0,
+          "profileVisits": 0,
+          "linkTaps": 0
+        }
       }
     },
     {
@@ -299,7 +325,7 @@
     {
       "id": "2026-W49-thu",
       "scheduledAt": "2026-12-03T13:00:00.000Z",
-      "status": "scheduled",
+      "status": "published",
       "pillar": "psychology",
       "topic": "Hypothetical: two 1% losses in a day, then an off-plan setup appears; what do you do?",
       "topicId": "discipline",
@@ -333,7 +359,15 @@
       "rationale": "This is the week's single clearly labelled hypothetical, in its natural home. The only question layout this week, chosen to test interactive engagement, since there is not enough data yet. It avoids repeating the earlier losing-streak angle by focusing on the decision after losses.",
       "previewHash": "92cc4055308fb636",
       "previewRenderHash": "9d79c0f587a26aa9",
-      "previewedAt": "2026-12-03T13:07:43.404Z"
+      "previewedAt": "2026-12-03T13:07:43.404Z",
+      "published": {
+        "mediaId": "18172892155473568",
+        "permalink": "https://www.instagram.com/p/Dgfw7GCoBq6/",
+        "publishedAt": "2026-12-03T18:23:30.263Z",
+        "imageUrls": [
+          "https://social.zenlot.net/instagram/2026-W49/2026-W49-thu/1-3249ac5754e6.jpg"
+        ]
+      }
     },
     {
       "id": "2026-W49-sat",

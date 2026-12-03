@@ -4,7 +4,7 @@ import os from 'os';
 import path from 'path';
 import { execFileSync, spawn } from 'child_process';
 import { Worker } from 'worker_threads';
-import satori from 'satori';
+import { drawSvg } from './draw';
 import { Resvg } from '@resvg/resvg-js';
 import jpeg from 'jpeg-js';
 import { env } from '../config/env';
@@ -683,7 +683,7 @@ function frameElement(
   );
 }
 
-const svgOf = (el: El) => satori(el as unknown as Parameters<typeof satori>[0], { width: W, height: H, fonts: loadFonts() });
+const svgOf = (el: El) => drawSvg(el, { width: W, height: H, fonts: loadFonts() });
 
 function slideFor(post: Pick<CalendarPost, 'slides'>, scene: ReelScene): Slide {
   const slide = post.slides[scene.slide];
@@ -800,7 +800,7 @@ async function measure(children: Child, width: number): Promise<{ width: number;
   const canvas = { width: width + 300, height: 2400 };
   const root = div({ width: canvas.width, height: canvas.height, alignItems: 'flex-start', fontFamily: 'Jakarta', color: COLORS.text },
     div({ flexDirection: 'column', width, flexShrink: 0 }, children));
-  const svg = await satori(root as unknown as Parameters<typeof satori>[0], { ...canvas, fonts: loadFonts() });
+  const svg = await drawSvg(root, { ...canvas, fonts: loadFonts() });
   const { pixels, width: pw, height: ph } = new Resvg(svg).render();
   let maxX = -1;
   let maxY = -1;

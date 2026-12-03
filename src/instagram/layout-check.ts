@@ -1,4 +1,4 @@
-import satori from 'satori';
+import { drawSvg } from './draw';
 import { Resvg } from '@resvg/resvg-js';
 import { CANVAS, COLORS, loadFonts } from './brand';
 import { FRAME, slideParts, type Ask, type El } from './templates';
@@ -36,7 +36,7 @@ async function measure(el: El): Promise<Box> {
       children: [{ type: 'div', props: { style: { display: 'flex', flexDirection: 'column', width: CONTENT_WIDTH, flexShrink: 0 }, children: el } }],
     },
   };
-  const svg = await satori(root as unknown as Parameters<typeof satori>[0], { width: W, height: MEASURE_HEIGHT, fonts: loadFonts() });
+  const svg = await drawSvg(root, { width: W, height: MEASURE_HEIGHT, fonts: loadFonts() });
   const { pixels, width, height } = new Resvg(svg).render();
   let maxX = -1;
   let maxY = -1;

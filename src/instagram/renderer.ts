@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import satori from 'satori';
+import { drawSvg } from './draw';
 import { Resvg } from '@resvg/resvg-js';
 import jpeg from 'jpeg-js';
 import { CANVAS, loadFonts } from './brand';
@@ -27,7 +27,7 @@ export async function renderSlideSvg(slide: Slide, index: number, total: number,
   const plain = normalizeSlide(slide);
   let phoneTop: number | undefined;
   const draw = (phoneWidth?: number) =>
-    satori(slideElement(plain, index, total, ask, phoneWidth) as unknown as Parameters<typeof satori>[0], {
+    drawSvg(slideElement(plain, index, total, ask, phoneWidth), {
       width: CANVAS.width,
       height: CANVAS.height,
       fonts: loadFonts(),

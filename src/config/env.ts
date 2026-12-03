@@ -76,7 +76,7 @@ const envSchema = z.object({
 const parseResult = envSchema.safeParse(process.env);
 
 if (!parseResult.success) {
-  console.error('❌ Invalid environment variables:', z.treeifyError(parseResult.error));
+  console.error(`❌ Invalid environment variables:\n${z.prettifyError(parseResult.error)}`);
   process.exit(1);
 }
 

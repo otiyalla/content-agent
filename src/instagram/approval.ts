@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import { scenesForHash } from './market-rules';
 import type { CalendarPost } from './types';
 
 // ---------------------------------------------------------------------------
@@ -49,8 +50,8 @@ export function canStillPublish(post: Pick<CalendarPost, 'scheduledAt'>, after: 
 
 export function contentHash(post: Pick<CalendarPost, 'slides' | 'caption' | 'hashtags' | 'altText' | 'reel'>): string {
   // A Reel's script counts as its text (not its rendered video, which changes when it's made). Feed posts have no
-  // "reel" key, so their hashes are unchanged.
-  const content = JSON.stringify({ slides: post.slides, caption: post.caption, hashtags: post.hashtags, altText: post.altText, reel: post.reel?.scenes });
+  // "reel" key, so their hashes are unchanged. A market chart's rates aren't text: they're fetched each run, never saved.
+  const content = JSON.stringify({ slides: post.slides, caption: post.caption, hashtags: post.hashtags, altText: post.altText, reel: post.reel && scenesForHash(post.reel.scenes, 'drop') });
   return crypto.createHash('sha256').update(content).digest('hex').slice(0, 16);
 }
 

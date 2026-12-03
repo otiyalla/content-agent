@@ -11,7 +11,7 @@ import type { CalendarPost, ReelChart, ReelScene, ReelScript } from '../src/inst
 
 const MONDAY = new Date('2026-11-23T00:00:00Z');
 const source = (): CalendarPost => ({ ...structuredClone(loadCalendar('2026-W48')!.posts.find((p) => p.id === '2026-W48-mon')!), status: 'scheduled' });
-const none = { risks: [], trades: 0, losses: [], bars: [], winRate: 0, reward: 0 };
+const none = { risks: [], trades: 0, losses: [], bars: [], winRate: 0, reward: 0, pair: '', from: '', to: '', trend: 'none' as const };
 const chart = (o: Partial<ReelChart>): ReelChart => ({ kind: 'none', ...none, ...o });
 const onSlides = () => slideFigures(source().slides);
 

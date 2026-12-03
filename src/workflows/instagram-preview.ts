@@ -3,12 +3,14 @@ import path from 'path';
 import { renderPost } from '../instagram/renderer';
 import { SAMPLE_POSTS } from '../instagram/fixtures/sample-week';
 import { loadCalendar } from '../instagram/calendar';
+import { attachMarketData } from '../instagram/market-data';
 import { captionChunks, reelCover, reelFrameSvg } from '../instagram/reel';
 import { Resvg } from '@resvg/resvg-js';
 import type { CalendarPost } from '../instagram/types';
 
-// Renders a week to ./out/instagram/<week>/ for local review — no network, no
-// LLM. With no argument it renders the built-in sample week; pass a week id
+// Renders a week to ./out/instagram/<week>/ for local review — no LLM, and no
+// network except FRED for a Reel's market charts (a saved calendar has no rates).
+// With no argument it renders the built-in sample week; pass a week id
 // (e.g. 2026-W48) to render a saved calendar. A Reel is written as stills
 // (its cover and each scene with its first caption): no voice, no ffmpeg.
 //
@@ -31,6 +33,8 @@ async function main() {
 
   for (const post of posts) {
     if (post.reel) {
+      // Each market chart's rates, as of its vintage: without them the scene would be drawn with no chart.
+      for (const problem of await attachMarketData(post.reel.scenes)) console.warn(`  ⚠️  ${post.id}: ${problem}; that scene is drawn without it`);
       fs.writeFileSync(path.join(outDir, `${post.id}-cover.jpg`), await reelCover(post));
       for (const [k, scene] of post.reel.scenes.entries()) {
         const svg = await reelFrameSvg(post, scene, captionChunks(scene.say)[0]?.text ?? '');

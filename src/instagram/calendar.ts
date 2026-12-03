@@ -110,8 +110,22 @@ export function loadCalendar(week: string): WeekCalendar | null {
 export function saveCalendar(cal: WeekCalendar): string {
   fs.mkdirSync(CALENDAR_DIR, { recursive: true });
   const file = fileFor(cal.week);
-  fs.writeFileSync(file, JSON.stringify(cal, null, 2) + '\n');
+  fs.writeFileSync(file, calendarJson(cal));
   return file;
+}
+
+/**
+ * The calendar as saved. A market chart's rates are left out: FRED's terms don't allow storing them, so they're
+ * kept only in memory and fetched again each run (market-data.ts).
+ */
+export function calendarJson(cal: WeekCalendar): string {
+  return JSON.stringify(
+    cal,
+    function (this: { kind?: unknown }, key: string, value: unknown) {
+      return key === 'data' && this?.kind === 'market' ? undefined : value;
+    },
+    2,
+  ) + '\n';
 }
 
 /** All saved weeks, oldest first. */

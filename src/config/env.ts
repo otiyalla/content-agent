@@ -62,6 +62,9 @@ const envSchema = z.object({
   FFMPEG_PATH: z.string().optional(),
   // Google Gemini API (paid tier): Lyria for the Reel music kit (npm run ig:music), Nano Banana later. Local only, not CI.
   GEMINI_API_KEY: z.string().optional(),
+  // FRED API (free key, fred.stlouisfed.org): real daily exchange rates for the Reels' market charts. Without it,
+  // the script isn't offered market charts.
+  FRED_API_KEY: z.string().optional(),
 
   DRY_RUN: z.string().default('true').transform((val) => val === 'true'),
   // X/Reddit only: post without owner approval. Off by default, so drafts are emailed for review.

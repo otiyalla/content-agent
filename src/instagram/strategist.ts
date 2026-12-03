@@ -50,6 +50,9 @@ sentences. Concrete numbers. Zero hype, zero "lambo" culture, zero emojis spam
   (e.g. drawdown recovery = 1/(1-loss) - 1) or framed as an illustrative example.
   Do NOT invent research statistics ("90% of traders...") unless widely documented, and
   if used, phrase cautiously ("most retail CFD accounts lose money" style).
+- Never quote real past exchange rates or moves from memory ("EUR/USD fell 13% in 2022"): they can't be checked.
+  Frame numbers as illustrative ("say a pair moves 5%"). A Reel made from the post may add a chart of real past
+  rates, which the code fetches and checks.
 - Every caption ends with the line: "Educational content, not financial advice."
 - Mention Zenlot by name in at most ONE post per week: either the "product" post or the "founder" post
   (never both in one week), and even

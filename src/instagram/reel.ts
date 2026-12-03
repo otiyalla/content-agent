@@ -12,6 +12,7 @@ import { storageService } from '../services/storage.service';
 import { COLORS, HANDLE, Z_MARK_DATA_URI, loadFonts } from './brand';
 import { drawableText, normalizeSlide, slideFigures } from './qa';
 import { ART_MODEL, ART_ROLES, artPrompt, backdropFor, reelBackdrops, type ReelBackdrops } from './reel-art';
+import { scenesForHash } from './market-rules';
 import { chartInputIssues, chartView, sceneChart, type ChartBar, type ChartLine, type ChartView } from './reel-chart';
 import { WHOOSH_PEAK, loadKit, soundMix, soundSignature, type SoundCue } from './reel-sound';
 import { richWords, type Run } from './rich-text';
@@ -556,6 +557,8 @@ function chartElement(view: ChartView, m: Motion): El {
           ])),
       ]),
       div({ fontSize: 28, fontWeight: 600, color: COLORS.muted, marginTop: 14 }, drawableText(view.axis)),
+      // Real rates carry their source on the chart itself, as well as in the caption.
+      ...(view.source ? [div({ fontSize: 22, fontWeight: 600, color: COLORS.muted, opacity: 0.8, marginTop: 6 }, drawableText(view.source))] : []),
     ]);
   }
   const max = Math.max(...view.bars.map((b) => Math.abs(b.value)), 1e-9);
@@ -854,7 +857,8 @@ export async function reelCover(post: Pick<CalendarPost, 'slides' | 'reel'>, ima
 export async function reelFingerprint(post: Pick<CalendarPost, 'slides' | 'reel'>): Promise<string> {
   if (!post.reel) throw new Error('not a Reel');
   const h = crypto.createHash('sha256');
-  h.update(JSON.stringify([REEL_RENDERER, REEL_VOICE, post.reel.scenes]));
+  // A market chart's rates count (the chart draws them), but not the day they were fetched: that changes every run.
+  h.update(JSON.stringify([REEL_RENDERER, REEL_VOICE, scenesForHash(post.reel.scenes, 'keep')]));
   const sound = soundSignature(loadKit(), post.reel.from);
   if (sound) h.update(JSON.stringify(sound)); // left out with no kit, so voice-only Reels keep their fingerprints
   for (const scene of post.reel.scenes) {

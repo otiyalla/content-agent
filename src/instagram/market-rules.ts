@@ -123,6 +123,18 @@ export function scenesForHash<S extends SceneWithData>(scenes: S[], rates: 'drop
 /** FRED publishes H.10 rates about a week late: a period ends at least this many days before the day it's fetched as of. */
 export const MARKET_LAG_DAYS = 10;
 
+/**
+ * Why a period can't be charted yet: it ends inside FRED's publishing lag, so no vintage could hold it for good (the
+ * next run would give it a new one, and a new citation date). Null once it's old enough, or for a day that isn't one.
+ */
+export function marketLagIssue(to: string, now: number): string | null {
+  const end = Date.parse(`${to}T00:00:00Z`);
+  const today = Date.parse(`${new Date(now).toISOString().slice(0, 10)}T00:00:00Z`);
+  if (!Number.isFinite(end) || today - end >= MARKET_LAG_DAYS * 86_400_000) return null;
+  const latest = new Date(today - MARKET_LAG_DAYS * 86_400_000).toISOString().slice(0, 10);
+  return `a market chart's period ends ${to}, too recent: FRED publishes rates about a week late, so end it by ${latest}`;
+}
+
 /** The date each series in a caption's data credit is cited with (YYYY-MM-DD), by series. */
 export function citedDates(caption: string): Record<string, string> {
   const at = caption.lastIndexOf(`\n\n${CREDIT_START}`);

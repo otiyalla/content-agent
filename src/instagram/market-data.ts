@@ -1,5 +1,5 @@
 import { env } from '../config/env';
-import { FRED_NOTICE, MARKET_LAG_DAYS, MARKET_PAIRS, PUBLIC_DOMAIN_TAG, citedDates, chartedSeries, creditedSeries, isMarketPair, seriesMatches, withMarketCredit, type MarketSeries } from './market-rules';
+import { FRED_NOTICE, MARKET_LAG_DAYS, MARKET_PAIRS, PUBLIC_DOMAIN_TAG, citedDates, chartedSeries, creditedSeries, isMarketPair, marketLagIssue, seriesMatches, withMarketCredit, type MarketSeries } from './market-rules';
 
 export { FRED_NOTICE, MARKET_LAG_DAYS, MARKET_PAIRS, isMarketPair, marketCredit, pairDecimals, seriesCitation, seriesMatches, withMarketCredit, type MarketPair, type MarketSeries } from './market-rules';
 
@@ -133,6 +133,12 @@ async function fetchMissing(scenes: Scenes, opts: FetchOpts): Promise<{ problems
     if (!isMarketPair(pair)) continue; // chartInputIssues names the bad pair
     if (!key) {
       problems.push(`Reel scene ${i + 1}'s market chart has no data: there's no FRED_API_KEY, so use another chart kind`);
+      continue;
+    }
+    // A period FRED may not have published in full yet: QA refuses it, and no vintage is given that a later run would reset.
+    const lag = marketLagIssue(to, Date.parse(`${today}T00:00:00Z`));
+    if (lag) {
+      problems.push(`Reel scene ${i + 1}: ${lag}`);
       continue;
     }
     // First fetched (or edited past what its vintage can hold): it draws the rates published today from now on.

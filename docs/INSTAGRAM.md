@@ -119,7 +119,8 @@ the on-screen captions, so it works with the sound off.
   `vintage`: the day the rates were first fetched. Every later run fetches them as FRED published them that day
   (ALFRED's real-time period), so a revision can't change a Reel after its preview; a vintage that can't hold the
   period (less than 10 days after its end, FRED's publishing lag, or a date in the future) is set to today again,
-  and the caption's citation is re-dated to match.
+  and the caption's citation is re-dated to match. A period ending less than 10 days ago is refused (QA and the
+  fetch), since no vintage could hold it yet.
   Before fetching, the code checks through FRED's API that the series is still tagged "Public Domain: Citation
   Requested" and refuses any other (FRED requires the source's permission for those). Requests are paced under
   FRED's 2 a second. The rates are checked against both the trend and what any scene or the caption says the pair

@@ -598,3 +598,16 @@ test('previewing a saved week fetches its market charts\' rates first: a saved c
   const fetch = src.indexOf('attachMarketData(post.reel.scenes');
   assert.ok(fetch > 0 && fetch < src.indexOf('await reelFrameSvg('), 'the preview fetches the rates before drawing the scenes');
 });
+
+test('a period ending inside FRED\'s publishing lag is refused, not given a vintage the next run resets', async () => {
+  const today = new Date('2026-12-03T00:00:00Z');
+  const recent = marketChart({ from: '2026-10-01', to: '2026-11-27', data: undefined });
+  assert.match(chartInputIssues(recent, { now: today.getTime() }).join(), /ends 2026-11-27, too recent: FRED publishes rates about a week late, so end it by 2026-11-23/);
+  assert.doesNotMatch(chartInputIssues(marketChart({ from: '2026-10-01', to: '2026-11-23', data: undefined }), { now: today.getTime() }).join(), /too recent/);
+  const asked: string[] = [];
+  const scenesWith = [{ chart: recent }];
+  const problems = await attachMarketData(scenesWith, { key: 'k', fetchFn: fakeFred(fall, PUBLIC, asked), ...quick, today });
+  assert.equal(rateCalls(asked), 0, 'nothing is fetched for it');
+  assert.equal(recent.vintage, undefined, 'and no vintage is set');
+  assert.match(problems.join(), /too recent/);
+});

@@ -1,4 +1,4 @@
-import { MARKET_FIRST_DAY, MARKET_PAIRS, isMarketPair, pairDecimals, seriesMatches, type MarketSeries } from './market-rules';
+import { MARKET_FIRST_DAY, MARKET_PAIRS, isMarketPair, marketLagIssue, pairDecimals, seriesMatches, type MarketSeries } from './market-rules';
 import { MARKET_TRENDS, REEL_CHART_KINDS, type ReelChart } from './types';
 
 // ---------------------------------------------------------------------------
@@ -326,6 +326,10 @@ export function chartInputIssues(chart: ReelChart, opts: { now?: number } = {}):
         const days = (dayOf(chart.to) - dayOf(chart.from)) / DAY_MS;
         if (chart.from < MARKET_FIRST_DAY) issues.push(`a market chart can't start before ${MARKET_FIRST_DAY}, when the data begins`);
         if (dayOf(chart.to) > (opts.now ?? Date.now())) issues.push("a market chart only shows the past: its last day can't be in the future");
+        else {
+          const lag = marketLagIssue(chart.to, opts.now ?? Date.now());
+          if (lag) issues.push(lag);
+        }
         if (days < 14 || days > MARKET_MAX_DAYS) issues.push('a market chart needs a period from 2 weeks to 5 years long');
       }
       if (!MARKET_TRENDS.includes(chart.trend) || chart.trend === 'none') issues.push('a market chart needs a trend: "up", "down" or "range", what the voice says the pair did');

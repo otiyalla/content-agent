@@ -108,7 +108,8 @@ export const ReelChartSchema = z.object({
     '"none" for most scenes. "streak": the balance after a run of losses, one line per risk level. "recovery": each loss beside ' +
       'the gain needed to get back. "compare": 2-4 figures from the slide as bars. "expectancy": a run of trades at a win rate ' +
       'and reward:risk, ending on the expectancy per trade. "market": real daily exchange rates for one pair over a past ' +
-      'period (Federal Reserve data), drawn by the code.',
+      'period (Federal Reserve data), drawn by the code, only for a lesson about how a pair moved (never for slippage, ' +
+      'spreads, fills, sizing or psychology).',
   ),
   risks: z.array(z.number()).describe('streak: risk % per trade, one per line (1-2), e.g. [1, 5]. expectancy: [risk %]. [] otherwise.'),
   trades: z.number().int().describe('streak: losses in a row, e.g. 10. expectancy: number of trades, e.g. 20. 0 otherwise.'),
@@ -148,8 +149,12 @@ export const ReelScriptSchema = z.object({
   hashtags: z.array(z.string()).describe('3-5 targeted hashtags without the # symbol.'),
 });
 
-/** A chart as stored: a market chart also carries the rates it draws, fetched when the Reel is planned (market-data.ts). */
-export type ReelChart = z.infer<typeof ReelChartSchema> & { data?: MarketSeries };
+/**
+ * A chart as stored. `data` is a market chart's rates, in memory for one run only (never saved, per FRED's terms). `vintage` is the day
+ * whose published rates it draws (YYYY-MM-DD, set by the code when they're first fetched, and saved), so every run
+ * fetches the same figures from ALFRED even if FRED revises them later.
+ */
+export type ReelChart = z.infer<typeof ReelChartSchema> & { data?: MarketSeries; vintage?: string };
 /** A scene as stored: the chart is left out when there's none (so older Reels keep their fingerprints). */
 export type ReelScene = Omit<z.infer<typeof ReelSceneSchema>, 'chart'> & { chart?: ReelChart };
 /** A script as written: the model always sends a chart (kind "none" for most scenes) and art; one written by hand may leave them out. */

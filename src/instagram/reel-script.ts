@@ -5,7 +5,7 @@ import { env } from '../config/env';
 import { backupSteps, runChain } from '../services/llm-providers';
 import { REEL_SLOT, slotTime } from './calendar';
 import { qaPost } from './qa';
-import { MARKET_PAIRS, attachMarketData, withMarketCredit, type MarketSeries } from './market-data';
+import { MARKET_LAG_DAYS, MARKET_PAIRS, attachMarketData, withMarketCredit, type MarketSeries } from './market-data';
 import { EXPECTANCY_TRADES, MARKET_MAX_DAYS, dayName, marketSummary, sceneChart } from './reel-chart';
 import { BRAND_BRIEF, withFollowAsk } from './strategist';
 import { ReelScriptSchema, type CalendarPost, type ReelPlan, type ReelScript } from './types';
@@ -47,7 +47,7 @@ export function pickReelSource(posts: CalendarPost[]): CalendarPost | undefined 
  */
 export function scriptPrompt(source: CalendarPost, opts: { market?: boolean; today?: Date } = {}): string {
   const market = opts.market ?? !!env.FRED_API_KEY;
-  const lastDay = new Date((opts.today ?? new Date()).getTime() - 10 * 86_400_000).toISOString().slice(0, 10);
+  const lastDay = new Date((opts.today ?? new Date()).getTime() - MARKET_LAG_DAYS * 86_400_000).toISOString().slice(0, 10);
   const slides = source.slides
     .map((s, i) => `${i}: ${s.layout} | kicker "${s.kicker}" | title "${s.title}"${s.stat ? ` | stat "${s.stat}"` : ''}${s.body ? ` | body "${s.body}"` : ''}${s.items.length ? ` | items ${JSON.stringify(s.items)}` : ''}`)
     .join('\n');
@@ -88,8 +88,11 @@ ${source.caption}
     number (20 trades for 55% wins, not 10).${
       market
         ? `
-  - "market": real daily exchange rates (Federal Reserve data) for one pair over a past period, for a lesson about
-    how markets really move (a trend, a range, a volatile stretch). pair: one of ${Object.keys(MARKET_PAIRS).join(', ')}.
+  - "market": real daily exchange rates (Federal Reserve data) for one pair over a past period. Use it only when the
+    scene's slide is about how a pair moved: a trend, a range, a volatile stretch, a drawdown in price, how far a pair
+    can travel in a week; and never to illustrate what a line of daily rates can't show: slippage, spreads, fills,
+    gaps within a day, position size, a stop, risk per trade, or a trader's habits and psychology (those get another
+    kind, or none). Most Reels have no market chart; if no slide is about how a pair moved, don't use one. pair: one of ${Object.keys(MARKET_PAIRS).join(', ')}.
     from, to: YYYY-MM-DD, 2 weeks to ${Math.floor(MARKET_MAX_DAYS / 365)} years long, ending by ${lastDay}. trend: what the voice says the pair
     did: "up", "down" or "range" (went back and forth). The code fetches the rates and checks the trend against
     them. It shows the first and last rate, the % move and the biggest daily move; you can't see those yet, so

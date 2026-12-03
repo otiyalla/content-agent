@@ -248,9 +248,9 @@ async function main() {
       let fingerprint: string;
       try {
         // A hand-edited market chart needs the rates for its new pair or period before it's fingerprinted and checked.
-        // Rates are never saved, so they're fetched every run; only a rewritten caption credit is worth saving.
+        // Rates are never saved, so they're fetched every run; only a new vintage or caption credit is worth saving.
         const fresh = await refreshMarketData(post);
-        if (fresh.credited) changed = true;
+        if (fresh.credited || fresh.dated) changed = true;
         for (const problem of fresh.problems) console.warn(`  ${post.id}: ${problem}`);
         fingerprint = await renderHash(post);
       } catch (err) {

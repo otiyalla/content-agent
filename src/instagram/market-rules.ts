@@ -120,6 +120,21 @@ export function scenesForHash<S extends SceneWithData>(scenes: S[], rates: 'drop
   });
 }
 
+/** FRED publishes H.10 rates about a week late: a period ends at least this many days before the day it's fetched as of. */
+export const MARKET_LAG_DAYS = 10;
+
+/** The date each series in a caption's data credit is cited with (YYYY-MM-DD), by series. */
+export function citedDates(caption: string): Record<string, string> {
+  const at = caption.lastIndexOf(`\n\n${CREDIT_START}`);
+  const out: Record<string, string> = {};
+  if (at < 0) return out;
+  for (const m of caption.slice(at).matchAll(/\[([A-Z0-9]+)\], retrieved from FRED[^;]*; https:\/\/fred\.stlouisfed\.org\/series\/[A-Z0-9]+, ([A-Z][a-z]+) (\d{1,2}), (\d{4})\./g)) {
+    const month = MONTHS.indexOf(m[2]) + 1;
+    if (month) out[m[1]] = `${m[4]}-${String(month).padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+  }
+  return out;
+}
+
 /** The series a caption's data credit cites, in order (none without a credit). */
 export function creditedSeries(caption: string): string[] {
   const at = caption.lastIndexOf(`\n\n${CREDIT_START}`);

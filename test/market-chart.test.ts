@@ -7,7 +7,7 @@ import { FRED_NOTICE, attachMarketData, copyrightTag, fetchSeries, parseObservat
 import { calendarJson } from '../src/instagram/calendar';
 import { reelIssues } from '../src/instagram/qa';
 import { chartFor, reelFingerprint, reelLayoutIssues } from '../src/instagram/reel';
-import { chartInputIssues, chartView, marketSummary, marketTrendIssue } from '../src/instagram/reel-chart';
+import { chartInputIssues, chartView, marketSummary, marketTrendIssue, sceneChart } from '../src/instagram/reel-chart';
 import { buildReelPost, creditMarketData, planReel, scriptPrompt } from '../src/instagram/reel-script';
 import type { CalendarPost, ReelChart, ReelScene, ReelScript } from '../src/instagram/types';
 
@@ -402,7 +402,7 @@ test("the retry's real figures (low, high, the first and last day) may be said",
 
 test("an edited market chart's caption credit cites the series it now draws, and only changes when that does", async () => {
   const { refreshMarketData } = await import('../src/instagram/market-data');
-  const post = buildReelPost('2026-W48', MONDAY, source(), script(scenes(marketChart({ data: { ...marketChart().data!, accessed: '2026-11-30' } }))));
+  const post = buildReelPost('2026-W48', MONDAY, source(), script(scenes(marketChart({ vintage: '2026-11-30', data: { ...marketChart().data!, accessed: '2026-11-30' } }))));
   creditMarketData(post);
   const credited = post.caption;
   // Fetched again on a later day, same series: the caption stays as previewed.
@@ -444,4 +444,105 @@ test('the biggest day skips a midweek holiday gap (a missing weekday), not only 
   // 4 July 2022 was a Monday holiday; here a Wednesday is missing: Tuesday to Thursday is two days' move.
   const gap = { series: 'DEXUSEU', from: '2022-07-05', to: '2022-07-15', dates: ['2022-07-05', '2022-07-07', '2022-07-08', '2022-07-11', '2022-07-12', '2022-07-13', '2022-07-14', '2022-07-15'], values: [1, 1.03, 1.031, 1.032, 1.033, 1.034, 1.035, 1.036] };
   assert.equal(marketSummary('EUR/USD', gap).biggest, '+0.1%');
+});
+
+test('a market chart is fetched as FRED published it on its vintage day (ALFRED), so every run draws the same rates', async () => {
+  const { refreshMarketData } = await import('../src/instagram/market-data');
+  const post = buildReelPost('2026-W48', MONDAY, source(), script(scenes(marketChart({ data: undefined }))));
+  const chart = post.reel!.scenes[2].chart!;
+  const run = async (today: string) => {
+    const asked: string[] = [];
+    delete chart.data; // never saved: every run fetches again
+    const got = await refreshMarketData(post, { key: 'k', fetchFn: fakeFred(fall, PUBLIC, asked), ...quick, today: new Date(`${today}T12:00:00Z`) });
+    const obs = new URL(asked.find((u) => u.includes('/observations'))!).searchParams;
+    return { got, realtime: [obs.get('realtime_start'), obs.get('realtime_end')] };
+  };
+  // Planned: the vintage is the day the rates were first fetched, and the calendar must save it.
+  let r = await run('2026-12-02');
+  assert.equal(chart.vintage, '2026-12-02');
+  assert.deepEqual(r.realtime, ['2026-12-02', '2026-12-02']);
+  assert.equal(chart.data?.accessed, '2026-12-02', 'the citation dates the vintage drawn');
+  assert.equal(r.got.dated, 1);
+  // A later run asks for the same vintage, so a revision since can't change the take.
+  r = await run('2026-12-09');
+  assert.equal(chart.vintage, '2026-12-02');
+  assert.deepEqual(r.realtime, ['2026-12-02', '2026-12-02']);
+  assert.equal(chart.data?.accessed, '2026-12-02');
+  assert.equal(r.got.dated, 0);
+  // A vintage that can't hold the period (before its last day, in the future, or not a date) is set again.
+  for (const bad of ['2022-03-01', '2027-01-01', 'soon']) {
+    chart.vintage = bad;
+    r = await run('2026-12-09');
+    assert.equal(chart.vintage, '2026-12-09', bad);
+    assert.equal(r.got.dated, 1, bad);
+  }
+});
+
+test("a market chart's vintage is saved with the calendar, and its rates are not", () => {
+  const post = buildReelPost('2026-W48', MONDAY, source(), script(scenes(marketChart({ vintage: '2026-12-02' }))));
+  const chart = JSON.parse(calendarJson({ week: '2026-W48', theme: 't', generatedAt: '', posts: [post] } as never)).posts[0].reel.scenes[2].chart;
+  assert.equal(chart.vintage, '2026-12-02');
+  assert.equal(chart.data, undefined);
+  assert.equal(sceneChart(post.reel!.scenes[2])?.vintage, '2026-12-02');
+});
+
+test('the publisher saves a vintage it set before fingerprinting', () => {
+  const src = fs.readFileSync('src/workflows/instagram-publisher.ts', 'utf8');
+  assert.match(src, /if \(fresh\.credited \|\| fresh\.dated\) changed = true;/);
+});
+
+test("a market chart is offered only for a lesson about how a pair moved, never to dress up one it can't show", async () => {
+  const prompt = scriptPrompt(source(), { market: true, today: new Date('2026-11-30T00:00:00Z') }).replace(/\s+/g, ' ');
+  assert.match(prompt, /Use it only when the scene's slide is about how a pair moved/);
+  assert.match(prompt, /never to illustrate what a line of daily rates can't show: slippage, spreads, fills, gaps within a day, position size, a stop/);
+  assert.match(prompt, /Most Reels have no market chart/);
+  const { ReelChartSchema } = await import('../src/instagram/types');
+  assert.match(ReelChartSchema.shape.kind.description ?? '', /"market": .*only for a lesson about how a pair moved/);
+});
+
+test('the planner is offered lessons about how far pairs really move, written with illustrative numbers only', async () => {
+  const { topicsForPrompt, TAXONOMY_VERSION } = await import('../src/instagram/taxonomy');
+  const { BRAND_BRIEF } = await import('../src/instagram/strategist');
+  const topics = topicsForPrompt();
+  assert.match(topics, /- market-basics: .*how far pairs really move.*leverage turns a 5% move into 100% of margin; how far a pair can move in a month/);
+  assert.match(topics, /- trade-planning: .*a stop sized for how much the pair really moves/);
+  assert.match(topics, /- drawdown: .*holding a loser while the pair keeps going the wrong way for months/);
+  assert.match(topics, /Never a market view/);
+  assert.equal(TAXONOMY_VERSION, 2);
+  // The planner has no rates: its slides use illustrative numbers, and only the Reel's chart shows real ones.
+  assert.match(BRAND_BRIEF.replace(/\s+/g, ' '), /Never quote real past exchange rates or moves from memory/);
+});
+
+test("a chart's vintage reset by an edit re-dates the caption's citation (it names the rates drawn)", async () => {
+  const { refreshMarketData } = await import('../src/instagram/market-data');
+  const post = buildReelPost('2026-W48', MONDAY, source(), script(scenes(marketChart({ data: undefined, vintage: '2026-12-02' }))));
+  const chart = post.reel!.scenes[2].chart!;
+  const run = (today: string) => refreshMarketData(post, { key: 'k', fetchFn: fakeFred(), ...quick, today: new Date(`${today}T12:00:00Z`) });
+  creditMarketData(post); // as planned, with no rates yet: cites today, so re-credit with the drawn vintage
+  await run('2026-12-02');
+  creditMarketData(post);
+  assert.match(post.caption, /DEXUSEU, December 2, 2026\./);
+  // A later run with the same vintage leaves the caption as previewed.
+  delete chart.data;
+  assert.equal((await run('2026-12-09')).credited, false);
+  // The end date is edited past the vintage: it's reset, and so is the citation's date.
+  delete chart.data;
+  chart.to = '2026-12-05';
+  const got = await run('2026-12-20');
+  assert.equal(chart.vintage, '2026-12-20');
+  assert.equal(got.credited, true);
+  assert.match(post.caption, /DEXUSEU, December 20, 2026\./);
+  assert.doesNotMatch(post.caption, /December 2, 2026/);
+  assert.equal(post.caption.split('Data: ').length, 2);
+});
+
+test('a vintage too soon after the period (FRED publishes about a week late) is set again', async () => {
+  const { refreshMarketData } = await import('../src/instagram/market-data');
+  const post = buildReelPost('2026-W48', MONDAY, source(), script(scenes(marketChart({ data: undefined, vintage: '2026-12-02', to: '2026-11-30' }))));
+  await refreshMarketData(post, { key: 'k', fetchFn: fakeFred(), ...quick, today: new Date('2026-12-20T12:00:00Z') });
+  assert.equal(post.reel!.scenes[2].chart!.vintage, '2026-12-20');
+  // Ten days after the period is enough.
+  const kept = buildReelPost('2026-W48', MONDAY, source(), script(scenes(marketChart({ data: undefined, vintage: '2026-12-10', to: '2026-11-30' }))));
+  await refreshMarketData(kept, { key: 'k', fetchFn: fakeFred(), ...quick, today: new Date('2026-12-20T12:00:00Z') });
+  assert.equal(kept.reel!.scenes[2].chart!.vintage, '2026-12-10');
 });

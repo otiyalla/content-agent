@@ -387,6 +387,7 @@ export function sceneChart(scene: { chart?: Partial<ReelChart> }): ReelChart | n
     from: str(c.from),
     to: str(c.to),
     trend: (MARKET_TRENDS as readonly unknown[]).includes(c.trend) ? (c.trend as ReelChart['trend']) : 'none',
+    ...(typeof c.vintage === 'string' ? { vintage: c.vintage } : {}),
     ...(c.data && typeof c.data === 'object' ? { data: c.data } : {}),
   };
 }

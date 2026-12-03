@@ -107,10 +107,19 @@ the on-screen captions, so it works with the sound off.
 - **Market charts** (`market`, `src/instagram/market-data.ts`): real daily exchange rates for one pair (EUR/USD,
   GBP/USD, AUD/USD, NZD/USD, USD/JPY, USD/CAD, USD/CHF) over a past period of 2 weeks to 5 years, from the Federal
   Reserve's H.10 rates through the FRED API. One rate a day, so it's a line, not candles, and FRED runs about a
-  week behind. The script picks the pair, the period and what it says the pair did (`up`, `down` or `range`); the
+  week behind. The script is told to use one only on a slide about how a pair moved (a trend, a range, a volatile
+  stretch), never to illustrate what daily rates can't show (slippage, spreads, fills, sizing, psychology), so most
+  Reels have none. To give it such slides, the planner's topics (`src/instagram/taxonomy.ts`, version 2) include
+  lessons about how far pairs really move (leverage on a real-sized move, a stop sized for the pair's moves, a
+  pair going the wrong way for months). The planner has no rates, so its slides never quote real past rates or moves
+  from memory, only illustrative numbers; the Reel's chart adds the real ones. The script picks the pair, the period and what it says the pair did (`up`, `down` or `range`); the
   code fetches the rates when the Reel is planned and again on every preview, re-preview, publish and go-live
   check. FRED's terms don't allow storing its data for this use, so the rates live in memory for one run only and
-  are never written to the calendar (`calendarJson` drops them); the chart's pair and period are what's saved.
+  are never written to the calendar (`calendarJson` drops them). What's saved is the pair, the period and a
+  `vintage`: the day the rates were first fetched. Every later run fetches them as FRED published them that day
+  (ALFRED's real-time period), so a revision can't change a Reel after its preview; a vintage that can't hold the
+  period (an edited end date after it, or a date in the future) is set to today again. FRED confirmed this setup,
+  and the use on Zenlot's Instagram, in writing (December 2026; the emails are not to be quoted publicly).
   Before fetching, the code checks through FRED's API that the series is still tagged "Public Domain: Citation
   Requested" and refuses any other (FRED requires the source's permission for those). Requests are paced under
   FRED's 2 a second. The rates are checked against both the trend and what any scene or the caption says the pair
@@ -120,7 +129,7 @@ the on-screen captions, so it works with the sound off.
   script back with the real figures. The chart shows the first and last rate, the % move and the biggest daily
   move, and the voice may quote those; it never forecasts. The chart carries its source, and the caption ends
   with a citation in FRED's format (source, series title and ID, "retrieved from FRED, Federal Reserve Bank of St.
-  Louis", the series URL and the day it was fetched) and FRED's "not endorsed or certified" notice, which the
+  Louis", the series URL and the vintage date) and FRED's "not endorsed or certified" notice, which the
   tool also logs whenever it fetches. If FRED is unreachable at publish time the chart can't be drawn, so the
   Reel's fingerprint changes and it's re-previewed rather than posted unchecked. Without `FRED_API_KEY` the script
   isn't offered market charts.

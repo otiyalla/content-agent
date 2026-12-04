@@ -320,6 +320,32 @@
           "https://social.zenlot.net/instagram/2026-W49/2026-W49-wed/6-f8a14fa69e71.jpg",
           "https://social.zenlot.net/instagram/2026-W49/2026-W49-wed/7-55f358d582de.jpg"
         ]
+      },
+      "insights": {
+        "fetchedAt": "2026-12-04T18:11:52.525Z",
+        "reach": 4,
+        "saved": 0,
+        "shares": 0,
+        "likes": 2,
+        "comments": 0,
+        "views": 9,
+        "follows": 0,
+        "profileVisits": 1,
+        "linkTaps": 0
+      },
+      "insightSnapshots": {
+        "48h": {
+          "fetchedAt": "2026-12-04T18:11:52.525Z",
+          "reach": 4,
+          "saved": 0,
+          "shares": 0,
+          "likes": 2,
+          "comments": 0,
+          "views": 9,
+          "follows": 0,
+          "profileVisits": 1,
+          "linkTaps": 0
+        }
       }
     },
     {
@@ -466,7 +492,7 @@
       "id": "2026-W49-fri",
       "format": "reel",
       "scheduledAt": "2026-12-04T13:00:00.000Z",
-      "status": "scheduled",
+      "status": "published",
       "pillar": "risk-math",
       "topic": "Reel: Slippage maths: how a stop that fills worse turns 1% risk into 1.3%, and how smaller size limits it around the US jobs report",
       "topicId": "position-sizing",
@@ -644,7 +670,16 @@
       },
       "previewHash": "1a732299c4f10c74",
       "previewRenderHash": "6696137e7ab20758",
-      "previewedAt": "2026-12-04T13:07:41.293Z"
+      "previewedAt": "2026-12-04T13:07:41.293Z",
+      "published": {
+        "mediaId": "17894117937653049",
+        "permalink": "https://www.instagram.com/reel/DgiUSaSgTzo/",
+        "publishedAt": "2026-12-04T18:11:52.522Z",
+        "imageUrls": [
+          "https://social.zenlot.net/instagram/2026-W49/2026-W49-fri/reel-cover-db6639a9d8c1.jpg"
+        ],
+        "videoUrl": "https://social.zenlot.net/instagram/2026-W49/2026-W49-fri/reel-823e49cf3a14.mp4"
+      }
     }
   ]
 }

@@ -634,17 +634,17 @@
           }
         ],
         "video": {
-          "fingerprint": "fec7afe5cf546aaa",
+          "fingerprint": "6696137e7ab20758",
           "file": "out/instagram/2026-W49/2026-W49-fri.mp4",
-          "seconds": 77.3,
-          "renderedAt": "2026-11-29T16:07:41.439Z",
-          "url": "https://social.zenlot.net/instagram/2026-W49/2026-W49-fri/reel-f3313a7d50c8.mp4",
-          "coverUrl": "https://social.zenlot.net/instagram/2026-W49/2026-W49-fri/reel-cover-0b76add607cf.jpg"
+          "seconds": 78.9,
+          "renderedAt": "2026-12-04T13:10:28.987Z",
+          "url": "https://social.zenlot.net/instagram/2026-W49/2026-W49-fri/reel-823e49cf3a14.mp4",
+          "coverUrl": "https://social.zenlot.net/instagram/2026-W49/2026-W49-fri/reel-cover-db6639a9d8c1.jpg"
         }
       },
       "previewHash": "1a732299c4f10c74",
-      "previewRenderHash": "fec7afe5cf546aaa",
-      "previewedAt": "2026-11-29T16:07:47.107Z"
+      "previewRenderHash": "6696137e7ab20758",
+      "previewedAt": "2026-12-04T13:07:41.293Z"
     }
   ]
 }

@@ -398,7 +398,7 @@
     {
       "id": "2026-W49-sat",
       "scheduledAt": "2026-12-05T13:00:00.000Z",
-      "status": "scheduled",
+      "status": "published",
       "pillar": "journaling",
       "topic": "Weekend review: grade each trade on process and outcome using four boxes, track your off-plan rate, write one rule",
       "topicId": "journaling",
@@ -486,7 +486,21 @@
       "rationale": "Not enough data yet, so this follows the brief. It is the account's journaling content: a repeatable process-over-outcome review with a checkable off-plan rate. Second follow CTA of the week, naming the series, as the account is new. Slide 2 stands alone as a contrarian hook.",
       "previewHash": "e3d0381b7cf88cf3",
       "previewRenderHash": "854fd5bcc7f73723",
-      "previewedAt": "2026-12-05T13:07:46.018Z"
+      "previewedAt": "2026-12-05T13:07:46.018Z",
+      "published": {
+        "mediaId": "18095359604297856",
+        "permalink": "https://www.instagram.com/p/Dgk41FZDAPx/",
+        "publishedAt": "2026-12-05T18:08:52.697Z",
+        "imageUrls": [
+          "https://social.zenlot.net/instagram/2026-W49/2026-W49-sat/1-f7880245bdcb.jpg",
+          "https://social.zenlot.net/instagram/2026-W49/2026-W49-sat/2-2f512a4626ea.jpg",
+          "https://social.zenlot.net/instagram/2026-W49/2026-W49-sat/3-79739c753aab.jpg",
+          "https://social.zenlot.net/instagram/2026-W49/2026-W49-sat/4-813bac344baf.jpg",
+          "https://social.zenlot.net/instagram/2026-W49/2026-W49-sat/5-c73f40498b9e.jpg",
+          "https://social.zenlot.net/instagram/2026-W49/2026-W49-sat/6-77df77db0355.jpg",
+          "https://social.zenlot.net/instagram/2026-W49/2026-W49-sat/7-0a9617afee89.jpg"
+        ]
+      }
     },
     {
       "id": "2026-W49-fri",

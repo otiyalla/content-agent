@@ -121,7 +121,7 @@
         "storyMediaId": "18000205704022495"
       },
       "insights": {
-        "fetchedAt": "2026-12-06T16:01:44.663Z",
+        "fetchedAt": "2026-12-06T22:30:24.206Z",
         "reach": 2,
         "saved": 0,
         "shares": 0,
@@ -189,7 +189,7 @@
         ]
       },
       "insights": {
-        "fetchedAt": "2026-12-06T16:01:45.861Z",
+        "fetchedAt": "2026-12-06T22:30:25.437Z",
         "reach": 2,
         "saved": 0,
         "shares": 0,
@@ -322,7 +322,7 @@
         ]
       },
       "insights": {
-        "fetchedAt": "2026-12-06T16:01:46.860Z",
+        "fetchedAt": "2026-12-06T22:30:26.525Z",
         "reach": 5,
         "saved": 0,
         "shares": 0,
@@ -395,7 +395,7 @@
         ]
       },
       "insights": {
-        "fetchedAt": "2026-12-06T16:01:48.188Z",
+        "fetchedAt": "2026-12-06T22:30:27.630Z",
         "reach": 3,
         "saved": 0,
         "shares": 0,
@@ -526,6 +526,18 @@
           "https://social.zenlot.net/instagram/2026-W49/2026-W49-sat/6-77df77db0355.jpg",
           "https://social.zenlot.net/instagram/2026-W49/2026-W49-sat/7-0a9617afee89.jpg"
         ]
+      },
+      "insights": {
+        "fetchedAt": "2026-12-06T22:30:28.629Z",
+        "reach": 3,
+        "saved": 0,
+        "shares": 0,
+        "likes": 1,
+        "comments": 0,
+        "views": 12,
+        "follows": 0,
+        "profileVisits": 0,
+        "linkTaps": 0
       }
     },
     {
@@ -721,15 +733,15 @@
         "videoUrl": "https://social.zenlot.net/instagram/2026-W49/2026-W49-fri/reel-823e49cf3a14.mp4"
       },
       "insights": {
-        "fetchedAt": "2026-12-06T21:15:09.126Z",
-        "likes": 3,
-        "comments": 0,
+        "fetchedAt": "2026-12-06T22:30:29.853Z",
         "reach": 28,
-        "totalWatchMs": 288942,
-        "saved": 0,
+        "comments": 0,
         "avgWatchMs": 7809,
-        "shares": 1,
-        "views": 35
+        "likes": 3,
+        "totalWatchMs": 288942,
+        "views": 35,
+        "saved": 0,
+        "shares": 1
       },
       "insightSnapshots": {
         "48h": {

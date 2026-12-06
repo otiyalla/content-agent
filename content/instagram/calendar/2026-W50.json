@@ -1,0 +1,643 @@
+{
+  "week": "2026-W50",
+  "theme": "Make the rule visible: put a number on risk, write down your decision, and review what you actually did.",
+  "generatedAt": "2026-12-06T16:02:45.528Z",
+  "posts": [
+    {
+      "id": "2026-W50-mon",
+      "scheduledAt": "2026-12-07T13:00:00.000Z",
+      "status": "scheduled",
+      "pillar": "risk-math",
+      "topic": "Add the planned stop losses across open trades before logging another.",
+      "topicId": "position-sizing",
+      "slides": [
+        {
+          "layout": "cover",
+          "kicker": "Survival Maths",
+          "title": "What if **both stops** get hit?",
+          "body": "Add up planned losses across open forex trades.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "stat",
+          "kicker": "",
+          "title": "Two trades, **one risk total**",
+          "body": "On a CAD 4,000 balance, planned stop losses of CAD 20 and CAD 30 add up: (20 + 30) / 4,000 = 1.25%.",
+          "stat": "1.25%",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "point",
+          "kicker": "Step 1",
+          "title": "Use **one currency**",
+          "body": "Find each trade's planned cash loss at its stop in your account currency. Pip values depend on the pair, position size and account currency.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "point",
+          "kicker": "Step 2",
+          "title": "Add the **next trade** to the total",
+          "body": "A new trade with CAD 10 of planned stop risk changes the total: (20 + 30 + 10) / 4,000 = 1.5%. Compare that with your own combined-risk limit.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "point",
+          "kicker": "Keep in mind",
+          "title": "Planned risk is **not a cap**",
+          "body": "This total assumes fills at the stop levels and excludes costs. Actual losses can be larger.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "cta",
+          "kicker": "",
+          "title": "Follow for more **Survival Maths**",
+          "body": "Worked examples you can check line by line.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        }
+      ],
+      "caption": "What if both stops get hit?\n\nSizing each trade on its own won't tell you what you've put at risk across all your open trades. In this illustration, EUR/GBP has CAD 20 of planned stop risk and AUD/JPY has CAD 30. On a CAD 4,000 balance, that's (20 + 30) / 4,000 = 1.25%, before costs and assuming both stops fill at their levels.\n\nDifferent pair names don't necessarily mean different currency exposures. EUR/GBP and EUR/JPY both involve EUR, so check whether your positions are exposed to the same currency in the same direction. The sum shows the size of the planned loss, not how likely the stops are to be hit together.\n\nFollow for more Survival Maths.\nEducational content, not financial advice.",
+      "hashtags": [
+        "forexrisk",
+        "positionsizing",
+        "forexeducation",
+        "riskmanagement"
+      ],
+      "altText": "Survival Maths cover asks, “What if both stops get hit?” It introduces adding up the planned losses across open forex trades.",
+      "hookType": "question",
+      "ctaType": "follow",
+      "series": "Survival Maths",
+      "rationale": "A concrete question makes combined risk relevant before the first calculation. The standalone 1.25% example gives the carousel a second entry point, and the follow ask offers more worked maths.",
+      "previewHash": "69b3f103e5249f98",
+      "previewRenderHash": "e06ccc4861d0920a",
+      "previewedAt": "2026-12-06T16:14:06.621Z"
+    },
+    {
+      "id": "2026-W50-tue",
+      "scheduledAt": "2026-12-08T13:00:00.000Z",
+      "status": "scheduled",
+      "pillar": "process",
+      "topic": "Set a release-day rule before the Fed rate decision.",
+      "topicId": "trade-planning",
+      "slides": [
+        {
+          "layout": "list",
+          "kicker": "Pre-Trade Check",
+          "title": "Your **release-day** entry check",
+          "body": "",
+          "stat": "",
+          "items": [
+            "Fed rate decision, Wednesday 9 December",
+            "Check the calendar before entry",
+            "Compare spreads with your usual range",
+            "Decide your rule in advance"
+          ],
+          "screen": ""
+        }
+      ],
+      "caption": "Your release-day entry check starts with the calendar.\n\nFed rate decision, Wednesday 9 December. Around the release, spreads can widen and a stop can fill worse than its level. You don't need a view on the decision to write a rule for those conditions.\n\nYour rule might be to stand aside, use smaller size, or wait for spreads to settle. If your rule says to wait, define what “settled” means before you look at the chart. A spread back within your usual range is something you can check; “it feels calmer” isn't.\n\nSave this for your next calendar check.\nEducational content, not financial advice.",
+      "hashtags": [
+        "forexcalendar",
+        "tradeplanning",
+        "forexspreads",
+        "riskmanagement"
+      ],
+      "altText": "Pre-Trade Check list for the Fed rate decision, Wednesday 9 December: check the calendar before entry, compare spreads with your usual range, and decide your rule in advance.",
+      "hookType": "checklist",
+      "ctaType": "save",
+      "series": "Pre-Trade Check",
+      "rationale": "The scheduled decision makes the reminder timely without making it a market call. A single checklist is easy to save, and the caption turns a vague waiting rule into an observable condition.",
+      "previewHash": "89119952d7461e2b",
+      "previewRenderHash": "d6b1a7244eb3c430",
+      "previewedAt": "2026-12-06T16:14:06.621Z"
+    },
+    {
+      "id": "2026-W50-wed",
+      "scheduledAt": "2026-12-09T13:00:00.000Z",
+      "status": "scheduled",
+      "pillar": "product",
+      "topic": "Use trade notes and Behavioural Insights to verify a suspected rule-breaking pattern.",
+      "topicId": "zenlot",
+      "slides": [
+        {
+          "layout": "cover",
+          "kicker": "Inside Zenlot",
+          "title": "Was that rule break a **one-off**?",
+          "body": "Check the records before you trust your memory.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "point",
+          "kicker": "Review",
+          "title": "A pattern needs **more than one trade**",
+          "body": "One rule break tells you what happened once. Repeated breaks give you a specific habit to investigate.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "screen",
+          "kicker": "Insights",
+          "title": "See the trades **behind the flag**",
+          "body": "This example flags consecutive plan violations and lists the trades behind them.",
+          "stat": "",
+          "items": [],
+          "screen": "insights"
+        },
+        {
+          "layout": "screen",
+          "kicker": "History",
+          "title": "Find the **note you wrote**",
+          "body": "Search journal content in Trade History and read notes on trade cards.",
+          "stat": "",
+          "items": [],
+          "screen": "history"
+        },
+        {
+          "layout": "point",
+          "kicker": "Next review",
+          "title": "**Test** what the trades share",
+          "body": "Read the notes on the flagged trades. Did you make the same exception each time, or were the reasons different?",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "cta",
+          "kicker": "",
+          "title": "**Share** with a trading friend",
+          "body": "Especially if you compare notes on which rules are hardest to follow.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        }
+      ],
+      "caption": "Was that rule break a one-off?\n\nIt's easy to remember the trade that stung and forget a similar decision that ended well. Zenlot's Behavioural Insights can flag recurring habits after 10 evaluated trades and show which records support the flag. You can also search Trade History by journal content to find the reasoning you wrote down.\n\nA flag shows what repeated, not why. If the same rule keeps coming up, compare a flagged trade with one where you followed that rule. What was different about the decision you faced? If the notes don't tell you, you've found a better question to write down next time.\n\nZenlot is free on iOS and Android.\n\nShare this with a trading friend who reviews their own trades.\nEducational content, not financial advice.",
+      "hashtags": [
+        "forexjournal",
+        "tradingdiscipline",
+        "tradingreview",
+        "forextrading"
+      ],
+      "altText": "Inside Zenlot cover asks, “Was that rule break a one-off?” The subtitle suggests checking records before trusting your memory.",
+      "hookType": "question",
+      "ctaType": "share",
+      "series": "Inside Zenlot",
+      "rationale": "The problem leads, and two real screens show how to move from a flagged pattern to written evidence. That gives the product post a specific review task rather than a feature tour.",
+      "previewHash": "98857da816489f37",
+      "previewRenderHash": "57ab7933bf6e44f7",
+      "previewedAt": "2026-12-06T16:14:06.621Z"
+    },
+    {
+      "id": "2026-W50-thu",
+      "scheduledAt": "2026-12-10T13:00:00.000Z",
+      "status": "scheduled",
+      "pillar": "psychology",
+      "topic": "Hypothetical FOMO scenario: the planned entry passes and chasing feels like a second chance.",
+      "topicId": "discipline",
+      "slides": [
+        {
+          "layout": "quote",
+          "kicker": "Trader's Mind",
+          "title": "Missing an entry doesn't make **chasing** a setup.",
+          "body": "Hypothetical: your planned entry passed.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        }
+      ],
+      "caption": "Missing an entry doesn't make chasing a setup.\n\nHypothetical: You're watching GBP/JPY. Your planned entry passes before you act. Price keeps moving, and you start looking for a reason to enter at the new level.\n\nFeeling late isn't evidence that the setup still qualifies. Ask: “If I opened the chart right now and hadn't seen the move, would this entry meet my written rules?” If your reason depends on where you wish you'd entered, it belongs in your notes, not in the case for the trade.\n\nComment with the phrase you use to catch yourself chasing.\nEducational content, not financial advice.",
+      "hashtags": [
+        "tradingpsychology",
+        "tradingfomo",
+        "forexmindset",
+        "tradingdiscipline"
+      ],
+      "altText": "Trader's Mind quote: “Missing an entry doesn't make chasing a setup.” The slide labels the missed planned entry as hypothetical.",
+      "hookType": "contrarian",
+      "ctaType": "comment",
+      "series": "Trader's Mind",
+      "rationale": "The missed-entry scenario isolates FOMO without repeating the revenge-trading angle. Asking for the phrase traders use to catch themselves makes the comment prompt specific and low effort.",
+      "previewHash": "e1c061309569cc94",
+      "previewRenderHash": "ebd8c417043de67b",
+      "previewedAt": "2026-12-06T16:14:06.621Z"
+    },
+    {
+      "id": "2026-W50-sat",
+      "scheduledAt": "2026-12-12T13:00:00.000Z",
+      "status": "scheduled",
+      "pillar": "journaling",
+      "topic": "Compare entry notes with exit notes to spot reasoning that only appeared after the result.",
+      "topicId": "journaling",
+      "slides": [
+        {
+          "layout": "cover",
+          "kicker": "Weekend Review",
+          "title": "Did the result **rewrite your reasoning**?",
+          "body": "Compare what you wrote before entry with what you wrote after exit.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "point",
+          "kicker": "Review",
+          "title": "An exit note can't **prove prior intent**",
+          "body": "It tells you what you thought after the trade. To check why you entered, start with the note you wrote before entry.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "point",
+          "kicker": "Step 1",
+          "title": "Read the **entry note** first",
+          "body": "Keep the result out of view. Underline the reason you recorded for entering. If there's no reason in the note, mark it missing rather than filling it in.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "point",
+          "kicker": "Step 2",
+          "title": "Look for **new reasons** after exit",
+          "body": "Read the exit note. Keep anything you learned later, but label it as hindsight. Don't count it as a reason you had at entry.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "point",
+          "kicker": "Step 3",
+          "title": "Fix **one gap** in your notes",
+          "body": "If entry reasons keep going missing, add this prompt: Which written rule does this setup meet?",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "cta",
+          "kicker": "",
+          "title": "Follow for more **Weekend Review**",
+          "body": "Build a review routine around what you actually recorded.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        }
+      ],
+      "caption": "Did the result rewrite your reasoning?\n\nPick a closed trade with notes from before entry and after exit. Read the entry note first, with the result out of view. What did you actually write down as your reason? Then read the exit note and separate what you knew then from what you learned later.\n\nA missing reason is a gap in the record, not proof you broke a rule. If you remember something you didn't write down, keep it as a recollection rather than editing the original. That way, next time you review it, you can still tell what you knew at the time.\n\nFollow for more Weekend Review.\nEducational content, not financial advice.",
+      "hashtags": [
+        "tradingjournal",
+        "tradereview",
+        "outcomebias",
+        "forextrading"
+      ],
+      "altText": "Weekend Review cover asks, “Did the result rewrite your reasoning?” It introduces a comparison of notes written before entry and after exit.",
+      "hookType": "question",
+      "ctaType": "follow",
+      "series": "Weekend Review",
+      "rationale": "Putting the two notes side by side gives readers a new review exercise without repeating the process-outcome grid. The follow ask promises more routines readers can apply to the records they already have.",
+      "previewHash": "2443753bc4527168",
+      "previewRenderHash": "371bac650c6668e2",
+      "previewedAt": "2026-12-06T16:14:06.621Z"
+    },
+    {
+      "id": "2026-W50-fri",
+      "format": "reel",
+      "scheduledAt": "2026-12-11T13:00:00.000Z",
+      "status": "scheduled",
+      "pillar": "risk-math",
+      "topic": "Reel: Add the planned stop losses across open trades before logging another.",
+      "topicId": "position-sizing",
+      "slides": [
+        {
+          "layout": "cover",
+          "kicker": "Survival Maths",
+          "title": "What if **both stops** get hit?",
+          "body": "Add up planned losses across open forex trades.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "stat",
+          "kicker": "",
+          "title": "Two trades, **one risk total**",
+          "body": "On a CAD 4,000 balance, planned stop losses of CAD 20 and CAD 30 add up: (20 + 30) / 4,000 = 1.25%.",
+          "stat": "1.25%",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "point",
+          "kicker": "Step 1",
+          "title": "Use **one currency**",
+          "body": "Find each trade's planned cash loss at its stop in your account currency. Pip values depend on the pair, position size and account currency.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "point",
+          "kicker": "Step 2",
+          "title": "Add the **next trade** to the total",
+          "body": "A new trade with CAD 10 of planned stop risk changes the total: (20 + 30 + 10) / 4,000 = 1.5%. Compare that with your own combined-risk limit.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "point",
+          "kicker": "Keep in mind",
+          "title": "Planned risk is **not a cap**",
+          "body": "This total assumes fills at the stop levels and excludes costs. Actual losses can be larger.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "cta",
+          "kicker": "",
+          "title": "Follow for more **Survival Maths**",
+          "body": "Worked examples you can check line by line.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        }
+      ],
+      "caption": "The next trade changes the risk of the whole account.\n\nSay your open trades have CAD 20 and CAD 30 of planned stop risk. Add a trade with CAD 10 more and the total is CAD 60. Divide CAD 60 by your CAD 4,000 balance to get 0.015, or 1.5%.\n\nThat assumes fills at the stop levels and excludes costs. It's a planning figure, not a ceiling on losses.\n\nFollow for more Survival Maths.\n\nEducational content, not financial advice.",
+      "hashtags": [
+        "forexrisk",
+        "forexeducation",
+        "riskmanagement",
+        "portfoliorisk"
+      ],
+      "altText": "Survival Maths cover asks, “What if both stops get hit?” It introduces adding up the planned losses across open forex trades.",
+      "hookType": "question",
+      "ctaType": "follow",
+      "series": "Survival Maths",
+      "rationale": "Reel version of 2026-W50-mon, so the same lesson reaches people who watch Reels.",
+      "reel": {
+        "from": "2026-W50-mon",
+        "scenes": [
+          {
+            "slide": 0,
+            "say": "What if both stops get hit? In this example, that's 1.25% of your balance at planned stop levels.",
+            "cards": []
+          },
+          {
+            "slide": 1,
+            "say": "Here's the math. Add CAD 20 and CAD 30 in planned losses, then divide by your CAD 4,000 balance.",
+            "cards": []
+          },
+          {
+            "slide": 2,
+            "say": "Don't add up the pips. Work out each trade's planned loss at its stop, in your account currency.",
+            "cards": []
+          },
+          {
+            "slide": 3,
+            "say": "Add a trade with CAD 10 of planned stop risk, and the total rises to 1.5%. How does that compare with your combined risk limit?",
+            "cards": []
+          },
+          {
+            "slide": 4,
+            "say": "That's planned risk, not a cap. The math assumes fills at your stop levels and leaves out costs. Actual losses can be larger.",
+            "cards": []
+          },
+          {
+            "slide": 5,
+            "say": "Follow for more Survival Maths you can check line by line. Educational, not financial advice.",
+            "cards": []
+          }
+        ],
+        "art": {
+          "hook": {
+            "prompt": "A lone desk lamp lights a bare desk beside a rain-streaked window at night.",
+            "file": "out/instagram/2026-W50/2026-W50-fri-art-hook.jpg",
+            "madeFrom": "A lone desk lamp lights a bare desk beside a rain-streaked window at night.",
+            "url": "https://social.zenlot.net/instagram/2026-W50/2026-W50-fri/reel-art-hook-c51aac344f80.jpg"
+          },
+          "rest": {
+            "prompt": "A quiet skyline sits beyond the same window as the rain eases at dawn.",
+            "file": "out/instagram/2026-W50/2026-W50-fri-art-rest.jpg",
+            "madeFrom": "A quiet skyline sits beyond the same window as the rain eases at dawn.",
+            "url": "https://social.zenlot.net/instagram/2026-W50/2026-W50-fri/reel-art-rest-31774d537cfe.jpg"
+          }
+        },
+        "video": {
+          "fingerprint": "01af5414521c9838",
+          "file": "out/instagram/2026-W50/2026-W50-fri.mp4",
+          "seconds": 54.1,
+          "renderedAt": "2026-12-06T16:09:00.802Z",
+          "url": "https://social.zenlot.net/instagram/2026-W50/2026-W50-fri/reel-50ef848669fd.mp4",
+          "coverUrl": "https://social.zenlot.net/instagram/2026-W50/2026-W50-fri/reel-cover-036803ed7e2b.jpg"
+        }
+      },
+      "previewHash": "cc7db29288931e50",
+      "previewRenderHash": "01af5414521c9838",
+      "previewedAt": "2026-12-06T16:14:06.621Z"
+    },
+    {
+      "id": "2026-W50-sun",
+      "format": "reel",
+      "scheduledAt": "2026-12-13T13:00:00.000Z",
+      "status": "scheduled",
+      "pillar": "risk-math",
+      "topic": "Discovery Reel: Three forex risk mistakes: entering without a stop, changing risk without a rule, and widening a stop after entry.",
+      "topicId": "trade-planning",
+      "slides": [
+        {
+          "layout": "cover",
+          "kicker": "FOREX RISK",
+          "title": "3 **mistakes** that inflate forex risk",
+          "body": "See what each mistake can cost with simple numbers.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "stat",
+          "kicker": "01",
+          "title": "Entering **without** a stop",
+          "body": "If you exit 60 pips against you: 60 x 1 unit per pip = 60 units lost.",
+          "stat": "60 units",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "stat",
+          "kicker": "02",
+          "title": "Changing **risk** on a hunch",
+          "body": "Same starting balance, separate trades. Planned losses: 10,000 x 1% = 100 units. 10,000 x 3% = 300 units.",
+          "stat": "3x",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "stat",
+          "kicker": "03",
+          "title": "Widening a **stop** after entry",
+          "body": "Same size, 2 units per pip. At 20 pips: 20 x 2 = 40 units. At 40 pips: 40 x 2 = 80 units.",
+          "stat": "2x",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "list",
+          "kicker": "BEFORE ENTRY",
+          "title": "**Define** the loss first",
+          "body": "",
+          "stat": "",
+          "items": [
+            "Set your exit level",
+            "Choose risk by rule",
+            "Size from the stop distance"
+          ],
+          "screen": ""
+        },
+        {
+          "layout": "cta",
+          "kicker": "",
+          "title": "Follow for practical **forex risk** maths",
+          "body": "Know what a loss could cost before you enter.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        }
+      ],
+      "caption": "Same position size. Bigger loss. All it takes is a wider stop.\n\nThese examples use account-currency units and leave out trading costs. One detail worth writing down: the loss at your stop is an estimate, not a guarantee. If your exit fills worse than the stop price, the actual loss can be larger.\n\nFollow @zenlot_app for more Survival Maths you can check before a trade.\n\nEducational content, not financial advice.",
+      "hashtags": [
+        "forexriskmanagement",
+        "forexforbeginners",
+        "positionsizing",
+        "forextrading"
+      ],
+      "altText": "Cover text: Forex Risk. 3 mistakes that inflate forex risk. See what each mistake can cost with simple numbers. In the background, rain hits a window beside an empty desk.",
+      "hookType": "mistake",
+      "ctaType": "follow",
+      "series": "Survival Maths",
+      "rationale": "The opening shows how risk can double even if position size stays the same. Three short calculations make the mistakes easy to recognize, and the closing checklist gives viewers something they can use before entry.",
+      "reel": {
+        "from": "2026-W50-sun",
+        "scenes": [
+          {
+            "slide": 0,
+            "say": "Risk can double without adding to your position.",
+            "cards": []
+          },
+          {
+            "slide": 1,
+            "say": "No stop at entry? If you finally exit 60 pips down at 1 unit per pip, you lose 60 units before costs.",
+            "cards": []
+          },
+          {
+            "slide": 2,
+            "say": "Then there's sizing on a hunch. On the same 10,000 balance, risking 3% instead of 1% takes the planned loss from 100 to 300 units.",
+            "cards": [],
+            "chart": {
+              "kind": "compare",
+              "risks": [],
+              "trades": 0,
+              "losses": [],
+              "bars": [
+                {
+                  "label": "At 1% risk",
+                  "value": "100 units"
+                },
+                {
+                  "label": "At 3% risk",
+                  "value": "300 units"
+                }
+              ],
+              "winRate": 0,
+              "reward": 0,
+              "pair": "",
+              "from": "",
+              "to": "",
+              "trend": "none"
+            }
+          },
+          {
+            "slide": 3,
+            "say": "And if you widen your stop from 20 to 40 pips at the same size, the planned loss doubles from 40 to 80 units.",
+            "cards": [],
+            "chart": {
+              "kind": "compare",
+              "risks": [],
+              "trades": 0,
+              "losses": [],
+              "bars": [
+                {
+                  "label": "Original stop",
+                  "value": "40 units"
+                },
+                {
+                  "label": "Wider stop",
+                  "value": "80 units"
+                }
+              ],
+              "winRate": 0,
+              "reward": 0,
+              "pair": "",
+              "from": "",
+              "to": "",
+              "trend": "none"
+            }
+          },
+          {
+            "slide": 4,
+            "say": "Before entry, pick your exit and check your risk rule. Use the stop distance to work out the position size.",
+            "cards": []
+          },
+          {
+            "slide": 5,
+            "say": "Follow for more forex risk maths you can check yourself. Educational, not financial advice.",
+            "cards": []
+          }
+        ],
+        "art": {
+          "hook": {
+            "prompt": "A hard gust drives rain against the window beside an empty desk at night.",
+            "file": "out/instagram/2026-W50/2026-W50-sun-art-hook.jpg",
+            "madeFrom": "A hard gust drives rain against the window beside an empty desk at night.",
+            "url": "https://social.zenlot.net/instagram/2026-W50/2026-W50-sun/reel-art-hook-b9290e18fe6a.jpg"
+          },
+          "rest": {
+            "prompt": "An empty desk sits beside the same window in soft dawn light after the rain.",
+            "file": "out/instagram/2026-W50/2026-W50-sun-art-rest.jpg",
+            "madeFrom": "An empty desk sits beside the same window in soft dawn light after the rain.",
+            "url": "https://social.zenlot.net/instagram/2026-W50/2026-W50-sun/reel-art-rest-4cab9471f592.jpg"
+          }
+        },
+        "video": {
+          "fingerprint": "f61766680f7df929",
+          "file": "out/instagram/2026-W50/2026-W50-sun.mp4",
+          "seconds": 49.4,
+          "renderedAt": "2026-12-06T16:14:02.195Z",
+          "url": "https://social.zenlot.net/instagram/2026-W50/2026-W50-sun/reel-422e4ec52365.mp4",
+          "coverUrl": "https://social.zenlot.net/instagram/2026-W50/2026-W50-sun/reel-cover-c2dabccccc1b.jpg"
+        }
+      },
+      "discovery": {
+        "graduation": "SS_PERFORMANCE",
+        "ideaId": "three-risk-mistakes"
+      },
+      "previewHash": "c0366f80b57ae030",
+      "previewRenderHash": "f61766680f7df929",
+      "previewedAt": "2026-12-06T16:14:06.621Z"
+    }
+  ]
+}

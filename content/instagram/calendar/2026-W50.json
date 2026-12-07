@@ -6,7 +6,7 @@
     {
       "id": "2026-W50-mon",
       "scheduledAt": "2026-12-07T13:00:00.000Z",
-      "status": "scheduled",
+      "status": "published",
       "pillar": "risk-math",
       "topic": "Add the planned stop losses across open trades before logging another.",
       "topicId": "position-sizing",
@@ -80,7 +80,21 @@
       "rationale": "A concrete question makes combined risk relevant before the first calculation. The standalone 1.25% example gives the carousel a second entry point, and the follow ask offers more worked maths.",
       "previewHash": "69b3f103e5249f98",
       "previewRenderHash": "e06ccc4861d0920a",
-      "previewedAt": "2026-12-06T16:14:06.621Z"
+      "previewedAt": "2026-12-06T16:14:06.621Z",
+      "published": {
+        "mediaId": "18123774583940726",
+        "permalink": "https://www.instagram.com/p/DgpgEI6oEh6/",
+        "publishedAt": "2026-12-07T13:08:33.952Z",
+        "imageUrls": [
+          "https://social.zenlot.net/instagram/2026-W50/2026-W50-mon/1-62c3a8283809.jpg",
+          "https://social.zenlot.net/instagram/2026-W50/2026-W50-mon/2-6a90a6c6fe49.jpg",
+          "https://social.zenlot.net/instagram/2026-W50/2026-W50-mon/3-13df92d022b8.jpg",
+          "https://social.zenlot.net/instagram/2026-W50/2026-W50-mon/4-162f1bca207f.jpg",
+          "https://social.zenlot.net/instagram/2026-W50/2026-W50-mon/5-b009d41e50e6.jpg",
+          "https://social.zenlot.net/instagram/2026-W50/2026-W50-mon/6-36cc2c199356.jpg"
+        ],
+        "storyMediaId": "18030832070922336"
+      }
     },
     {
       "id": "2026-W50-tue",

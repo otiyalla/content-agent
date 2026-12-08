@@ -972,9 +972,22 @@ function realtimeTake(text: string): Promise<{ wav: Buffer; said: string }> {
   });
 }
 
-/** Did the voice say the line and nothing else? Punctuation, case and spacing don't count. */
+/**
+ * Did the voice say the line and nothing else? Punctuation, case and spacing don't count, but numbers must match:
+ * decimal points and signs stay, and two numbers side by side never run together.
+ */
 export function readVerbatim(script: string, said: string): boolean {
-  const flat = (s: string) => pieces(s.replace(/%/g, ' percent ').replace(/(\d),(?=\d{3})/g, '$1')).join('');
+  const flat = (s: string) => {
+    const spelled = s
+      .toLowerCase()
+      .replace(/%/g, ' percent ')
+      .replace(/(\d),(?=\d{3})/g, '$1')
+      .replace(/(^|[^a-z0-9])[-−–](?=[$€£]?\.?\d)/g, '$1 minus ') // a sign, not the dash in "4-8"
+      .replace(/\+(?=[$€£]?\.?\d)/g, ' plus ')
+      .replace(/(^|[^\d])\.(?=\d)/g, '$10.');
+    const tokens = spelled.match(/\d+(?:\.\d+)*|[a-z]+/g) ?? [];
+    return tokens.map((t, i) => (/^\d/.test(t) && /^\d/.test(tokens[i - 1] ?? '') ? `|${t}` : t)).join('');
+  };
   return flat(script) === flat(said);
 }
 

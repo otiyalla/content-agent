@@ -121,7 +121,7 @@
         "storyMediaId": "18000205704022495"
       },
       "insights": {
-        "fetchedAt": "2026-12-06T22:30:24.206Z",
+        "fetchedAt": "2026-12-08T02:56:41.667Z",
         "reach": 2,
         "saved": 0,
         "shares": 0,
@@ -141,6 +141,18 @@
           "likes": 1,
           "comments": 0,
           "views": 6,
+          "follows": 0,
+          "profileVisits": 0,
+          "linkTaps": 0
+        },
+        "7d": {
+          "fetchedAt": "2026-12-08T02:56:41.667Z",
+          "reach": 2,
+          "saved": 0,
+          "shares": 0,
+          "likes": 1,
+          "comments": 0,
+          "views": 8,
           "follows": 0,
           "profileVisits": 0,
           "linkTaps": 0
@@ -528,16 +540,30 @@
         ]
       },
       "insights": {
-        "fetchedAt": "2026-12-06T22:30:28.629Z",
-        "reach": 3,
+        "fetchedAt": "2026-12-08T02:56:44.312Z",
+        "reach": 5,
         "saved": 0,
         "shares": 0,
-        "likes": 1,
+        "likes": 2,
         "comments": 0,
-        "views": 12,
+        "views": 17,
         "follows": 0,
         "profileVisits": 0,
         "linkTaps": 0
+      },
+      "insightSnapshots": {
+        "48h": {
+          "fetchedAt": "2026-12-08T02:56:44.312Z",
+          "reach": 5,
+          "saved": 0,
+          "shares": 0,
+          "likes": 2,
+          "comments": 0,
+          "views": 17,
+          "follows": 0,
+          "profileVisits": 0,
+          "linkTaps": 0
+        }
       }
     },
     {

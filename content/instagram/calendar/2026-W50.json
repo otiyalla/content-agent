@@ -99,7 +99,7 @@
     {
       "id": "2026-W50-tue",
       "scheduledAt": "2026-12-08T13:00:00.000Z",
-      "status": "scheduled",
+      "status": "published",
       "pillar": "process",
       "topic": "Set a release-day rule before the Fed rate decision.",
       "topicId": "trade-planning",
@@ -133,7 +133,15 @@
       "rationale": "The scheduled decision makes the reminder timely without making it a market call. A single checklist is easy to save, and the caption turns a vague waiting rule into an observable condition.",
       "previewHash": "89119952d7461e2b",
       "previewRenderHash": "d6b1a7244eb3c430",
-      "previewedAt": "2026-12-06T16:14:06.621Z"
+      "previewedAt": "2026-12-06T16:14:06.621Z",
+      "published": {
+        "mediaId": "18061383323812947",
+        "permalink": "https://www.instagram.com/p/DgsE5T1D9or/",
+        "publishedAt": "2026-12-08T13:08:53.772Z",
+        "imageUrls": [
+          "https://social.zenlot.net/instagram/2026-W50/2026-W50-tue/1-15d00f0475e0.jpg"
+        ]
+      }
     },
     {
       "id": "2026-W50-wed",

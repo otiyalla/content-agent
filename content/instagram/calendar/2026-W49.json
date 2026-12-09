@@ -201,7 +201,7 @@
         ]
       },
       "insights": {
-        "fetchedAt": "2026-12-06T22:30:25.437Z",
+        "fetchedAt": "2026-12-09T00:02:51.515Z",
         "reach": 2,
         "saved": 0,
         "shares": 0,
@@ -215,6 +215,18 @@
       "insightSnapshots": {
         "48h": {
           "fetchedAt": "2026-12-03T18:23:30.266Z",
+          "reach": 2,
+          "saved": 0,
+          "shares": 0,
+          "likes": 2,
+          "comments": 0,
+          "views": 7,
+          "follows": 0,
+          "profileVisits": 0,
+          "linkTaps": 0
+        },
+        "7d": {
+          "fetchedAt": "2026-12-09T00:02:51.515Z",
           "reach": 2,
           "saved": 0,
           "shares": 0,

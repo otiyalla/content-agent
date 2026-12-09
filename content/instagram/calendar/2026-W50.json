@@ -146,7 +146,7 @@
     {
       "id": "2026-W50-wed",
       "scheduledAt": "2026-12-09T13:00:00.000Z",
-      "status": "scheduled",
+      "status": "published",
       "pillar": "product",
       "topic": "Use trade notes and Behavioural Insights to verify a suspected rule-breaking pattern.",
       "topicId": "zenlot",
@@ -220,7 +220,20 @@
       "rationale": "The problem leads, and two real screens show how to move from a flagged pattern to written evidence. That gives the product post a specific review task rather than a feature tour.",
       "previewHash": "98857da816489f37",
       "previewRenderHash": "57ab7933bf6e44f7",
-      "previewedAt": "2026-12-06T16:14:06.621Z"
+      "previewedAt": "2026-12-06T16:14:06.621Z",
+      "published": {
+        "mediaId": "18134950348870266",
+        "permalink": "https://www.instagram.com/p/DguprS6jqTe/",
+        "publishedAt": "2026-12-09T13:08:46.429Z",
+        "imageUrls": [
+          "https://social.zenlot.net/instagram/2026-W50/2026-W50-wed/1-f705339be5f9.jpg",
+          "https://social.zenlot.net/instagram/2026-W50/2026-W50-wed/2-5addef45f370.jpg",
+          "https://social.zenlot.net/instagram/2026-W50/2026-W50-wed/3-0e754c6dce72.jpg",
+          "https://social.zenlot.net/instagram/2026-W50/2026-W50-wed/4-2433dc5c833f.jpg",
+          "https://social.zenlot.net/instagram/2026-W50/2026-W50-wed/5-01ff94a18ab6.jpg",
+          "https://social.zenlot.net/instagram/2026-W50/2026-W50-wed/6-3562fe102b9f.jpg"
+        ]
+      }
     },
     {
       "id": "2026-W50-thu",

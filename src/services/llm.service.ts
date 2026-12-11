@@ -183,7 +183,7 @@ Return JSON:
 
   /**
    * Generates dynamic search queries to expand beyond hardcoded seeds.
-   * Uses gpt-4o-mini on fallback — simple list task, doesn't need the big model.
+   * Runs on the simple tier: a short list task.
    */
   async generateSearchQueries(existingQueries: string[]): Promise<string[]> {
     const prompt = `You are a social media analyst for Zenlot, a free forex trading journal app.

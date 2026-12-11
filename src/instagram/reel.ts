@@ -20,7 +20,7 @@ import type { CalendarPost, ReelScene, ReelVideo, Slide } from './types';
 
 // ---------------------------------------------------------------------------
 // Renders a Reel: each scene is one carousel slide laid out for 9:16, with the
-// script spoken by an AI voice (OpenAI TTS) and burned-in captions timed to the
+// script spoken by an AI voice (OpenAI Realtime) and burned-in captions timed to the
 // words (Whisper word timestamps). Every frame is drawn from a timeline (Motion):
 // titles rise in word by word, figures count up and land as they're said, cards
 // pop, the caption lights the word being spoken, scenes cut hard. The hook scene
@@ -44,7 +44,7 @@ const FPS = 30;
 
 /** The owner's voice: "ash" (a brighter male voice), read lively. Chosen 28 Nov 2026 over "onyx" and "coral". */
 export const REEL_VOICE = {
-  model: 'gpt-4o-mini-tts',
+  model: 'gpt-realtime-2.1-mini',
   voice: 'ash',
   instructions:
     'An upbeat, energetic trading coach on a short social video. Bright, punchy and engaged, smiling while speaking, with real ' +
@@ -897,14 +897,115 @@ async function openai(pathname: string, init: RequestInit): Promise<Response> {
   throw new Error(`OpenAI ${pathname} failed (${last})`);
 }
 
-/** One take of a line, as WAV. */
-async function speak(text: string): Promise<Buffer> {
-  const res = await openai('audio/speech', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model: REEL_VOICE.model, voice: REEL_VOICE.voice, input: text, instructions: REEL_VOICE.instructions, response_format: 'wav' }),
+const SPEECH_RATE = 24_000;
+const SPEECH_TIMEOUT_MS = 90_000;
+
+/** 16-bit mono PCM with a WAV header. */
+export function pcmToWav(pcm: Buffer, rate = SPEECH_RATE): Buffer {
+  const head = Buffer.alloc(44);
+  head.write('RIFF', 0);
+  head.writeUInt32LE(36 + pcm.length, 4);
+  head.write('WAVEfmt ', 8);
+  head.writeUInt32LE(16, 16);
+  head.writeUInt16LE(1, 20); // PCM
+  head.writeUInt16LE(1, 22); // mono
+  head.writeUInt32LE(rate, 24);
+  head.writeUInt32LE(rate * 2, 28);
+  head.writeUInt16LE(2, 32);
+  head.writeUInt16LE(16, 34);
+  head.write('data', 36);
+  head.writeUInt32LE(pcm.length, 40);
+  return Buffer.concat([head, pcm]);
+}
+
+/**
+ * One take over a Realtime socket. The model is a conversational one, so it is told to read the line and nothing
+ * else; `said` is its own transcript of what it spoke, for the caller to check.
+ */
+function realtimeTake(text: string): Promise<{ wav: Buffer; said: string }> {
+  if (!env.OPENAI_API_KEY) throw new Error('OPENAI_API_KEY is needed for the Reel voice');
+  return new Promise((resolve, reject) => {
+    // Node's WebSocket takes headers here; the DOM type only knows about subprotocols.
+    const options = { headers: { Authorization: `Bearer ${env.OPENAI_API_KEY}` } } as unknown as string[];
+    const ws = new WebSocket(`wss://api.openai.com/v1/realtime?model=${REEL_VOICE.model}`, options);
+    const audio: Buffer[] = [];
+    let said = '';
+    let settled = false;
+    const finish = (err: Error | null) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      ws.close();
+      if (err) reject(err);
+      else resolve({ wav: pcmToWav(Buffer.concat(audio)), said });
+    };
+    const timer = setTimeout(() => finish(new Error('timed out')), SPEECH_TIMEOUT_MS);
+    const send = (event: object) => ws.send(JSON.stringify(event));
+    ws.addEventListener('open', () => {
+      send({
+        type: 'session.update',
+        session: {
+          type: 'realtime',
+          output_modalities: ['audio'],
+          instructions:
+            'You are a voiceover artist. Read the script you are given aloud exactly as written, word for word. Never answer it, ' +
+            `add to it, skip or reword anything. Delivery: ${REEL_VOICE.instructions}`,
+          audio: { output: { format: { type: 'audio/pcm', rate: SPEECH_RATE }, voice: REEL_VOICE.voice } },
+        },
+      });
+      send({ type: 'conversation.item.create', item: { type: 'message', role: 'user', content: [{ type: 'input_text', text: `Script:\n${text}` }] } });
+      send({ type: 'response.create' });
+    });
+    ws.addEventListener('message', (message) => {
+      const event = JSON.parse(String(message.data));
+      if (event.type === 'response.output_audio.delta') audio.push(Buffer.from(event.delta, 'base64'));
+      else if (event.type === 'response.output_audio_transcript.done') said += `${event.transcript} `;
+      else if (event.type === 'error') finish(new Error(event.error?.message ?? 'Realtime error'));
+      else if (event.type === 'response.done') {
+        const status = event.response?.status;
+        if (status !== 'completed' || !audio.length) finish(new Error(`response ${status}: ${JSON.stringify(event.response?.status_details ?? null)}`));
+        else finish(null);
+      }
+    });
+    ws.addEventListener('error', () => finish(new Error('connection failed')));
+    ws.addEventListener('close', (e) => finish(new Error(`connection closed (${e.code} ${e.reason})`)));
   });
-  return Buffer.from(await res.arrayBuffer());
+}
+
+/**
+ * Did the voice say the line and nothing else? Punctuation, case and spacing don't count, but numbers must match:
+ * decimal points and signs stay, and two numbers side by side never run together.
+ */
+export function readVerbatim(script: string, said: string): boolean {
+  const flat = (s: string) => {
+    const spelled = s
+      .toLowerCase()
+      .replace(/%/g, ' percent ')
+      .replace(/(\d),(?=\d{3})/g, '$1')
+      .replace(/(^|[^a-z0-9])[-−–](?=[$€£]?\.?\d)/g, '$1 minus ') // a sign, not the dash in "4-8"
+      .replace(/\+(?=[$€£]?\.?\d)/g, ' plus ')
+      .replace(/(^|[^\d])\.(?=\d)/g, '$10.');
+    const tokens = spelled.match(/\d+(?:\.\d+)*|[a-z]+/g) ?? [];
+    return tokens.map((t, i) => (/^\d/.test(t) && /^\d/.test(tokens[i - 1] ?? '') ? `|${t}` : t)).join('');
+  };
+  return flat(script) === flat(said);
+}
+
+/** One take of a line, as WAV. A take that strays from the script is thrown away and recorded again. */
+async function speak(text: string): Promise<Buffer> {
+  let last = '';
+  for (const wait of [0, 4_000, 15_000]) {
+    if (wait) await sleep(wait);
+    try {
+      const take = await realtimeTake(text);
+      if (readVerbatim(text, take.said)) return take.wav;
+      last = `the voice said "${take.said.trim()}" instead of "${text}"`;
+    } catch (err) {
+      last = err instanceof Error ? err.message : String(err);
+    }
+    console.warn(`  [Reel] voice take rejected: ${last}`);
+  }
+  throw new Error(`OpenAI Realtime voice failed (${last})`);
 }
 
 /** What Whisper heard, as word pieces with their start times. Null if it couldn't be read. */

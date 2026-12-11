@@ -412,7 +412,7 @@
       "id": "2026-W50-fri",
       "format": "reel",
       "scheduledAt": "2026-12-11T13:00:00.000Z",
-      "status": "scheduled",
+      "status": "published",
       "pillar": "risk-math",
       "topic": "Reel: Add the planned stop losses across open trades before logging another.",
       "topicId": "position-sizing",
@@ -543,7 +543,16 @@
       },
       "previewHash": "cc7db29288931e50",
       "previewRenderHash": "01af5414521c9838",
-      "previewedAt": "2026-12-06T16:14:06.621Z"
+      "previewedAt": "2026-12-06T16:14:06.621Z",
+      "published": {
+        "mediaId": "18441680005197653",
+        "permalink": "https://www.instagram.com/reel/DgzzMsRCVEP/",
+        "publishedAt": "2026-12-11T13:08:53.459Z",
+        "imageUrls": [
+          "https://social.zenlot.net/instagram/2026-W50/2026-W50-fri/reel-cover-036803ed7e2b.jpg"
+        ],
+        "videoUrl": "https://social.zenlot.net/instagram/2026-W50/2026-W50-fri/reel-50ef848669fd.mp4"
+      }
     },
     {
       "id": "2026-W50-sun",

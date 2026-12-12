@@ -358,7 +358,7 @@
     {
       "id": "2026-W50-sat",
       "scheduledAt": "2026-12-12T13:00:00.000Z",
-      "status": "scheduled",
+      "status": "published",
       "pillar": "journaling",
       "topic": "Compare entry notes with exit notes to spot reasoning that only appeared after the result.",
       "topicId": "journaling",
@@ -432,7 +432,20 @@
       "rationale": "Putting the two notes side by side gives readers a new review exercise without repeating the process-outcome grid. The follow ask promises more routines readers can apply to the records they already have.",
       "previewHash": "2443753bc4527168",
       "previewRenderHash": "371bac650c6668e2",
-      "previewedAt": "2026-12-06T16:14:06.621Z"
+      "previewedAt": "2026-12-06T16:14:06.621Z",
+      "published": {
+        "mediaId": "17998367928118931",
+        "permalink": "https://www.instagram.com/p/Dg2YBHwjMGN/",
+        "publishedAt": "2026-12-12T13:08:20.581Z",
+        "imageUrls": [
+          "https://social.zenlot.net/instagram/2026-W50/2026-W50-sat/1-8000d48a6693.jpg",
+          "https://social.zenlot.net/instagram/2026-W50/2026-W50-sat/2-50e8160a9b87.jpg",
+          "https://social.zenlot.net/instagram/2026-W50/2026-W50-sat/3-213656505b01.jpg",
+          "https://social.zenlot.net/instagram/2026-W50/2026-W50-sat/4-5458abb7d1a1.jpg",
+          "https://social.zenlot.net/instagram/2026-W50/2026-W50-sat/5-4999b90a49ad.jpg",
+          "https://social.zenlot.net/instagram/2026-W50/2026-W50-sat/6-e963307ece08.jpg"
+        ]
+      }
     },
     {
       "id": "2026-W50-fri",

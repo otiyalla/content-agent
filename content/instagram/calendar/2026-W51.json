@@ -444,7 +444,7 @@
       "id": "2026-W51-sun",
       "format": "reel",
       "scheduledAt": "2026-12-20T13:00:00.000Z",
-      "status": "scheduled",
+      "status": "skipped",
       "pillar": "risk-math",
       "topic": "Discovery Reel: Measure one real EUR/USD week's range from daily readings, then compare two position sizes against an illustrative adverse move.",
       "topicId": "market-basics",

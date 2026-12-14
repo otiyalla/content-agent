@@ -95,16 +95,17 @@
         "storyMediaId": "18646742305047479"
       },
       "insights": {
-        "fetchedAt": "2026-12-13T16:01:29.024Z",
-        "reach": 12,
+        "fetchedAt": "2026-12-14T05:58:15.868Z",
+        "reach": 0,
         "saved": 0,
         "shares": 0,
-        "likes": 3,
+        "likes": 4,
         "comments": 0,
-        "views": 24,
+        "views": 0,
         "follows": 0,
         "profileVisits": 0,
-        "linkTaps": 0
+        "linkTaps": 0,
+        "linkTapsFrom": "2026-12-13T16:01:29.024Z"
       },
       "insightSnapshots": {
         "48h": {
@@ -182,16 +183,17 @@
         ]
       },
       "insights": {
-        "fetchedAt": "2026-12-13T16:01:30.044Z",
-        "reach": 10,
+        "fetchedAt": "2026-12-14T05:58:39.377Z",
+        "reach": 0,
         "saved": 0,
-        "shares": 1,
-        "likes": 3,
+        "shares": 0,
+        "likes": 4,
         "comments": 0,
-        "views": 16,
+        "views": 0,
         "follows": 0,
         "profileVisits": 0,
-        "linkTaps": 0
+        "linkTaps": 0,
+        "linkTapsFrom": "2026-12-13T16:01:30.044Z"
       },
       "insightSnapshots": {
         "48h": {
@@ -327,16 +329,17 @@
         ]
       },
       "insights": {
-        "fetchedAt": "2026-12-13T16:01:30.886Z",
-        "reach": 9,
+        "fetchedAt": "2026-12-14T05:58:55.697Z",
+        "reach": 0,
         "saved": 0,
         "shares": 0,
         "likes": 4,
         "comments": 0,
-        "views": 18,
+        "views": 0,
         "follows": 0,
         "profileVisits": 0,
-        "linkTaps": 0
+        "linkTaps": 0,
+        "linkTapsFrom": "2026-12-13T16:01:30.886Z"
       },
       "insightSnapshots": {
         "48h": {
@@ -407,16 +410,17 @@
         ]
       },
       "insights": {
-        "fetchedAt": "2026-12-13T16:01:31.934Z",
-        "reach": 12,
+        "fetchedAt": "2026-12-14T05:59:11.554Z",
+        "reach": 0,
         "saved": 0,
         "shares": 0,
         "likes": 5,
         "comments": 0,
-        "views": 18,
+        "views": 0,
         "follows": 0,
         "profileVisits": 0,
-        "linkTaps": 0
+        "linkTaps": 0,
+        "linkTapsFrom": "2026-12-13T16:01:31.934Z"
       },
       "insightSnapshots": {
         "48h": {
@@ -537,16 +541,17 @@
         ]
       },
       "insights": {
-        "fetchedAt": "2026-12-13T16:01:32.777Z",
+        "fetchedAt": "2026-12-14T05:59:27.741Z",
         "reach": 6,
         "saved": 0,
         "shares": 0,
         "likes": 3,
         "comments": 0,
-        "views": 14,
+        "views": 0,
         "follows": 0,
         "profileVisits": 0,
-        "linkTaps": 0
+        "linkTaps": 0,
+        "linkTapsFrom": "2026-12-13T16:01:32.777Z"
       },
       "insightSnapshots": {
         "48h": {

@@ -85,9 +85,13 @@ the on-screen captions, so it works with the sound off.
   Reel's own caption and hashtags. The script gets the slides' checks (font, brand, maths, market events) and may
   only say numbers the slides show (`reelIssues` in `qa.ts`). One retry, then a Reel that still breaks a rule is
   held like any other post.
-- **Voice**: OpenAI `gpt-4o-mini-tts`, voice "ash" (a brighter male voice), read lively, 6% faster (`REEL_VOICE` in
-  `src/instagram/reel.ts`; the owner chose it from three lively samples). Whisper word timings place each caption as its
-  first word is spoken; where it can't match a word, that caption is placed by length. Reels publish with Meta's
+- **Voice**: OpenAI `gpt-realtime-2.1-mini` over the Realtime API, voice "ash" (a brighter male voice), read lively,
+  6% faster (`REEL_VOICE` in `src/instagram/reel.ts`). It is a conversational model, so each take's own transcript
+  must match the script (`readVerbatim`); a take that strays is recorded again, and after three the Reel fails.
+  Whisper word timings place each caption as its first word is spoken; where it can't match a word, that caption is
+  placed by length. **`whisper-1` shuts down on 26 Feb 2027** and OpenAI's listed replacements (`gpt-transcribe`,
+  `gpt-live-transcribe`) don't document word timings, so every caption would be timed by length unless this is
+  replaced first. Reels publish with Meta's
   `is_ai_generated` self-disclosure, so they show the "AI info" label.
 - **Video**: ffmpeg (installed by the workflow; locally set `FFMPEG_PATH`). 1080x1920, H.264, 30 fps, AAC 48 kHz,
   about -14 LUFS, moov atom first. Everything important stays clear of Instagram's header (top ~220px), caption

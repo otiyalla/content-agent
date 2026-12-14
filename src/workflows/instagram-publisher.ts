@@ -14,6 +14,7 @@ import { AWAY_REASON, skipWhileAway } from '../instagram/away';
 import { reshareStoryFor } from '../instagram/reshare-story';
 import { refreshMarketData } from '../instagram/market-data';
 import { reelVideoMismatch } from '../instagram/reel';
+import { canScheduleTrialReel } from '../instagram/trial-eligibility';
 import type { CalendarPost, WeekCalendar } from '../instagram/types';
 
 // ---------------------------------------------------------------------------
@@ -189,6 +190,7 @@ async function main() {
 
   let published = 0;
   let failures = 0;
+  let trialEligible: boolean | undefined;
 
   for (const week of weeks) {
     let cal: WeekCalendar | null;
@@ -243,6 +245,22 @@ async function main() {
       if (published >= MAX_PUBLISHES_PER_RUN) {
         console.log(`⏸  ${post.id} due but per-run limit reached; next run will take it`);
         continue;
+      }
+
+      if (post.discovery && !env.DRY_RUN) {
+        if (trialEligible === undefined) {
+          try {
+            const account = await instagramService.getAccount();
+            trialEligible = canScheduleTrialReel(account.followers_count);
+          } catch {
+            // Don't attempt a Trial publish or log credential-bearing errors.
+            trialEligible = false;
+          }
+        }
+        if (!trialEligible) {
+          console.log(`⏸ ${post.id}: Trial Reel paused; 200 followers not verified.`);
+          continue;
+        }
       }
 
       // What you reviewed is what ships: if the text or the rendered slides changed since the preview,

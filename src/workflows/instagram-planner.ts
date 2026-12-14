@@ -19,6 +19,7 @@ import { readBrief, safeField } from '../instagram/brief';
 import { renderHash } from '../instagram/renderer';
 import { planReel } from '../instagram/reel-script';
 import { planDiscoveryReels } from '../instagram/discovery';
+import { MIN_TRIAL_REEL_FOLLOWERS, canScheduleTrialReel } from '../instagram/trial-eligibility';
 import { reelCover } from '../instagram/reel';
 import { qaPost } from '../instagram/qa';
 import { markPreviewed } from '../instagram/approval';
@@ -171,10 +172,12 @@ async function main() {
 
   let account = '';
   let followers = latestFollowers();
+  let liveFollowerCount: number | undefined;
   if (instagramService.configured) {
     try {
       const a = await instagramService.getAccount();
-      followers = a.followers_count ?? followers;
+      liveFollowerCount = a.followers_count ?? undefined;
+      followers = liveFollowerCount ?? followers;
       account = `@${a.username}: ${a.followers_count ?? '?'} followers, ${a.media_count ?? '?'} posts`;
       console.log(`Account: ${account}`);
     } catch (err) {
@@ -209,12 +212,16 @@ async function main() {
   const reel = await planReel(week, weekMonday, calendar.posts);
   plan.warnings.push(...reel.warnings);
   if (reel.post) calendar.posts.push(reel.post);
-  // The week's discovery Reels, for people who don't follow us yet (discovery.ts). Never stop the week either.
-  console.log('🔭 Writing the week\'s discovery Reel...');
-  const allPosts = listWeeks().filter((w) => w !== week).flatMap((w) => loadCalendar(w)?.posts ?? []);
-  const discovery = await planDiscoveryReels(week, weekMonday, calendar.posts, allPosts);
-  plan.warnings.push(...discovery.warnings);
-  calendar.posts.push(...discovery.posts);
+  // Do not generate or render a Trial Reel until the account qualifies.
+  if (canScheduleTrialReel(liveFollowerCount)) {
+    console.log('🔭 Writing the week\'s discovery Reel...');
+    const allPosts = listWeeks().filter((w) => w !== week).flatMap((w) => loadCalendar(w)?.posts ?? []);
+    const discovery = await planDiscoveryReels(week, weekMonday, calendar.posts, allPosts);
+    plan.warnings.push(...discovery.warnings);
+    calendar.posts.push(...discovery.posts);
+  } else {
+    console.log(`⏸ Trial Reels paused until Instagram verifies at least ${MIN_TRIAL_REEL_FOLLOWERS} followers.`);
+  }
 
   const heldPosts = calendar.posts.filter((p) => p.held);
   for (const p of heldPosts) console.warn(`✋ ${p.id} held: ${p.held!.join('; ')}`);

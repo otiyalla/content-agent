@@ -134,7 +134,7 @@
     {
       "id": "2026-W51-wed",
       "scheduledAt": "2026-12-16T13:00:00.000Z",
-      "status": "scheduled",
+      "status": "published",
       "pillar": "founder",
       "topic": "The founder explains why seeing the possible gain and loss before entry matters to him.",
       "topicId": "zenlot",
@@ -189,7 +189,18 @@
       "rationale": "The first-person hook starts with a familiar trading decision rather than an app pitch. It gives followers a new founder angle without revisiting the spreadsheet origin story.",
       "previewHash": "c51df315d7405c98",
       "previewRenderHash": "214ce4327e5c2c67",
-      "previewedAt": "2026-12-13T16:13:02.450Z"
+      "previewedAt": "2026-12-13T16:13:02.450Z",
+      "published": {
+        "mediaId": "17919500736516983",
+        "permalink": "https://www.instagram.com/p/DhArMqBlwMz/",
+        "publishedAt": "2026-12-16T13:08:22.572Z",
+        "imageUrls": [
+          "https://social.zenlot.net/instagram/2026-W51/2026-W51-wed/1-8ef58ad81351.jpg",
+          "https://social.zenlot.net/instagram/2026-W51/2026-W51-wed/2-c7a88ef7c4af.jpg",
+          "https://social.zenlot.net/instagram/2026-W51/2026-W51-wed/3-7bab0814f575.jpg",
+          "https://social.zenlot.net/instagram/2026-W51/2026-W51-wed/4-e5ce36db760b.jpg"
+        ]
+      }
     },
     {
       "id": "2026-W51-thu",

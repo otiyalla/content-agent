@@ -408,7 +408,7 @@
       "id": "2026-W51-fri",
       "format": "reel",
       "scheduledAt": "2026-12-18T13:00:00.000Z",
-      "status": "scheduled",
+      "status": "published",
       "pillar": "risk-math",
       "topic": "Reel: Calculate the result in R when a position exits in two parts.",
       "topicId": "risk-reward",
@@ -556,7 +556,16 @@
       },
       "previewHash": "fcc4912c4f749f0f",
       "previewRenderHash": "294f98168fd0d7fb",
-      "previewedAt": "2026-12-18T13:07:49.510Z"
+      "previewedAt": "2026-12-18T13:07:49.510Z",
+      "published": {
+        "mediaId": "17992452503881925",
+        "permalink": "https://www.instagram.com/reel/DhGWu4xBSLG/",
+        "publishedAt": "2026-12-18T18:05:48.071Z",
+        "imageUrls": [
+          "https://social.zenlot.net/instagram/2026-W51/2026-W51-fri/reel-cover-35d8424fd4b5.jpg"
+        ],
+        "videoUrl": "https://social.zenlot.net/instagram/2026-W51/2026-W51-fri/reel-415004dc1def.mp4"
+      }
     },
     {
       "id": "2026-W51-sun",

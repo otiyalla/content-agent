@@ -324,7 +324,7 @@
     {
       "id": "2026-W51-sat",
       "scheduledAt": "2026-12-19T13:00:00.000Z",
-      "status": "scheduled",
+      "status": "published",
       "pillar": "journaling",
       "topic": "Audit a year of journal entries for evidence that one written rule was followed.",
       "topicId": "journaling",
@@ -402,7 +402,20 @@
       "rationale": "A one-rule audit makes a year-end review manageable. Separating unclear records from confirmed rule breaks gives readers a practical way to improve their notes without regrading trades by outcome.",
       "previewHash": "cc2fa07dd814595a",
       "previewRenderHash": "ed6bedf047d7b9e3",
-      "previewedAt": "2026-12-13T16:13:02.450Z"
+      "previewedAt": "2026-12-13T16:13:02.450Z",
+      "published": {
+        "mediaId": "18108544247397676",
+        "permalink": "https://www.instagram.com/p/DhIZqDcnwmA/",
+        "publishedAt": "2026-12-19T13:09:00.268Z",
+        "imageUrls": [
+          "https://social.zenlot.net/instagram/2026-W51/2026-W51-sat/1-a54729c8ded0.jpg",
+          "https://social.zenlot.net/instagram/2026-W51/2026-W51-sat/2-94ab6454a74c.jpg",
+          "https://social.zenlot.net/instagram/2026-W51/2026-W51-sat/3-01be8ac6a2f9.jpg",
+          "https://social.zenlot.net/instagram/2026-W51/2026-W51-sat/4-4063b6084d78.jpg",
+          "https://social.zenlot.net/instagram/2026-W51/2026-W51-sat/5-146ae31c513d.jpg",
+          "https://social.zenlot.net/instagram/2026-W51/2026-W51-sat/6-56519fd540f1.jpg"
+        ]
+      }
     },
     {
       "id": "2026-W51-fri",

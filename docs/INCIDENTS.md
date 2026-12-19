@@ -58,6 +58,22 @@ and don't argue in public.
 **Action block.** Stop commenting for 72 hours, then at most one a day for a week. A second block within 30 days stops
 commenting. **Meta warning:** stop everything and read Settings → Account status.
 
+**Business portfolio restricted for "automation".** Happened once (December 2026). Meta said the account "was created
+or used with an automation that doesn't follow our rules" (Advertising Standards, Account Integrity). The Instagram
+account itself was not restricted: posting and normal activity still worked. Nothing was paused and the engine kept
+running. The owner asked for a review instead of sending an appeal message, and Meta reinstated the portfolio. The
+review needed four identity checks, so have these ready:
+
+1. A code sent to the phone number on the account (WhatsApp or SMS).
+2. A code sent to the email used to open the account.
+3. A captcha-style code typed from an image.
+4. A face check on camera (front, left, right, up).
+
+The cause was never confirmed. The likely reason is a quiet account that suddenly published daily through an API
+token from datacenter IPs. If it happens again: save a screenshot of the notice, request the review right away, don't
+create a new portfolio, app or system user, and keep volume steady. Only the owner can pass the identity checks, so
+keep the recovery phone and email current (see the checklist).
+
 ## Owner's checklist
 
 - [ ] A second admin on the Meta business portfolio, and 2FA on every admin

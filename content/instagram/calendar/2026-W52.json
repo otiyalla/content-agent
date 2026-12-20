@@ -1,0 +1,434 @@
+{
+  "week": "2026-W52",
+  "theme": "Make your rules specific enough to check: know what costs, what needs a plan, and what your year-end record can actually tell you.",
+  "generatedAt": "2026-12-20T16:02:48.592Z",
+  "posts": [
+    {
+      "id": "2026-W52-mon",
+      "scheduledAt": "2026-12-21T13:00:00.000Z",
+      "status": "scheduled",
+      "pillar": "risk-math",
+      "topic": "Calculate how a round-trip commission changes the result in R on both a win and a loss.",
+      "topicId": "risk-reward",
+      "slides": [
+        {
+          "layout": "cover",
+          "kicker": "Survival Maths",
+          "title": "What did that **2R win** actually pay?",
+          "body": "Use one commission example to separate gross R from net R.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "stat",
+          "kicker": "After commission",
+          "title": "A 2R win can **net less**",
+          "body": "Example: (CAD 40 - CAD 2) / CAD 20 = 1.9R. The denominator is the planned price risk before commission.",
+          "stat": "1.9R",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "point",
+          "kicker": "Before commission",
+          "title": "Keep the **same denominator**",
+          "body": "In this example, 1R is CAD 20 of planned price risk. The gross result is CAD 40 / CAD 20 = 2R.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "point",
+          "kicker": "On losses",
+          "title": "Commission makes a loss **larger**",
+          "body": "With the same planned risk and round-trip fee, a CAD 20 price loss nets (-CAD 20 - CAD 2) / CAD 20 = -1.1R.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "cta",
+          "kicker": "",
+          "title": "Follow for more **Survival Maths**",
+          "body": "Worked examples you can check against your own records.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        }
+      ],
+      "caption": "What did that 2R win actually pay after commission?\n\nIn this example, 1R is CAD 20 of planned price risk before commission. A CAD 40 gross gain is 2R. Take out CAD 2 in combined entry and exit commission, and the result is CAD 38 / CAD 20 = 1.9R.\n\nOne journal check: find out whether your broker's P/L figure already includes commission. If it does, subtracting the fee again understates the result. Keep the same definition of 1R when comparing trades.\n\nFollow for more Survival Maths.\nEducational content, not financial advice.",
+      "hashtags": [
+        "forexrisk",
+        "rmultiple",
+        "tradingcosts",
+        "forexeducation"
+      ],
+      "altText": "Survival Maths cover: What did that 2R win actually pay? The carousel uses a commission example to separate gross R from net R.",
+      "hookType": "question",
+      "ctaType": "follow",
+      "series": "Survival Maths",
+      "rationale": "The cover asks for a number, and the second slide answers it without relying on the cover. Showing the same fee on a win and a loss gives readers a consistent convention to apply in their journals.",
+      "previewHash": "8450460c893bc132",
+      "previewRenderHash": "6304275fd7a20f4b",
+      "previewedAt": "2026-12-20T16:08:05.888Z"
+    },
+    {
+      "id": "2026-W52-tue",
+      "scheduledAt": "2026-12-22T13:00:00.000Z",
+      "status": "scheduled",
+      "pillar": "process",
+      "topic": "Check whether an entry plan still works when you cannot watch the screen.",
+      "topicId": "trade-planning",
+      "slides": [
+        {
+          "layout": "list",
+          "kicker": "Pre-Trade Check",
+          "title": "The **away-from-screen** check",
+          "body": "",
+          "stat": "",
+          "items": [
+            "When can I check again?",
+            "What needs my attention before then?",
+            "What can run without me?",
+            "When does my plan say skip?"
+          ],
+          "screen": ""
+        }
+      ],
+      "caption": "The away-from-screen check: does this plan need you at the screen?\n\nCheck your availability before you consider the entry. If managing the trade depends on a decision you need to make live, write down when you can actually be there. If the plan needs attention you can't give it, it doesn't fit your schedule.\n\nPut your next check-in in UTC in your notes. That gives you a concrete time to review later, instead of relying on what you meant by “after work.”\n\nSave this for the next time your screen time is limited.\nEducational content, not financial advice.",
+      "hashtags": [
+        "tradeplanning",
+        "forexchecklist",
+        "tradingroutine"
+      ],
+      "altText": "Pre-Trade Check list: when can I check again, what needs my attention before then, what can run without me, and when does my plan say to skip?",
+      "hookType": "checklist",
+      "ctaType": "save",
+      "series": "Pre-Trade Check",
+      "rationale": "A single checklist focuses on one easy-to-miss constraint: whether the trader can be present when their own plan calls for a decision. The UTC note makes the check concrete and reusable.",
+      "previewHash": "e8f1bce7715932ec",
+      "previewRenderHash": "7622fd4e784646c9",
+      "previewedAt": "2026-12-20T16:08:05.888Z"
+    },
+    {
+      "id": "2026-W52-wed",
+      "scheduledAt": "2026-12-23T13:00:00.000Z",
+      "status": "scheduled",
+      "pillar": "product",
+      "topic": "Show where reusable pip distances and account-level risk limits live, and why they answer different questions.",
+      "topicId": "zenlot",
+      "slides": [
+        {
+          "layout": "cover",
+          "kicker": "Inside Zenlot",
+          "title": "A **risk limit** is not a stop distance",
+          "body": "Keep reusable pip distances separate from account risk limits.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "point",
+          "kicker": "Two settings",
+          "title": "A **pip distance** isn't an account limit",
+          "body": "Pips measure price distance. A per-trade risk limit sets a budget as a share of your account. One does not tell you the other.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "screen",
+          "kicker": "Pip defaults",
+          "title": "Save **reusable pip distances**",
+          "body": "Trading Rules shows your saved stop-loss and take-profit distances.",
+          "stat": "",
+          "items": [],
+          "screen": "trading-rules"
+        },
+        {
+          "layout": "screen",
+          "kicker": "Account limits",
+          "title": "Set your **risk limits**",
+          "body": "Example account: CAD 2,064.48. Max risk per trade: 2%.",
+          "stat": "",
+          "items": [],
+          "screen": "risk-profile"
+        },
+        {
+          "layout": "cta",
+          "kicker": "",
+          "title": "Share with a **trading friend**",
+          "body": "A pip preset saves typing. Your risk profile sets the budget.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        }
+      ],
+      "caption": "A risk limit is not a stop distance.\n\nA saved stop distance answers a question in pips. Your per-trade risk limit answers a different question: what share of your account have you budgeted for this trade?\n\nIn Zenlot, Trading Rules suggests your saved pip values when you log a trade. The Risk Profile holds your account limits. A suggested stop distance comes from your own preset; it isn't a recommendation that the distance suits a particular setup. The app does not place broker orders.\n\nShare this with a trading friend who uses pip presets.\nEducational content, not financial advice.",
+      "hashtags": [
+        "forexjournal",
+        "forexpips",
+        "forexrisk",
+        "tradeplanning"
+      ],
+      "altText": "Inside Zenlot cover: A risk limit is not a stop distance. The post distinguishes reusable pip distances from account risk limits.",
+      "hookType": "contrarian",
+      "ctaType": "share",
+      "series": "Inside Zenlot",
+      "rationale": "The carousel leads with a distinction traders can use even without the app. Two real settings screens then show where each decision lives, without turning the post into a sizing tutorial or suggesting broker control.",
+      "previewHash": "44b882860d1ed12c",
+      "previewRenderHash": "14d2ffe6493521f1",
+      "previewedAt": "2026-12-20T16:08:05.888Z"
+    },
+    {
+      "id": "2026-W52-thu",
+      "scheduledAt": "2026-12-24T13:00:00.000Z",
+      "status": "scheduled",
+      "pillar": "psychology",
+      "topic": "Hypothetical post-win scenario: wanting to double the next position because the last trade won.",
+      "topicId": "discipline",
+      "slides": [
+        {
+          "layout": "quote",
+          "kicker": "Trader's Mind",
+          "title": "A **win** is not permission to double size.",
+          "body": "Hypothetical: win, then double size.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        }
+      ],
+      "caption": "A win is not permission to double size.\n\nHypothetical: a trader closes a winner and wants twice the planned size on the next setup. The setup hasn't changed. The only new information is that the last trade won.\n\nConfidence can make a bigger position feel justified without changing the plan. A useful test: if the last trade had been a loss, would the same sizing rule still apply? If the answer changes, write down why before touching the size field.\n\nComment with the phrase you'd use to pause after a win.\nEducational content, not financial advice.",
+      "hashtags": [
+        "tradingpsychology",
+        "tradingdiscipline",
+        "forexmindset"
+      ],
+      "altText": "Trader's Mind quote: A win is not permission to double size. The slide labels winning and then doubling size as a hypothetical scenario.",
+      "hookType": "contrarian",
+      "ctaType": "comment",
+      "series": "Trader's Mind",
+      "rationale": "The hypothetical looks at discipline after a win rather than after a loss or missed entry. The caption gives readers a quick self-check and a specific comment prompt that requires no disclosure of trading results.",
+      "previewHash": "dc8cef2bc38ecad0",
+      "previewRenderHash": "a3c758b0d36c7d74",
+      "previewedAt": "2026-12-20T16:08:05.888Z"
+    },
+    {
+      "id": "2026-W52-sat",
+      "scheduledAt": "2026-12-26T13:00:00.000Z",
+      "status": "scheduled",
+      "pillar": "journaling",
+      "topic": "Run a year-end review by setup, comparing average net R alongside trade count and leaving unclassifiable entries visible.",
+      "topicId": "journaling",
+      "slides": [
+        {
+          "layout": "cover",
+          "kicker": "Weekend Review",
+          "title": "How to review your year **by setup**",
+          "body": "Use your entry notes, net R and trade count.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "point",
+          "kicker": "Year-end review",
+          "title": "One average can **hide setup differences**",
+          "body": "A single yearly average tells you how the trades did together. It doesn't tell you which setups deserve a closer look.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "list",
+          "kicker": "Sort the record",
+          "title": "Group trades by **entry notes**",
+          "body": "",
+          "stat": "",
+          "items": [
+            "Use the setup named at entry",
+            "Keep setup labels consistent",
+            "Mark unclear trades as unclassified",
+            "Count trades in each group"
+          ],
+          "screen": ""
+        },
+        {
+          "layout": "point",
+          "kicker": "Compare groups",
+          "title": "Pair **average R** with trade count",
+          "body": "Total net R / trade count = average net R. Use the same R convention across groups. A high average from a few trades is a reason to look closer, not a verdict.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "point",
+          "kicker": "Next review",
+          "title": "Choose **one setup** to investigate",
+          "body": "Read the notes from its wins and losses. Write down what evidence you'd need before keeping, changing or dropping the setup.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "cta",
+          "kicker": "",
+          "title": "Follow for more **Weekend Review**",
+          "body": "Practical ways to read your trading record.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        }
+      ],
+      "caption": "How to review your year by setup, not just by total P/L.\n\nGroup closed trades by the setup named in the entry note. Put the trade count next to each group's average net R. A strong average from a small group is worth investigating, but it isn't enough on its own to decide what to keep or drop.\n\nCount the unclassified trades too. If too many notes are vague, make the setup name a standard line in future entries. That's a useful change even if the results don't point to a clear decision yet.\n\nFollow for more Weekend Review.\nEducational content, not financial advice.",
+      "hashtags": [
+        "tradingjournal",
+        "yearendreview",
+        "tradereview",
+        "rmultiple"
+      ],
+      "altText": "Weekend Review cover: How to review your year by setup. The post uses entry notes, net R and trade count to compare groups of closed trades.",
+      "hookType": "how-to",
+      "ctaType": "follow",
+      "series": "Weekend Review",
+      "rationale": "The year-end angle gives readers a reason to open their journals now. Grouping by setup provides a concrete review task, while keeping sample size and unclassified entries visible helps readers avoid overreading the results.",
+      "previewHash": "56efc982dfe571ed",
+      "previewRenderHash": "6eeb2ceffdefde87",
+      "previewedAt": "2026-12-20T16:08:05.888Z"
+    },
+    {
+      "id": "2026-W52-fri",
+      "format": "reel",
+      "scheduledAt": "2026-12-25T13:00:00.000Z",
+      "status": "scheduled",
+      "pillar": "risk-math",
+      "topic": "Reel: Calculate how a round-trip commission changes the result in R on both a win and a loss.",
+      "topicId": "risk-reward",
+      "slides": [
+        {
+          "layout": "cover",
+          "kicker": "Survival Maths",
+          "title": "What did that **2R win** actually pay?",
+          "body": "Use one commission example to separate gross R from net R.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "stat",
+          "kicker": "After commission",
+          "title": "A 2R win can **net less**",
+          "body": "Example: (CAD 40 - CAD 2) / CAD 20 = 1.9R. The denominator is the planned price risk before commission.",
+          "stat": "1.9R",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "point",
+          "kicker": "Before commission",
+          "title": "Keep the **same denominator**",
+          "body": "In this example, 1R is CAD 20 of planned price risk. The gross result is CAD 40 / CAD 20 = 2R.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "point",
+          "kicker": "On losses",
+          "title": "Commission makes a loss **larger**",
+          "body": "With the same planned risk and round-trip fee, a CAD 20 price loss nets (-CAD 20 - CAD 2) / CAD 20 = -1.1R.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "cta",
+          "kicker": "",
+          "title": "Follow for more **Survival Maths**",
+          "body": "Worked examples you can check against your own records.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        }
+      ],
+      "caption": "Commission changes the result, not what you planned to risk.\n\nSay 1R is CAD 20 of planned price risk. A CAD 40 gain is 2R gross, but after CAD 2 in round-trip commission, (CAD 40 − CAD 2) ÷ CAD 20 gives you 1.9R net.\n\nBefore logging your next trade, check whether your broker’s P/L already includes commission so you don’t count the fee twice.\n\nFollow @zenlot_app for more Survival Maths.\n\nEducational content, not financial advice.",
+      "hashtags": [
+        "forextrading",
+        "rmultiple",
+        "tradingjournal",
+        "forexcommission"
+      ],
+      "altText": "Survival Maths cover: What did that 2R win actually pay? The carousel uses a commission example to separate gross R from net R.",
+      "hookType": "question",
+      "ctaType": "follow",
+      "series": "Survival Maths",
+      "rationale": "Reel version of 2026-W52-mon, so the same lesson reaches people who watch Reels.",
+      "reel": {
+        "from": "2026-W52-mon",
+        "scenes": [
+          {
+            "slide": 0,
+            "say": "That 2R win? In this example, it paid 1.9R after commission. The difference is what you earned versus what you kept.",
+            "cards": []
+          },
+          {
+            "slide": 1,
+            "say": "Start with a CAD 40 gain. Take out CAD 2 in round-trip commission, then divide what's left by CAD 20. That's 1.9R net.",
+            "cards": []
+          },
+          {
+            "slide": 2,
+            "say": "Why divide by CAD 20? That's your planned price risk, so it's 1R here. Use that same number before and after commission.",
+            "cards": [
+              {
+                "label": "Gross gain",
+                "value": "CAD 40"
+              },
+              {
+                "label": "Planned price risk",
+                "value": "CAD 20"
+              }
+            ]
+          },
+          {
+            "slide": 3,
+            "say": "Now flip it. If you lose CAD 20 on price, you still pay CAD 2 in commission. That's -1.1R on the same planned risk.",
+            "cards": []
+          },
+          {
+            "slide": 4,
+            "say": "Follow for more Survival Maths you can check against your own trade records. Educational, not financial advice.",
+            "cards": []
+          }
+        ],
+        "art": {
+          "hook": {
+            "prompt": "A narrow shaft of light cuts across an empty desk beside a rain-streaked window at night.",
+            "file": "out/instagram/2026-W52/2026-W52-fri-art-hook.jpg",
+            "madeFrom": "A narrow shaft of light cuts across an empty desk beside a rain-streaked window at night.",
+            "url": "https://social.zenlot.net/instagram/2026-W52/2026-W52-fri/reel-art-hook-b7ad08ad1599.jpg"
+          },
+          "rest": {
+            "prompt": "Soft light falls across a bare windowsill with an out-of-focus skyline beyond the glass.",
+            "file": "out/instagram/2026-W52/2026-W52-fri-art-rest.jpg",
+            "madeFrom": "Soft light falls across a bare windowsill with an out-of-focus skyline beyond the glass.",
+            "url": "https://social.zenlot.net/instagram/2026-W52/2026-W52-fri/reel-art-rest-6c20f6f5b33b.jpg"
+          }
+        },
+        "video": {
+          "fingerprint": "0e81a88099eece61",
+          "file": "out/instagram/2026-W52/2026-W52-fri.mp4",
+          "seconds": 48.2,
+          "renderedAt": "2026-12-20T16:08:01.629Z",
+          "url": "https://social.zenlot.net/instagram/2026-W52/2026-W52-fri/reel-11375a9ecb67.mp4",
+          "coverUrl": "https://social.zenlot.net/instagram/2026-W52/2026-W52-fri/reel-cover-e46e90431462.jpg"
+        }
+      },
+      "previewHash": "5526f2b90e4a3fa7",
+      "previewRenderHash": "0e81a88099eece61",
+      "previewedAt": "2026-12-20T16:08:05.888Z"
+    }
+  ]
+}

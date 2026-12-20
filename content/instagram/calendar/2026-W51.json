@@ -618,15 +618,28 @@
         "videoUrl": "https://social.zenlot.net/instagram/2026-W51/2026-W51-fri/reel-415004dc1def.mp4"
       },
       "insights": {
-        "fetchedAt": "2026-12-20T16:01:54.235Z",
-        "reach": 101,
+        "fetchedAt": "2026-12-20T18:07:45.963Z",
         "comments": 0,
         "likes": 3,
+        "views": 111,
         "saved": 0,
         "totalWatchMs": 487066,
-        "views": 111,
-        "shares": 0,
-        "avgWatchMs": 4427
+        "reach": 101,
+        "avgWatchMs": 4427,
+        "shares": 0
+      },
+      "insightSnapshots": {
+        "48h": {
+          "fetchedAt": "2026-12-20T18:07:45.963Z",
+          "comments": 0,
+          "likes": 3,
+          "views": 111,
+          "saved": 0,
+          "totalWatchMs": 487066,
+          "reach": 101,
+          "avgWatchMs": 4427,
+          "shares": 0
+        }
       }
     },
     {

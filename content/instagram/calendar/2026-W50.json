@@ -96,7 +96,7 @@
         "storyMediaId": "18030832070922336"
       },
       "insights": {
-        "fetchedAt": "2026-12-20T16:01:44.197Z",
+        "fetchedAt": "2026-12-20T19:40:28.852Z",
         "reach": 7,
         "saved": 0,
         "shares": 0,
@@ -181,7 +181,7 @@
         ]
       },
       "insights": {
-        "fetchedAt": "2026-12-20T16:01:45.065Z",
+        "fetchedAt": "2026-12-20T19:40:30.698Z",
         "reach": 4,
         "saved": 0,
         "shares": 0,
@@ -311,7 +311,7 @@
         ]
       },
       "insights": {
-        "fetchedAt": "2026-12-20T16:01:45.906Z",
+        "fetchedAt": "2026-12-20T19:40:31.875Z",
         "reach": 5,
         "saved": 0,
         "shares": 0,
@@ -391,7 +391,7 @@
         ]
       },
       "insights": {
-        "fetchedAt": "2026-12-20T16:01:46.752Z",
+        "fetchedAt": "2026-12-20T19:40:33.575Z",
         "reach": 6,
         "saved": 0,
         "shares": 0,
@@ -521,7 +521,7 @@
         ]
       },
       "insights": {
-        "fetchedAt": "2026-12-20T16:01:47.694Z",
+        "fetchedAt": "2026-12-20T19:40:34.910Z",
         "reach": 4,
         "saved": 0,
         "shares": 1,
@@ -705,15 +705,15 @@
         "videoUrl": "https://social.zenlot.net/instagram/2026-W50/2026-W50-fri/reel-50ef848669fd.mp4"
       },
       "insights": {
-        "fetchedAt": "2026-12-20T16:01:48.683Z",
+        "fetchedAt": "2026-12-20T19:40:36.280Z",
+        "views": 74,
+        "likes": 2,
         "comments": 0,
         "reach": 54,
-        "likes": 2,
-        "saved": 0,
         "avgWatchMs": 6241,
-        "totalWatchMs": 411914,
         "shares": 0,
-        "views": 74
+        "saved": 0,
+        "totalWatchMs": 411914
       },
       "insightSnapshots": {
         "48h": {

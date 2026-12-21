@@ -6,7 +6,7 @@
     {
       "id": "2026-W52-mon",
       "scheduledAt": "2026-12-21T13:00:00.000Z",
-      "status": "scheduled",
+      "status": "published",
       "pillar": "risk-math",
       "topic": "Calculate how a round-trip commission changes the result in R on both a win and a loss.",
       "topicId": "risk-reward",
@@ -71,7 +71,20 @@
       "rationale": "The cover asks for a number, and the second slide answers it without relying on the cover. Showing the same fee on a win and a loss gives readers a consistent convention to apply in their journals.",
       "previewHash": "8450460c893bc132",
       "previewRenderHash": "6304275fd7a20f4b",
-      "previewedAt": "2026-12-20T16:08:05.888Z"
+      "previewedAt": "2026-12-20T16:08:05.888Z",
+      "published": {
+        "mediaId": "17934506682431042",
+        "permalink": "https://www.instagram.com/p/DhNjLRxnx8L/",
+        "publishedAt": "2026-12-21T13:08:22.339Z",
+        "imageUrls": [
+          "https://social.zenlot.net/instagram/2026-W52/2026-W52-mon/1-d69515327bad.jpg",
+          "https://social.zenlot.net/instagram/2026-W52/2026-W52-mon/2-3ccc09068892.jpg",
+          "https://social.zenlot.net/instagram/2026-W52/2026-W52-mon/3-a5de5524b993.jpg",
+          "https://social.zenlot.net/instagram/2026-W52/2026-W52-mon/4-e268188b50d1.jpg",
+          "https://social.zenlot.net/instagram/2026-W52/2026-W52-mon/5-81fd150673ec.jpg"
+        ],
+        "storyMediaId": "18080880896474925"
+      }
     },
     {
       "id": "2026-W52-tue",

@@ -89,7 +89,7 @@
     {
       "id": "2026-W52-tue",
       "scheduledAt": "2026-12-22T13:00:00.000Z",
-      "status": "scheduled",
+      "status": "published",
       "pillar": "process",
       "topic": "Check whether an entry plan still works when you cannot watch the screen.",
       "topicId": "trade-planning",
@@ -122,7 +122,15 @@
       "rationale": "A single checklist focuses on one easy-to-miss constraint: whether the trader can be present when their own plan calls for a decision. The UTC note makes the check concrete and reusable.",
       "previewHash": "e8f1bce7715932ec",
       "previewRenderHash": "7622fd4e784646c9",
-      "previewedAt": "2026-12-20T16:08:05.888Z"
+      "previewedAt": "2026-12-20T16:08:05.888Z",
+      "published": {
+        "mediaId": "18078860822789589",
+        "permalink": "https://www.instagram.com/p/DhQH78Qpf5I/",
+        "publishedAt": "2026-12-22T13:08:03.023Z",
+        "imageUrls": [
+          "https://social.zenlot.net/instagram/2026-W52/2026-W52-tue/1-d47d464236c2.jpg"
+        ]
+      }
     },
     {
       "id": "2026-W52-wed",

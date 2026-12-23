@@ -135,7 +135,7 @@
     {
       "id": "2026-W52-wed",
       "scheduledAt": "2026-12-23T13:00:00.000Z",
-      "status": "scheduled",
+      "status": "published",
       "pillar": "product",
       "topic": "Show where reusable pip distances and account-level risk limits live, and why they answer different questions.",
       "topicId": "zenlot",
@@ -200,7 +200,19 @@
       "rationale": "The carousel leads with a distinction traders can use even without the app. Two real settings screens then show where each decision lives, without turning the post into a sizing tutorial or suggesting broker control.",
       "previewHash": "44b882860d1ed12c",
       "previewRenderHash": "14d2ffe6493521f1",
-      "previewedAt": "2026-12-20T16:08:05.888Z"
+      "previewedAt": "2026-12-20T16:08:05.888Z",
+      "published": {
+        "mediaId": "18152279776619886",
+        "permalink": "https://www.instagram.com/p/DhSsya9IGEu/",
+        "publishedAt": "2026-12-23T13:08:33.233Z",
+        "imageUrls": [
+          "https://social.zenlot.net/instagram/2026-W52/2026-W52-wed/1-43bad4c60049.jpg",
+          "https://social.zenlot.net/instagram/2026-W52/2026-W52-wed/2-2b3139a43fb9.jpg",
+          "https://social.zenlot.net/instagram/2026-W52/2026-W52-wed/3-316719c65ce2.jpg",
+          "https://social.zenlot.net/instagram/2026-W52/2026-W52-wed/4-c8325fb2ca98.jpg",
+          "https://social.zenlot.net/instagram/2026-W52/2026-W52-wed/5-6de51eb469b4.jpg"
+        ]
+      }
     },
     {
       "id": "2026-W52-thu",

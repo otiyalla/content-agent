@@ -243,7 +243,7 @@
     {
       "id": "2026-W52-thu",
       "scheduledAt": "2026-12-24T13:00:00.000Z",
-      "status": "scheduled",
+      "status": "published",
       "pillar": "psychology",
       "topic": "Hypothetical post-win scenario: wanting to double the next position because the last trade won.",
       "topicId": "discipline",
@@ -271,7 +271,15 @@
       "rationale": "The hypothetical looks at discipline after a win rather than after a loss or missed entry. The caption gives readers a quick self-check and a specific comment prompt that requires no disclosure of trading results.",
       "previewHash": "dc8cef2bc38ecad0",
       "previewRenderHash": "a3c758b0d36c7d74",
-      "previewedAt": "2026-12-20T16:08:05.888Z"
+      "previewedAt": "2026-12-20T16:08:05.888Z",
+      "published": {
+        "mediaId": "18108837719170060",
+        "permalink": "https://www.instagram.com/p/DhVRhipiSoK/",
+        "publishedAt": "2026-12-24T13:08:04.783Z",
+        "imageUrls": [
+          "https://social.zenlot.net/instagram/2026-W52/2026-W52-thu/1-93bfbf5ebbe2.jpg"
+        ]
+      }
     },
     {
       "id": "2026-W52-sat",

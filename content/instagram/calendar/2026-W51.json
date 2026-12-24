@@ -357,13 +357,13 @@
         ]
       },
       "insights": {
-        "fetchedAt": "2026-12-20T19:40:43.539Z",
+        "fetchedAt": "2026-12-24T14:07:45.449Z",
         "reach": 6,
         "saved": 0,
         "shares": 0,
         "likes": 4,
         "comments": 0,
-        "views": 11,
+        "views": 16,
         "follows": 0,
         "profileVisits": 1,
         "linkTaps": 0
@@ -377,6 +377,18 @@
           "likes": 4,
           "comments": 0,
           "views": 11,
+          "follows": 0,
+          "profileVisits": 1,
+          "linkTaps": 0
+        },
+        "7d": {
+          "fetchedAt": "2026-12-24T14:07:45.449Z",
+          "reach": 6,
+          "saved": 0,
+          "shares": 0,
+          "likes": 4,
+          "comments": 0,
+          "views": 16,
           "follows": 0,
           "profileVisits": 1,
           "linkTaps": 0

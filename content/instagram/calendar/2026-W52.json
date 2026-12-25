@@ -395,7 +395,7 @@
       "id": "2026-W52-fri",
       "format": "reel",
       "scheduledAt": "2026-12-25T13:00:00.000Z",
-      "status": "scheduled",
+      "status": "published",
       "pillar": "risk-math",
       "topic": "Reel: Calculate how a round-trip commission changes the result in R on both a win and a loss.",
       "topicId": "risk-reward",
@@ -521,7 +521,16 @@
       },
       "previewHash": "5526f2b90e4a3fa7",
       "previewRenderHash": "0e81a88099eece61",
-      "previewedAt": "2026-12-20T16:08:05.888Z"
+      "previewedAt": "2026-12-20T16:08:05.888Z",
+      "published": {
+        "mediaId": "18111256715198348",
+        "permalink": "https://www.instagram.com/reel/DhX2U0ftNhm/",
+        "publishedAt": "2026-12-25T13:08:55.181Z",
+        "imageUrls": [
+          "https://social.zenlot.net/instagram/2026-W52/2026-W52-fri/reel-cover-e46e90431462.jpg"
+        ],
+        "videoUrl": "https://social.zenlot.net/instagram/2026-W52/2026-W52-fri/reel-11375a9ecb67.mp4"
+      }
     }
   ]
 }

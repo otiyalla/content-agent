@@ -336,7 +336,7 @@
     {
       "id": "2026-W52-sat",
       "scheduledAt": "2026-12-26T13:00:00.000Z",
-      "status": "scheduled",
+      "status": "published",
       "pillar": "journaling",
       "topic": "Run a year-end review by setup, comparing average net R alongside trade count and leaving unclassifiable entries visible.",
       "topicId": "journaling",
@@ -415,7 +415,20 @@
       "rationale": "The year-end angle gives readers a reason to open their journals now. Grouping by setup provides a concrete review task, while keeping sample size and unclassified entries visible helps readers avoid overreading the results.",
       "previewHash": "56efc982dfe571ed",
       "previewRenderHash": "6eeb2ceffdefde87",
-      "previewedAt": "2026-12-20T16:08:05.888Z"
+      "previewedAt": "2026-12-20T16:08:05.888Z",
+      "published": {
+        "mediaId": "17946705579403861",
+        "permalink": "https://www.instagram.com/p/DhabLPLl-XJ/",
+        "publishedAt": "2026-12-26T13:08:35.385Z",
+        "imageUrls": [
+          "https://social.zenlot.net/instagram/2026-W52/2026-W52-sat/1-28630aad75a2.jpg",
+          "https://social.zenlot.net/instagram/2026-W52/2026-W52-sat/2-e3970b7027fe.jpg",
+          "https://social.zenlot.net/instagram/2026-W52/2026-W52-sat/3-8a56e95abe72.jpg",
+          "https://social.zenlot.net/instagram/2026-W52/2026-W52-sat/4-90506d45e6a5.jpg",
+          "https://social.zenlot.net/instagram/2026-W52/2026-W52-sat/5-1fa885d1c991.jpg",
+          "https://social.zenlot.net/instagram/2026-W52/2026-W52-sat/6-40c722221199.jpg"
+        ]
+      }
     },
     {
       "id": "2026-W52-fri",

@@ -491,15 +491,15 @@
         ]
       },
       "insights": {
-        "fetchedAt": "2026-12-21T14:08:10.799Z",
-        "reach": 4,
+        "fetchedAt": "2026-12-26T14:07:43.311Z",
+        "reach": 9,
         "saved": 0,
         "shares": 0,
-        "likes": 4,
+        "likes": 5,
         "comments": 0,
-        "views": 9,
+        "views": 18,
         "follows": 0,
-        "profileVisits": 0,
+        "profileVisits": 1,
         "linkTaps": 0
       },
       "insightSnapshots": {
@@ -513,6 +513,18 @@
           "views": 9,
           "follows": 0,
           "profileVisits": 0,
+          "linkTaps": 0
+        },
+        "7d": {
+          "fetchedAt": "2026-12-26T14:07:43.311Z",
+          "reach": 9,
+          "saved": 0,
+          "shares": 0,
+          "likes": 5,
+          "comments": 0,
+          "views": 18,
+          "follows": 0,
+          "profileVisits": 1,
           "linkTaps": 0
         }
       }

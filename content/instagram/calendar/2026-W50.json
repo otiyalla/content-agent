@@ -96,7 +96,7 @@
         "storyMediaId": "18030832070922336"
       },
       "insights": {
-        "fetchedAt": "2026-12-20T19:40:28.852Z",
+        "fetchedAt": "2026-12-27T16:01:37.549Z",
         "reach": 7,
         "saved": 0,
         "shares": 0,
@@ -181,13 +181,13 @@
         ]
       },
       "insights": {
-        "fetchedAt": "2026-12-20T19:40:30.698Z",
+        "fetchedAt": "2026-12-27T16:01:38.795Z",
         "reach": 4,
         "saved": 0,
         "shares": 0,
         "likes": 2,
         "comments": 0,
-        "views": 12,
+        "views": 13,
         "follows": 0,
         "profileVisits": 0,
         "linkTaps": 0
@@ -311,13 +311,13 @@
         ]
       },
       "insights": {
-        "fetchedAt": "2026-12-20T19:40:31.875Z",
+        "fetchedAt": "2026-12-27T16:01:39.689Z",
         "reach": 5,
         "saved": 0,
         "shares": 0,
-        "likes": 1,
+        "likes": 2,
         "comments": 0,
-        "views": 19,
+        "views": 22,
         "follows": 0,
         "profileVisits": 1,
         "linkTaps": 0
@@ -391,13 +391,13 @@
         ]
       },
       "insights": {
-        "fetchedAt": "2026-12-20T19:40:33.575Z",
+        "fetchedAt": "2026-12-27T16:01:40.771Z",
         "reach": 6,
         "saved": 0,
         "shares": 0,
         "likes": 2,
         "comments": 0,
-        "views": 20,
+        "views": 21,
         "follows": 0,
         "profileVisits": 1,
         "linkTaps": 1
@@ -521,13 +521,13 @@
         ]
       },
       "insights": {
-        "fetchedAt": "2026-12-20T19:40:34.910Z",
-        "reach": 4,
+        "fetchedAt": "2026-12-27T16:01:41.902Z",
+        "reach": 5,
         "saved": 0,
         "shares": 1,
-        "likes": 2,
+        "likes": 3,
         "comments": 0,
-        "views": 25,
+        "views": 34,
         "follows": 0,
         "profileVisits": 0,
         "linkTaps": 0
@@ -705,15 +705,15 @@
         "videoUrl": "https://social.zenlot.net/instagram/2026-W50/2026-W50-fri/reel-50ef848669fd.mp4"
       },
       "insights": {
-        "fetchedAt": "2026-12-20T19:40:36.280Z",
-        "views": 74,
+        "fetchedAt": "2026-12-27T16:01:42.556Z",
         "likes": 2,
         "comments": 0,
-        "reach": 54,
-        "avgWatchMs": 6241,
-        "shares": 0,
         "saved": 0,
-        "totalWatchMs": 411914
+        "totalWatchMs": 439087,
+        "avgWatchMs": 6457,
+        "shares": 0,
+        "reach": 55,
+        "views": 76
       },
       "insightSnapshots": {
         "48h": {

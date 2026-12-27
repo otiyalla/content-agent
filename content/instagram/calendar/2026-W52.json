@@ -86,13 +86,13 @@
         "storyMediaId": "18080880896474925"
       },
       "insights": {
-        "fetchedAt": "2026-12-23T14:08:05.282Z",
-        "reach": 7,
+        "fetchedAt": "2026-12-27T16:01:49.442Z",
+        "reach": 8,
         "saved": 0,
         "shares": 0,
-        "likes": 2,
+        "likes": 3,
         "comments": 0,
-        "views": 20,
+        "views": 22,
         "follows": 0,
         "profileVisits": 2,
         "linkTaps": 0
@@ -158,13 +158,13 @@
         ]
       },
       "insights": {
-        "fetchedAt": "2026-12-24T14:07:47.558Z",
-        "reach": 4,
+        "fetchedAt": "2026-12-27T16:01:50.414Z",
+        "reach": 6,
         "saved": 0,
         "shares": 0,
         "likes": 1,
         "comments": 0,
-        "views": 6,
+        "views": 8,
         "follows": 0,
         "profileVisits": 0,
         "linkTaps": 0
@@ -266,13 +266,13 @@
         ]
       },
       "insights": {
-        "fetchedAt": "2026-12-25T14:07:46.496Z",
-        "reach": 3,
+        "fetchedAt": "2026-12-27T16:01:51.291Z",
+        "reach": 5,
         "saved": 0,
         "shares": 0,
         "likes": 2,
         "comments": 0,
-        "views": 8,
+        "views": 13,
         "follows": 0,
         "profileVisits": 0,
         "linkTaps": 0
@@ -333,13 +333,13 @@
         ]
       },
       "insights": {
-        "fetchedAt": "2026-12-26T14:07:45.948Z",
-        "reach": 6,
+        "fetchedAt": "2026-12-27T16:01:52.174Z",
+        "reach": 7,
         "saved": 0,
         "shares": 0,
         "likes": 1,
         "comments": 0,
-        "views": 17,
+        "views": 18,
         "follows": 0,
         "profileVisits": 0,
         "linkTaps": 0
@@ -454,6 +454,18 @@
           "https://social.zenlot.net/instagram/2026-W52/2026-W52-sat/5-1fa885d1c991.jpg",
           "https://social.zenlot.net/instagram/2026-W52/2026-W52-sat/6-40c722221199.jpg"
         ]
+      },
+      "insights": {
+        "fetchedAt": "2026-12-27T16:01:53.091Z",
+        "reach": 4,
+        "saved": 0,
+        "shares": 0,
+        "likes": 2,
+        "comments": 0,
+        "views": 9,
+        "follows": 0,
+        "profileVisits": 0,
+        "linkTaps": 0
       }
     },
     {
@@ -597,14 +609,14 @@
         "videoUrl": "https://social.zenlot.net/instagram/2026-W52/2026-W52-fri/reel-11375a9ecb67.mp4"
       },
       "insights": {
-        "fetchedAt": "2026-12-27T14:07:49.444Z",
-        "totalWatchMs": 96857,
-        "shares": 0,
-        "comments": 0,
+        "fetchedAt": "2026-12-27T16:01:54.140Z",
         "likes": 3,
-        "views": 44,
+        "comments": 0,
         "saved": 0,
+        "shares": 0,
         "reach": 33,
+        "views": 44,
+        "totalWatchMs": 96857,
         "avgWatchMs": 2483
       },
       "insightSnapshots": {

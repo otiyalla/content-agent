@@ -1,0 +1,448 @@
+{
+  "week": "2026-W53",
+  "theme": "Make this year's trading rules usable from day one: define your limits, write rules you can check, and keep a journal that helps you see where the rules need work.",
+  "generatedAt": "2026-12-27T16:02:34.098Z",
+  "posts": [
+    {
+      "id": "2026-W53-mon",
+      "scheduledAt": "2026-12-28T13:00:00.000Z",
+      "status": "scheduled",
+      "pillar": "risk-math",
+      "topic": "Calculate remaining daily loss room before applying your usual per-trade risk cap.",
+      "topicId": "drawdown",
+      "slides": [
+        {
+          "layout": "cover",
+          "kicker": "Survival Maths",
+          "title": "Your **daily limit** can override your trade limit",
+          "body": "Check both before you size a new position.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "stat",
+          "kicker": "Illustrative math",
+          "title": "Only this much **daily room** remains",
+          "body": "On the same starting balance: 2% daily loss cap - 1.5% already lost = 0.5% left.",
+          "stat": "0.5%",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "point",
+          "kicker": "Compare both limits",
+          "title": "The **smaller cap** sets the ceiling",
+          "body": "With no open positions, compare the planned stop loss against both limits. A trade risking 1% fits a 1% trade cap but exceeds the 0.5% daily room.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "point",
+          "kicker": "Write the rule",
+          "title": "Room left is **not a target**",
+          "body": "Your plan can leave a buffer or rule out new entries. A stop can fill at a worse price, so planned risk is not a guaranteed maximum loss.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "cta",
+          "kicker": "",
+          "title": "Follow for more Survival Maths",
+          "body": "Worked examples for the limits in your trading plan.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        }
+      ],
+      "caption": "Your daily loss limit can make your usual trade size too big.\n\nIllustrative math, with no open positions and both limits measured against the day's starting balance: 2% daily loss cap - 1.5% already lost = 0.5% left. A trade risking 1% fits a 1% per-trade cap but not the remaining daily room.\n\nWhen you write your daily rule, define where the day resets in UTC. Otherwise, the same closed loss can count toward different days depending on when you check.\n\nFollow for more Survival Maths.\nEducational content, not financial advice.",
+      "hashtags": [
+        "forexrisk",
+        "drawdown",
+        "forexeducation",
+        "riskmanagement"
+      ],
+      "altText": "Survival Maths cover: Your daily limit can override your trade limit. Check both before you size a new position.",
+      "hookType": "contrarian",
+      "ctaType": "follow",
+      "series": "Survival Maths",
+      "rationale": "The example turns two abstract limits into one concrete comparison. Slide two delivers the calculation on its own, while the UTC reset gives readers a practical detail to add to their plan.",
+      "previewHash": "0250839e6e6d945b",
+      "previewRenderHash": "0f07ffd132ea7f7e",
+      "previewedAt": "2026-12-27T16:07:06.306Z"
+    },
+    {
+      "id": "2026-W53-tue",
+      "scheduledAt": "2026-12-29T13:00:00.000Z",
+      "status": "scheduled",
+      "pillar": "process",
+      "topic": "Draft four standing rules readers can complete before their first entry of the year.",
+      "topicId": "trade-planning",
+      "slides": [
+        {
+          "layout": "list",
+          "kicker": "Pre-Trade Check",
+          "title": "Four **rules** to write before trading",
+          "body": "",
+          "stat": "",
+          "items": [
+            "My setup qualifies only when ___",
+            "My maximum risk per trade is ___",
+            "I stop for the day when ___",
+            "Before entry, I record ___"
+          ],
+          "screen": ""
+        }
+      ],
+      "caption": "Four blanks to fill before your first forex entry of the year.\n\nWrite what qualifies as a setup, your maximum risk per trade, what ends your trading day, and what goes in your journal before entry. Keep each rule short enough to read without scrolling through your plan.\n\nThen test the wording against an old chart or journal entry. If you can't tell whether the rule passed without adding an explanation, rewrite it. The goal is to settle the decision before you're looking at a live price.\n\nSave this as your rule-writing template.\nEducational content, not financial advice.",
+      "hashtags": [
+        "tradingplan",
+        "forexprocess",
+        "forextrading",
+        "riskmanagement"
+      ],
+      "altText": "Pre-Trade Check fill-in list with four rules: what qualifies as a setup, maximum risk per trade, when to stop for the day, and what to record before entry.",
+      "hookType": "checklist",
+      "ctaType": "save",
+      "series": "Pre-Trade Check",
+      "rationale": "The fill-in format gives readers a reusable template rather than another list of reminders. It brings the seasonal rule-setting theme down to four concrete decisions.",
+      "previewHash": "ea8a16b26b750614",
+      "previewRenderHash": "bd5f05bce393b478",
+      "previewedAt": "2026-12-27T16:07:06.306Z"
+    },
+    {
+      "id": "2026-W53-wed",
+      "scheduledAt": "2026-12-30T13:00:00.000Z",
+      "status": "scheduled",
+      "pillar": "founder",
+      "topic": "The founder explains why he wanted to journal closer to each trade.",
+      "topicId": "zenlot",
+      "slides": [
+        {
+          "layout": "cover",
+          "kicker": "From the Founder",
+          "title": "I wanted to **journal closer** to each trade",
+          "body": "Getting to my journal was part of the problem.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "point",
+          "kicker": "The friction",
+          "title": "My journal wasn't easy to use **away from my laptop**",
+          "body": "I couldn't easily journal a trade unless I was at my laptop.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "point",
+          "kicker": "What changed",
+          "title": "I could **write sooner**",
+          "body": "Building Zenlot helped me journal closer to my trades than I did before.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "cta",
+          "kicker": "",
+          "title": "Share with a trading friend",
+          "body": "Especially if they want to start a journal this year.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        }
+      ],
+      "caption": "I wanted to journal closer to each trade, but it wasn't easy away from my laptop.\n\nI needed somewhere to write down what I noticed in the market and the mistakes I didn't want to repeat. Having a journal and being able to get to it when I needed it were different things for me. Building Zenlot helped me write closer to my trades.\n\nIf I were starting a journal for the new year, I'd start with one line about what I noticed and wanted to remember. I'd make it easy to write that line on day one.\n\nShare this with a trading friend who's starting a journal.\n\n— Otonye, founder of Zenlot\n\nEducational content, not financial advice.",
+      "hashtags": [
+        "forexjournal",
+        "tradingjournal",
+        "forextrading",
+        "tradinghabits"
+      ],
+      "altText": "From the Founder cover: I wanted to journal closer to each trade. Getting to my journal was part of the problem.",
+      "hookType": "story",
+      "ctaType": "share",
+      "series": "From the Founder",
+      "rationale": "This founder installment focuses on when he could write, rather than retelling the spreadsheet origin or discussing pre-entry gain and loss. That specific problem gives the day-one journal message a personal reason to matter.",
+      "previewHash": "44da5d40799728e9",
+      "previewRenderHash": "17753bd1bd6f10d8",
+      "previewedAt": "2026-12-27T16:07:06.306Z"
+    },
+    {
+      "id": "2026-W53-thu",
+      "scheduledAt": "2026-12-31T13:00:00.000Z",
+      "status": "scheduled",
+      "pillar": "psychology",
+      "topic": "Hypothetical scenario about the urge to change a setup rule after seeing someone else's winning trade.",
+      "topicId": "discipline",
+      "slides": [
+        {
+          "layout": "quote",
+          "kicker": "Trader's Mind",
+          "title": "Someone else's winner isn't a reason to **rewrite your rules**.",
+          "body": "Hypothetical: a winning screenshot tempts you.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        }
+      ],
+      "caption": "Someone else's winner isn't a reason to rewrite your rules.\n\nHypothetical: a trader sees a winning EUR/GBP screenshot in a group chat. The entry wouldn't have qualified under their own plan. Now the rule that kept them out feels too strict.\n\nA screenshot shows the trade someone chose to post. It doesn't show all the times that same entry condition appeared. The trader could write down the proposed change and review it after the session, away from the pressure to act on it now.\n\nWhat would you write in that review note? Comment with one sentence.\nEducational content, not financial advice.",
+      "hashtags": [
+        "tradingpsychology",
+        "tradingdiscipline",
+        "forexmindset"
+      ],
+      "altText": "Trader's Mind quote: Someone else's winner isn't a reason to rewrite your rules. The winning screenshot is presented as a hypothetical temptation.",
+      "hookType": "contrarian",
+      "ctaType": "comment",
+      "series": "Trader's Mind",
+      "rationale": "A group-chat screenshot is a recognizable trigger, and the one-sentence prompt asks readers to rehearse a response without disclosing their results.",
+      "previewHash": "715401b374e45d26",
+      "previewRenderHash": "31f2f3f719ba89c6",
+      "previewedAt": "2026-12-27T16:07:06.306Z"
+    },
+    {
+      "id": "2026-W53-sat",
+      "scheduledAt": "2027-01-02T13:00:00.000Z",
+      "status": "scheduled",
+      "pillar": "journaling",
+      "topic": "Use a weekend journal review to rewrite and retest one ambiguous trading rule.",
+      "topicId": "journaling",
+      "slides": [
+        {
+          "layout": "cover",
+          "kicker": "Weekend Review",
+          "title": "How to fix a rule you **can't grade**",
+          "body": "Use your journal to turn vague wording into a checkable rule.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "point",
+          "kicker": "Start here",
+          "title": "An **ungradable rule** makes review guesswork",
+          "body": "If your rule relies on a word like 'clean', your notes need to say what you could actually observe before entry.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "list",
+          "kicker": "Open your journal",
+          "title": "Find where the wording **breaks down**",
+          "body": "",
+          "stat": "",
+          "items": [
+            "Copy one rule as written",
+            "Pull notes where it applied",
+            "Underline what was actually observed",
+            "Mark what the notes can't answer"
+          ],
+          "screen": ""
+        },
+        {
+          "layout": "point",
+          "kicker": "Rewrite",
+          "title": "Give the rule a **pass condition**",
+          "body": "For a rule about higher-timeframe agreement, name the timeframe and the evidence that counts. If the old notes don't include that evidence, leave the grade unknown.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "point",
+          "kicker": "Retest",
+          "title": "Check the wording **without the outcome**",
+          "body": "Hide the result and read only what was available before entry. Can you mark pass, fail or not recorded without inventing a detail?",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "cta",
+          "kicker": "",
+          "title": "Follow for more Weekend Review",
+          "body": "Use your journal to make your rules easier to check.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        }
+      ],
+      "caption": "How do you fix a trading rule you can't grade from your notes?\n\nOpen your journal and copy the rule as it was written. Read the entry notes with the outcomes hidden. If the wording leaves room for two readings, define what would count as a pass and test the new wording using information available before entry.\n\nKeep the old rule and date the rewrite. Otherwise, you can end up grading an old trade against a rule you hadn't written yet. If the evidence is missing, mark it as not recorded rather than guessing.\n\nFollow for more Weekend Review.\nEducational content, not financial advice.",
+      "hashtags": [
+        "tradereview",
+        "tradingjournal",
+        "forexjournaling",
+        "tradingplan"
+      ],
+      "altText": "Weekend Review cover: How to fix a rule you can't grade. Use your journal to turn vague wording into a checkable rule.",
+      "hookType": "how-to",
+      "ctaType": "follow",
+      "series": "Weekend Review",
+      "rationale": "The carousel gives readers a weekend exercise they can finish with one journal entry and one rule. Keeping and dating the old wording makes the rewrite useful without changing how past decisions are judged.",
+      "previewHash": "305295400a85f16d",
+      "previewRenderHash": "e919093e980590de",
+      "previewedAt": "2026-12-27T16:07:06.306Z"
+    },
+    {
+      "id": "2026-W53-fri",
+      "format": "reel",
+      "scheduledAt": "2027-01-01T13:00:00.000Z",
+      "status": "scheduled",
+      "pillar": "risk-math",
+      "topic": "Reel: Calculate remaining daily loss room before applying your usual per-trade risk cap.",
+      "topicId": "drawdown",
+      "slides": [
+        {
+          "layout": "cover",
+          "kicker": "Survival Maths",
+          "title": "Your **daily limit** can override your trade limit",
+          "body": "Check both before you size a new position.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "stat",
+          "kicker": "Illustrative math",
+          "title": "Only this much **daily room** remains",
+          "body": "On the same starting balance: 2% daily loss cap - 1.5% already lost = 0.5% left.",
+          "stat": "0.5%",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "point",
+          "kicker": "Compare both limits",
+          "title": "The **smaller cap** sets the ceiling",
+          "body": "With no open positions, compare the planned stop loss against both limits. A trade risking 1% fits a 1% trade cap but exceeds the 0.5% daily room.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "point",
+          "kicker": "Write the rule",
+          "title": "Room left is **not a target**",
+          "body": "Your plan can leave a buffer or rule out new entries. A stop can fill at a worse price, so planned risk is not a guaranteed maximum loss.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        },
+        {
+          "layout": "cta",
+          "kicker": "",
+          "title": "Follow for more Survival Maths",
+          "body": "Worked examples for the limits in your trading plan.",
+          "stat": "",
+          "items": [],
+          "screen": ""
+        }
+      ],
+      "caption": "A trade can fit one limit and still break another.\n\nWith no open positions and both limits measured against the day's starting balance, a 2% daily cap minus 1.5% already lost leaves 0.5%. Risking 1% fits a 1% trade cap but exceeds what's left for the day.\n\nThat 0.5% isn't a target. Your plan can leave a buffer or rule out new entries, especially since a stop can fill at a worse price.\n\nFollow for more Survival Maths.\n\nEducational content, not financial advice.",
+      "hashtags": [
+        "forexriskmanagement",
+        "forextradingplan",
+        "dailydrawdown",
+        "tradingdiscipline"
+      ],
+      "altText": "Survival Maths cover: Your daily limit can override your trade limit. Check both before you size a new position.",
+      "hookType": "contrarian",
+      "ctaType": "follow",
+      "series": "Survival Maths",
+      "rationale": "Reel version of 2026-W53-mon, so the same lesson reaches people who watch Reels.",
+      "reel": {
+        "from": "2026-W53-mon",
+        "scenes": [
+          {
+            "slide": 0,
+            "say": "Only 0.5% left in your daily loss budget? Your usual trade size might not fit. Check both limits before you size the position.",
+            "cards": []
+          },
+          {
+            "slide": 1,
+            "say": "Say your daily cap is 2% and you've already lost 1.5%. Measured against the same starting balance, that leaves 0.5%.",
+            "cards": [
+              {
+                "label": "Daily loss cap",
+                "value": "2%"
+              },
+              {
+                "label": "Already lost",
+                "value": "1.5%"
+              }
+            ]
+          },
+          {
+            "slide": 2,
+            "say": "With no open positions, compare your planned stop loss with both limits. Risking 1% fits the trade cap, but it's more than the 0.5% you've got left.",
+            "cards": [],
+            "chart": {
+              "kind": "compare",
+              "risks": [],
+              "trades": 0,
+              "losses": [],
+              "bars": [
+                {
+                  "label": "Planned trade risk",
+                  "value": "1%"
+                },
+                {
+                  "label": "Daily room left",
+                  "value": "0.5%"
+                }
+              ],
+              "winRate": 0,
+              "reward": 0,
+              "pair": "",
+              "from": "",
+              "to": "",
+              "trend": "none"
+            }
+          },
+          {
+            "slide": 3,
+            "say": "That remaining room isn't a target. Your plan can leave a buffer or rule out new entries. A stop can fill at a worse price.",
+            "cards": []
+          },
+          {
+            "slide": 4,
+            "say": "Follow Survival Maths for more worked examples you can use to check the limits in your trading plan. Educational, not financial advice.",
+            "cards": []
+          }
+        ],
+        "art": {
+          "hook": {
+            "prompt": "A desk lamp throws a narrow beam across an empty desk beside a rain-lashed window.",
+            "file": "out/instagram/2026-W53/2026-W53-fri-art-hook.jpg",
+            "madeFrom": "A desk lamp throws a narrow beam across an empty desk beside a rain-lashed window.",
+            "url": "https://social.zenlot.net/instagram/2026-W53/2026-W53-fri/reel-art-hook-039d0f447551.jpg"
+          },
+          "rest": {
+            "prompt": "Soft dawn light falls on the bare windowsill of a quiet room after the rain.",
+            "file": "out/instagram/2026-W53/2026-W53-fri-art-rest.jpg",
+            "madeFrom": "Soft dawn light falls on the bare windowsill of a quiet room after the rain.",
+            "url": "https://social.zenlot.net/instagram/2026-W53/2026-W53-fri/reel-art-rest-894584335a06.jpg"
+          }
+        },
+        "video": {
+          "fingerprint": "8fa0edc86e208c9a",
+          "file": "out/instagram/2026-W53/2026-W53-fri.mp4",
+          "seconds": 47.8,
+          "renderedAt": "2026-12-27T16:07:02.025Z",
+          "url": "https://social.zenlot.net/instagram/2026-W53/2026-W53-fri/reel-838dd1586a00.mp4",
+          "coverUrl": "https://social.zenlot.net/instagram/2026-W53/2026-W53-fri/reel-cover-a88cfcac18cd.jpg"
+        }
+      },
+      "previewHash": "cd4e02b49435730a",
+      "previewRenderHash": "8fa0edc86e208c9a",
+      "previewedAt": "2026-12-27T16:07:06.306Z"
+    }
+  ]
+}

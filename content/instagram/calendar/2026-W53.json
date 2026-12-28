@@ -6,7 +6,7 @@
     {
       "id": "2026-W53-mon",
       "scheduledAt": "2026-12-28T13:00:00.000Z",
-      "status": "scheduled",
+      "status": "published",
       "pillar": "risk-math",
       "topic": "Calculate remaining daily loss room before applying your usual per-trade risk cap.",
       "topicId": "drawdown",
@@ -71,7 +71,20 @@
       "rationale": "The example turns two abstract limits into one concrete comparison. Slide two delivers the calculation on its own, while the UTC reset gives readers a practical detail to add to their plan.",
       "previewHash": "0250839e6e6d945b",
       "previewRenderHash": "0f07ffd132ea7f7e",
-      "previewedAt": "2026-12-27T16:07:06.306Z"
+      "previewedAt": "2026-12-27T16:07:06.306Z",
+      "published": {
+        "mediaId": "18666352126004060",
+        "permalink": "https://www.instagram.com/p/Dhfkv5loK7m/",
+        "publishedAt": "2026-12-28T13:08:25.426Z",
+        "imageUrls": [
+          "https://social.zenlot.net/instagram/2026-W53/2026-W53-mon/1-58449239e19b.jpg",
+          "https://social.zenlot.net/instagram/2026-W53/2026-W53-mon/2-12efc6c575a7.jpg",
+          "https://social.zenlot.net/instagram/2026-W53/2026-W53-mon/3-82095a389ec1.jpg",
+          "https://social.zenlot.net/instagram/2026-W53/2026-W53-mon/4-2413199f4b71.jpg",
+          "https://social.zenlot.net/instagram/2026-W53/2026-W53-mon/5-d752adc7e1f8.jpg"
+        ],
+        "storyMediaId": "18140983646497306"
+      }
     },
     {
       "id": "2026-W53-tue",

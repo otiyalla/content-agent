@@ -89,7 +89,7 @@
     {
       "id": "2026-W53-tue",
       "scheduledAt": "2026-12-29T13:00:00.000Z",
-      "status": "scheduled",
+      "status": "published",
       "pillar": "process",
       "topic": "Draft four standing rules readers can complete before their first entry of the year.",
       "topicId": "trade-planning",
@@ -123,7 +123,15 @@
       "rationale": "The fill-in format gives readers a reusable template rather than another list of reminders. It brings the seasonal rule-setting theme down to four concrete decisions.",
       "previewHash": "ea8a16b26b750614",
       "previewRenderHash": "bd5f05bce393b478",
-      "previewedAt": "2026-12-27T16:07:06.306Z"
+      "previewedAt": "2026-12-27T16:07:06.306Z",
+      "published": {
+        "mediaId": "18673969993031643",
+        "permalink": "https://www.instagram.com/p/DhiJg-hm4Pg/",
+        "publishedAt": "2026-12-29T13:08:09.162Z",
+        "imageUrls": [
+          "https://social.zenlot.net/instagram/2026-W53/2026-W53-tue/1-6fdd0da3773e.jpg"
+        ]
+      }
     },
     {
       "id": "2026-W53-wed",

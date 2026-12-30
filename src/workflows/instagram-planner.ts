@@ -35,7 +35,7 @@ import type { CalendarPost, WeekCalendar } from '../instagram/types';
 //   2. Ask the strategist (Claude Opus 5.5) to plan next week, informed by them
 //   3. Save the calendar to content/instagram/calendar/<week>.json
 //   4. Turn one carousel into the week's Reel (Friday): script, voice, video
-//      and write the week's discovery Reel(s) for non-followers (Sunday, as a trial Reel)
+//      and write the week's discovery Reel(s) for non-followers (Sunday; a trial Reel once the account qualifies)
 //   5. Render every slide and email the team a full preview
 //
 // Last week's report is a separate email, sent before planning, so it arrives
@@ -212,16 +212,13 @@ async function main() {
   const reel = await planReel(week, weekMonday, calendar.posts);
   plan.warnings.push(...reel.warnings);
   if (reel.post) calendar.posts.push(reel.post);
-  // Do not generate or render a Trial Reel until the account qualifies.
-  if (canScheduleTrialReel(liveFollowerCount)) {
-    console.log('🔭 Writing the week\'s discovery Reel...');
-    const allPosts = listWeeks().filter((w) => w !== week).flatMap((w) => loadCalendar(w)?.posts ?? []);
-    const discovery = await planDiscoveryReels(week, weekMonday, calendar.posts, allPosts);
-    plan.warnings.push(...discovery.warnings);
-    calendar.posts.push(...discovery.posts);
-  } else {
-    console.log(`⏸ Trial Reels paused until Instagram verifies at least ${MIN_TRIAL_REEL_FOLLOWERS} followers.`);
-  }
+  // A trial Reel only once the account qualifies; until then the discovery Reel goes out as a normal Reel.
+  const trial = canScheduleTrialReel(liveFollowerCount);
+  console.log(`🔭 Writing the week's discovery Reel (${trial ? 'trial Reel' : `normal Reel: trial Reels need ${MIN_TRIAL_REEL_FOLLOWERS} verified followers`})...`);
+  const allPosts = listWeeks().filter((w) => w !== week).flatMap((w) => loadCalendar(w)?.posts ?? []);
+  const discovery = await planDiscoveryReels(week, weekMonday, calendar.posts, allPosts, { trial });
+  plan.warnings.push(...discovery.warnings);
+  calendar.posts.push(...discovery.posts);
 
   const heldPosts = calendar.posts.filter((p) => p.held);
   for (const p of heldPosts) console.warn(`✋ ${p.id} held: ${p.held!.join('; ')}`);

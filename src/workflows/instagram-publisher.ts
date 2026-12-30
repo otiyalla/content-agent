@@ -91,7 +91,7 @@ async function publishReel(post: CalendarPost): Promise<void> {
   const video = post.reel!.video;
   const caption = `${post.caption.trim()}${hashtagsBlock(post)}`;
   if (env.DRY_RUN) {
-    const trial = post.discovery ? ` as a trial Reel (non-followers first, graduation ${post.discovery.graduation})` : '';
+    const trial = post.discovery?.graduation ? ` as a trial Reel (non-followers first, graduation ${post.discovery.graduation})` : '';
     console.log(`  [DRY RUN] would publish the Reel ${video?.url ?? video?.file ?? '(no video yet)'} (${video?.seconds ?? '?'}s)${trial} with the AI label and caption:\n${caption.split('\n').map((l) => `    ${l}`).join('\n')}`);
     return;
   }
@@ -247,7 +247,7 @@ async function main() {
         continue;
       }
 
-      if (post.discovery && !env.DRY_RUN) {
+      if (post.discovery?.graduation && !env.DRY_RUN) {
         if (trialEligible === undefined) {
           try {
             const account = await instagramService.getAccount();

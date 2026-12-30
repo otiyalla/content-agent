@@ -136,7 +136,7 @@
     {
       "id": "2026-W53-wed",
       "scheduledAt": "2026-12-30T13:00:00.000Z",
-      "status": "scheduled",
+      "status": "published",
       "pillar": "founder",
       "topic": "The founder explains why he wanted to journal closer to each trade.",
       "topicId": "zenlot",
@@ -192,7 +192,18 @@
       "rationale": "This founder installment focuses on when he could write, rather than retelling the spreadsheet origin or discussing pre-entry gain and loss. That specific problem gives the day-one journal message a personal reason to matter.",
       "previewHash": "44da5d40799728e9",
       "previewRenderHash": "17753bd1bd6f10d8",
-      "previewedAt": "2026-12-27T16:07:06.306Z"
+      "previewedAt": "2026-12-27T16:07:06.306Z",
+      "published": {
+        "mediaId": "18204689905386890",
+        "permalink": "https://www.instagram.com/p/DhkuU23DWoU/",
+        "publishedAt": "2026-12-30T13:08:22.680Z",
+        "imageUrls": [
+          "https://social.zenlot.net/instagram/2026-W53/2026-W53-wed/1-b8f365a6d545.jpg",
+          "https://social.zenlot.net/instagram/2026-W53/2026-W53-wed/2-9257770b4ddb.jpg",
+          "https://social.zenlot.net/instagram/2026-W53/2026-W53-wed/3-771c8c61f9a5.jpg",
+          "https://social.zenlot.net/instagram/2026-W53/2026-W53-wed/4-81039c9b903b.jpg"
+        ]
+      }
     },
     {
       "id": "2026-W53-thu",

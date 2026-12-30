@@ -54,7 +54,8 @@ to November and December 2027; the plan email says when to add more.
 ## Reviewing and vetoing posts
 
 The Sunday email opens with whether anything needs fixing and the week at a glance, then shows every slide and caption.
-Times are in Toronto time (`EMAIL_TIME_ZONE`) and UTC. Posts then go out automatically. To change anything,
+Times are in Toronto time and UTC. To use another zone, add a variable named `EMAIL_TIME_ZONE` with an IANA name such as
+`Europe/London` (GitHub → Settings → Secrets and variables → Actions → Variables). Posts then go out automatically. To change anything,
 edit `content/instagram/calendar/<week>.json` on GitHub (the email links straight to it):
 
 | You want to | Do this |
@@ -289,6 +290,7 @@ Variables:
 | `R2_PUBLIC_BASE_URL` | e.g. `https://social.zenlot.net` |
 | `R2_BUCKET` | `zenlot-social` |
 | `IG_HANDLE` | the account handle shown on every slide, e.g. `@zenlot_app` |
+| `EMAIL_TIME_ZONE` | optional: time zone for the times in the review emails, e.g. `Europe/London`. Default `America/Toronto` |
 | `OWNER_AWAY` | `true` while you're away: nothing publishes, the comment digest continues ([INCIDENTS.md](INCIDENTS.md)) |
 | `IG_LIVE` | `true` to actually publish. **Leave unset until you've reviewed a dry run.** |
 

@@ -12,6 +12,7 @@ Object.assign(process.env, {
   IG_HANDLE: '@zenlot_app',
   IG_GRAPH_VERSION: 'v27.0',
   IG_API_HOST: '',
+  EMAIL_TIME_ZONE: 'America/Toronto',
   SMTP_USER: '',
   SMTP_PASS: '',
   DRY_RUN: 'true',

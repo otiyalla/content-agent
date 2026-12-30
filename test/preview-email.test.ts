@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
 import { test } from 'node:test';
 import { loadCalendar } from '../src/instagram/calendar';
 import { planEmailHtml, postSectionHtml, slotLabel, type Attachment, type PlanEntry } from '../src/instagram/preview';
@@ -13,6 +15,20 @@ test('times are shown in the owner\'s zone and UTC, in winter and summer', () =>
   assert.equal(slotLabel('2027-01-01T13:00:00.000Z'), 'Friday 1 January, 8:00 AM EST (13:00 UTC)');
   assert.equal(slotLabel('2027-07-02T13:00:00.000Z'), 'Friday 2 July, 9:00 AM EDT (13:00 UTC)');
   assert.equal(slotLabel('2027-01-01T02:00:00.000Z'), 'Thursday 31 December, 9:00 PM EST (02:00 UTC)');
+});
+
+test('EMAIL_TIME_ZONE changes the times shown; empty or misspelled falls back to Toronto', () => {
+  const label = (zone: string) => {
+    const r = spawnSync(process.execPath, ['-r', 'ts-node/register/transpile-only', '-e', "process.stdout.write('LABEL ' + require('./src/instagram/preview').slotLabel('2027-01-01T13:00:00.000Z'))"], { encoding: 'utf8', env: { ...process.env, EMAIL_TIME_ZONE: zone } });
+    return { text: r.stdout.split('LABEL ')[1], err: r.stderr };
+  };
+  assert.equal(label('Asia/Tokyo').text, 'Friday 1 January, 10:00 PM GMT+9 (13:00 UTC)');
+  assert.equal(label('').text, 'Friday 1 January, 8:00 AM EST (13:00 UTC)');
+  const typo = label('America/Tornto');
+  assert.equal(typo.text, 'Friday 1 January, 8:00 AM EST (13:00 UTC)');
+  assert.match(typo.err, /"America\/Tornto" is not a time zone/);
+  // The scheduled runs have no .env: the workflow must hand the setting over.
+  assert.match(fs.readFileSync('.github/workflows/instagram.yml', 'utf8'), /^  EMAIL_TIME_ZONE: \$\{\{ vars\.EMAIL_TIME_ZONE \|\| 'America\/Toronto' \}\}/m);
 });
 
 test('the plan email says all is ready, and every image shown is attached', () => {

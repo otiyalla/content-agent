@@ -21,7 +21,7 @@ import type { CalendarPost, ReelScene, ReelVideo, Slide } from './types';
 // ---------------------------------------------------------------------------
 // Renders a Reel: each scene is one carousel slide laid out for 9:16, with the
 // script spoken by an AI voice (OpenAI Realtime) and burned-in captions timed to the
-// words (Whisper word timestamps). Every frame is drawn from a timeline (Motion):
+// words (word timestamps from Gemini speech to text). Every frame is drawn from a timeline (Motion):
 // titles rise in word by word, figures count up and land as they're said, cards
 // pop, the caption lights the word being spoken, scenes cut hard. The hook scene
 // starts complete. ffmpeg assembles the MP4 to Instagram's
@@ -93,8 +93,8 @@ export function captionChunks(text: string): Array<{ text: string; from: number 
 }
 
 /**
- * A word as comparable pieces: lower case, split at anything that isn't a letter or digit. Whisper writes "10,000"
- * as "10" "000", "11.1%" as "11" "1" and "%" as an empty word; splitting both sides the same way lines them up.
+ * A word as comparable pieces: lower case, split at anything that isn't a letter or digit, so
+ * "10,000" is "10" "000" and "11.1%" is "11" "1" however the speech to text writes them.
  */
 export const pieces = (word: string) => word.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
 
@@ -104,25 +104,27 @@ export interface Heard {
   start: number;
 }
 
-/** When each script word's first piece was heard, matched piece by piece with a short look-ahead; undefined if never. */
+/**
+ * When each script word's first piece was heard, matched piece by piece with a short look-ahead; undefined if never.
+ * A piece written differently ("Zenlot" comes back as "Zenbot") still counts when the piece after it matches the
+ * one after that: takes are checked against the script, so what's between them is the same word.
+ */
 function heardAt(words: string[], heard: Heard[]): Array<number | undefined> {
-  const at: Array<number | undefined> = [];
+  const script = words.flatMap((w, i) => pieces(w).map((text) => ({ text, word: i })));
+  const at: Array<number | undefined> = words.map(() => undefined);
   let j = 0;
-  for (const w of words) {
-    let first: number | undefined;
-    for (const piece of pieces(w)) {
-      const k = heard.slice(j, j + 4).findIndex((hp) => hp.text === piece);
-      if (k < 0) continue;
-      first ??= heard[j + k].start;
-      j += k + 1;
-    }
-    at.push(first);
-  }
+  script.forEach(({ text, word }, i) => {
+    let k = heard.slice(j, j + 4).findIndex((h) => h.text === text);
+    if (k < 0 && i + 1 < script.length && heard[j + 1]?.text === script[i + 1].text) k = 0;
+    if (k < 0) return;
+    at[word] ??= heard[j + k].start;
+    j += k + 1;
+  });
   return at;
 }
 
 /**
- * When each word of the line is spoken, in seconds: as heard where Whisper heard it, otherwise placed between the
+ * When each word of the line is spoken, in seconds: as heard where it was heard, otherwise placed between the
  * nearest heard words by its share of the characters (the whole line by length if nothing was heard). Never goes
  * backwards. Drives the word-by-word captions and the moments things land on screen.
  */
@@ -154,7 +156,7 @@ export function wordStarts(text: string, spoken: number, heard: Heard[] | null):
 
 /**
  * When each caption chunk starts, in seconds from the start of the line: when its first word is heard, matched
- * piece by piece (a short look-ahead skips a word the voice or Whisper said differently). A chunk whose first
+ * piece by piece (a short look-ahead skips a word the voice or the speech to text wrote differently). A chunk whose first
  * word can't be found is placed by its share of the characters.
  */
 export function chunkStarts(text: string, spoken: number, heard: Heard[] | null): { starts: number[]; aligned: boolean; missed: string[] } {
@@ -878,25 +880,6 @@ export async function reelFingerprint(post: Pick<CalendarPost, 'slides' | 'reel'
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-async function openai(pathname: string, init: RequestInit): Promise<Response> {
-  if (!env.OPENAI_API_KEY) throw new Error('OPENAI_API_KEY is needed for the Reel voice');
-  let last = '';
-  for (const wait of [0, 4_000, 15_000]) {
-    if (wait) await sleep(wait);
-    let res: Response;
-    try {
-      res = await fetch(`https://api.openai.com/v1/${pathname}`, { ...init, headers: { Authorization: `Bearer ${env.OPENAI_API_KEY}`, ...init.headers } });
-    } catch (err) {
-      last = err instanceof Error ? err.message : String(err); // network error: worth another try
-      continue;
-    }
-    if (res.ok) return res;
-    last = `${res.status}: ${(await res.text()).slice(0, 200)}`;
-    if (res.status !== 429 && res.status < 500) break;
-  }
-  throw new Error(`OpenAI ${pathname} failed (${last})`);
-}
-
 const SPEECH_RATE = 24_000;
 const SPEECH_TIMEOUT_MS = 90_000;
 
@@ -992,7 +975,7 @@ export function readVerbatim(script: string, said: string): boolean {
 }
 
 /** One take of a line, as WAV. A take that strays from the script is thrown away and recorded again. */
-async function speak(text: string): Promise<Buffer> {
+export async function speak(text: string): Promise<Buffer> {
   let last = '';
   for (const wait of [0, 4_000, 15_000]) {
     if (wait) await sleep(wait);
@@ -1008,21 +991,59 @@ async function speak(text: string): Promise<Buffer> {
   throw new Error(`OpenAI Realtime voice failed (${last})`);
 }
 
-/** What Whisper heard, as word pieces with their start times. Null if it couldn't be read. */
-async function hear(wav: string): Promise<Heard[] | null> {
-  try {
-    const form = new FormData();
-    form.append('file', new Blob([fs.readFileSync(wav)], { type: 'audio/wav' }), path.basename(wav));
-    form.append('model', 'whisper-1');
-    form.append('response_format', 'verbose_json');
-    form.append('timestamp_granularities[]', 'word');
-    const res = await openai('audio/transcriptions', { method: 'POST', body: form });
-    const words = ((await res.json()) as { words?: Array<{ word: string; start: number }> }).words ?? [];
-    return words.flatMap((w) => pieces(w.word).map((text) => ({ text, start: w.start })));
-  } catch (err) {
-    console.warn(`  [Reel] word timings unavailable, captions timed by length: ${err instanceof Error ? err.message : err}`);
-    return null;
+/**
+ * What times the words of a take: Gemini speech to text (it replaced OpenAI's whisper-1, which shuts down on
+ * 26 Feb 2027 and whose own successors don't time words).
+ */
+const WORD_TIMER = {
+  url: 'https://generativelanguage.googleapis.com/v1beta/interactions',
+  revision: '2026-05-20',
+  model: 'gemini-3.5-transcribe',
+  timeoutMs: 60_000,
+};
+
+/** The word pieces in a transcription answer, with their start times ("0.400s") in seconds. */
+export function heardFrom(response: unknown): Heard[] {
+  const steps = (response as { steps?: Array<{ content?: Array<{ annotations?: Array<{ type?: string; text?: string; start_offset?: string }> }> }> })?.steps ?? [];
+  return steps
+    .flatMap((step) => step.content ?? [])
+    .flatMap((block) => block.annotations ?? [])
+    .filter((a) => a.type === 'word_info')
+    .flatMap((a) => pieces(a.text ?? '').map((text) => ({ text, start: parseFloat(a.start_offset ?? '') })))
+    .filter((h) => Number.isFinite(h.start));
+}
+
+/** When each word of a take was heard, as word pieces with their start times. Null if it couldn't be read. */
+export async function hear(wav: Buffer, waits: readonly number[] = [0, 4_000, 15_000]): Promise<Heard[] | null> {
+  const key = env.GEMINI_API_KEY;
+  let last = 'GEMINI_API_KEY is not set';
+  for (const wait of key ? waits : []) {
+    if (wait) await sleep(wait);
+    try {
+      const res = await fetch(WORD_TIMER.url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Api-Revision': WORD_TIMER.revision, 'x-goog-api-key': key! },
+        body: JSON.stringify({
+          model: WORD_TIMER.model,
+          input: [{ type: 'audio', data: wav.toString('base64'), mime_type: 'audio/wav' }],
+          generation_config: { transcription_config: { language_codes: ['en-US'], mode: { type: 'verbatim', timestamp_granularities: ['word'] } } },
+        }),
+        signal: AbortSignal.timeout(WORD_TIMER.timeoutMs),
+      });
+      if (res.ok) {
+        const heard = heardFrom(await res.json());
+        if (heard.length) return heard;
+        last = 'no words heard';
+        break;
+      }
+      last = `${res.status}: ${(await res.text()).slice(0, 200)}`;
+      if (res.status !== 429 && res.status < 500) break;
+    } catch (err) {
+      last = err instanceof Error ? err.message : String(err); // network error: worth another try
+    }
   }
+  console.warn(`  [Reel] word timings unavailable, captions timed by length: ${last}`);
+  return null;
 }
 
 /** Seconds of audio in a PCM WAV, from its header. */
@@ -1152,7 +1173,8 @@ export async function encode(args: string[], frames: AsyncIterable<Buffer>, outp
 }
 
 /**
- * Records the voice and assembles the Reel. Needs ffmpeg and OPENAI_API_KEY. Writes `<outDir>/<post id>.mp4`.
+ * Records the voice and assembles the Reel. Needs ffmpeg and OPENAI_API_KEY (and GEMINI_API_KEY, or
+ * captions are timed by length). Writes `<outDir>/<post id>.mp4`.
  *
  * Every frame is drawn (30 a second) from the scene's timeline: what has entered, what's counting, which caption
  * word is being said. Scenes cut hard into each other; a frame identical to the one before isn't drawn twice.
@@ -1172,8 +1194,9 @@ export async function renderReel(post: Pick<CalendarPost, 'id' | 'slides' | 'ree
       const wav = path.join(work, `voice-${k}.wav`);
       ffmpeg(['-i', raw, '-af', `atempo=${REEL_VOICE.tempo}`, '-ar', '48000', '-ac', '1', '-c:a', 'pcm_s16le', wav]);
       voices.push(wav);
-      const spoken = wavSeconds(fs.readFileSync(wav));
-      const heard = await hear(wav);
+      const take = fs.readFileSync(wav);
+      const spoken = wavSeconds(take);
+      const heard = await hear(take);
       const { starts, missed } = chunkStarts(scene.say, spoken, heard);
       if (!heard) unaligned.push(`scene ${k + 1} (no word timings)`);
       else if (missed.length) unaligned.push(`scene ${k + 1} (didn't hear ${missed.map((m) => `"${m}"`).join(', ')})`);

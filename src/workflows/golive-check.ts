@@ -8,6 +8,7 @@ import { ZENLOT_LINKS } from '../config/zenlot';
 import { isoWeekId, loadCalendar } from '../instagram/calendar';
 import { refreshMarketData } from '../instagram/market-data';
 import { qaPost } from '../instagram/qa';
+import { chunkStarts, hear, speak, wavSeconds } from '../instagram/reel';
 import type { CalendarPost } from '../instagram/types';
 
 // ---------------------------------------------------------------------------
@@ -176,6 +177,21 @@ async function checkInsights(now: Date) {
   if (stale.length) add('WARN', 'Insights', `${stale.join(', ')} show 0 reach in the calendar. Refresh insights before the planner learns from them (item 15).`);
 }
 
+/** Records one line and times its words. Without this a Reel still goes out, with captions that only roughly follow the voice. */
+async function checkReelVoice() {
+  const line = "Lose 10%, and 10,000 becomes 9,000. Zenlot shows it's 11.1% to get back.";
+  try {
+    const take = await speak(line);
+    const heard = await hear(take);
+    const { missed } = chunkStarts(line, wavSeconds(take), heard);
+    if (!heard) add('WARN', 'Reels', 'Word timings are unavailable, so captions are timed by length (check GEMINI_API_KEY)');
+    else if (missed.length) add('WARN', 'Reels', `Some words of the test line weren't matched, so their captions are timed by length: ${missed.join(', ')}`);
+    else add('PASS', 'Reels', 'The voice records and captions follow its words');
+  } catch (err) {
+    add('FAIL', 'Reels', `The voice can't be recorded: ${err instanceof Error ? err.message : err}`);
+  }
+}
+
 function checkPipes(c: Confirmations) {
   if (storageService.configured) add('PASS', 'Images', 'R2 image hosting configured');
   else add('FAIL', 'Images', 'R2 not configured; Instagram needs public image URLs');
@@ -230,6 +246,7 @@ async function main() {
   await checkCalendar(now);
   await checkInstagram(c);
   await checkInsights(now);
+  await checkReelVoice();
   checkPipes(c);
   process.exitCode = report();
 }

@@ -94,10 +94,10 @@ the on-screen captions, so it works with the sound off.
 - **Voice**: OpenAI `gpt-realtime-2.1-mini` over the Realtime API, voice "ash" (a brighter male voice), read lively,
   6% faster (`REEL_VOICE` in `src/instagram/reel.ts`). It is a conversational model, so each take's own transcript
   must match the script (`readVerbatim`); a take that strays is recorded again, and after three the Reel fails.
-  Whisper word timings place each caption as its first word is spoken; where it can't match a word, that caption is
-  placed by length. **`whisper-1` shuts down on 26 Feb 2027** and OpenAI's listed replacements (`gpt-transcribe`,
-  `gpt-live-transcribe`) don't document word timings, so every caption would be timed by length unless this is
-  replaced first. Reels publish with Meta's
+  Gemini speech to text (`gemini-3.5-transcribe`, `hear` in `reel.ts`, needs `GEMINI_API_KEY`) times each word, which
+  places each caption as its first word is spoken; where it can't match a word, that caption is placed by length. If
+  the service is down, all of them are, and the run log says so. (OpenAI's `whisper-1` did this until it was retired;
+  its replacements don't document word timings.) Reels publish with Meta's
   `is_ai_generated` self-disclosure, so they show the "AI info" label.
 - **Video**: ffmpeg (installed by the workflow; locally set `FFMPEG_PATH`). 1080x1920, H.264, 30 fps, AAC 48 kHz,
   about -14 LUFS, moov atom first. Everything important stays clear of Instagram's header (top ~220px), caption
@@ -283,7 +283,7 @@ Secrets:
 | `SAFETY_BACKUP_EMAIL` | *(optional)* also gets the comment digest while `OWNER_AWAY` is `true` |
 | `RADAR_COMPETITOR_NAMES` | *(optional)* comma-separated names kept out of saved plans |
 | `XAI_API_KEY` | xAI Grok key, the second backup LLM (from console.x.ai) |
-| `GEMINI_API_KEY` | *(optional)* Gemini API key (aistudio.google.com) for the Reels' photo backgrounds; without it Reels use the plain brand background |
+| `GEMINI_API_KEY` | *(optional)* Gemini API key (aistudio.google.com) for the Reels' caption timing and photo backgrounds; without it captions only roughly follow the voice and Reels use the plain brand background |
 | `FRED_API_KEY` | *(optional)* your own free FRED API key (fred.stlouisfed.org, My Account → API Keys), per FRED's terms, for the Reels' market charts; without it Reels don't use them |
 | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `SMTP_*`, `EMAIL_*` | already used by the other agents |
 
@@ -324,6 +324,6 @@ Product facts used by every prompt live in `src/config/zenlot.ts` (from info.zen
 - GPT-6.2 Sol ($2 / $10 per 1M tokens): one planning call per week (~3k in / ~10k out tokens): well under $1/month.
 - R2: free tier (10 GB storage, no egress fees). About 25 images/week ≈ 5 MB.
 - GitHub Actions: about 22 short runs/week. Plan and publish runs install ffmpeg (about a minute) when the image lacks it.
-- Reels: one voice recording a week (about 150 words) plus Whisper timings and the script call: a few cents a week.
+- Reels: one voice recording a week (about 150 words) plus its word timings and the script call: a few cents a week.
   About 9 MB of video per Reel in R2.
 - Reel backgrounds: two Nano Banana images per new script, about $0.10 a week (none for a re-take).

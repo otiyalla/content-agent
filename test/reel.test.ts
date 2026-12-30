@@ -59,9 +59,9 @@ test('the last caption of a line stays on screen', () => {
   assert.ok(starts.every((t, i) => i === 0 || t > starts[i - 1]));
 });
 
-test('captions start when their first word is heard, matched the way Whisper splits words', () => {
+test('captions start when their first word is heard, matched piece by piece', () => {
   const text = "Lose 10%, and 10,000 becomes 9,000. That's 11.1% to get back.";
-  // Whisper: "10%" → "10" + an empty "%", "10,000" → "10" "000", "That's" stays one word, "11.1%" → "11" "1".
+  // However the words come back: "10%" → "10" + an empty "%", "10,000" → "10" "000", "That's" stays one word, "11.1%" → "11" "1".
   const words: Array<[string, number]> = [['Lose', 0], ['10', 0.4], ['%', 0.7], ['and', 1.0], ['10', 1.3], ['000', 1.6], ['becomes', 1.8], ['9', 2.3], ['000', 2.6], ["That's", 3.4], ['11', 3.8], ['1', 4.1], ['to', 4.5], ['get', 4.6], ['back', 4.8]];
   const heard = words.flatMap(([w, start]) => pieces(w).map((t) => ({ text: t, start })));
   const r = chunkStarts(text, 5.2, heard);
@@ -69,9 +69,13 @@ test('captions start when their first word is heard, matched the way Whisper spl
   assert.deepEqual(captionChunks(text).map((c) => c.text), ['Lose 10%,', 'and 10,000 becomes 9,000.', "That's 11.1% to get back."]);
   assert.deepEqual(r.starts.map((s) => Number(s.toFixed(2))), [0, 0.92, 3.32]);
 
-  // A word heard differently ("ten thousand") only moves its own chunk to the length estimate, and order holds.
+  // One word written differently, with the next one right, is still that word: its caption keeps the voice's time.
   const odd = heard.map((h) => (h.start === 1.0 ? { ...h, text: 'an' } : h));
-  const r2 = chunkStarts(text, 5.2, odd);
+  assert.deepEqual(chunkStarts(text, 5.2, odd), r);
+
+  // A stretch that can't be matched ("an ten thousand") only moves its own chunk to the length estimate, and order holds.
+  const lost = heard.map((h) => (h.start === 1.0 ? { ...h, text: 'an' } : h.start === 1.3 ? { ...h, text: 'ten' } : h));
+  const r2 = chunkStarts(text, 5.2, lost);
   assert.equal(r2.aligned, false);
   assert.deepEqual(r2.missed, ['and']);
   assert.ok(r2.starts[1] > 0 && r2.starts[2] > r2.starts[1]);

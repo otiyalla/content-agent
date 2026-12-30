@@ -7,6 +7,7 @@ import { screensForPrompt } from './screens';
 import { qaPost } from './qa';
 import { WeekPlanSchema, type WeekPlan, type PlannedPost, type CalendarPost } from './types';
 import { minFollowPosts } from './account';
+import { groupReachLines } from './group-reach';
 import { ZENLOT_SERIES, type Slot } from './calendar';
 import { topicsForPrompt } from './taxonomy';
 import { eventIssues, eventNotes, eventsRunOut, lateForEvent, postFields } from './events';
@@ -215,6 +216,8 @@ export function performanceSummary(posts: CalendarPost[], now = new Date()): str
     ? [`Reached fewer than ${MIN_POST_REACH} accounts at 7 days, so not ranked:`, ...lowReach.map((p) => `- ${label(p)} — reach ${p.insightSnapshots![AGE]!.reach}`)]
     : [];
 
+  const groups = groupReachLines(published);
+
   const short = [
     measured.length < MIN_MEASURED_POSTS ? `${MIN_MEASURED_POSTS} posts measured at 7 days` : '',
     totalReach < MIN_TOTAL_REACH ? `a combined reach of ${MIN_TOTAL_REACH.toLocaleString('en-US')}` : '',
@@ -222,8 +225,9 @@ export function performanceSummary(posts: CalendarPost[], now = new Date()): str
   if (short.length) {
     return [
       `NOT ENOUGH DATA YET: ${counts}. Comparing needs ${short.join(' and ')}, counting only posts that reached at least ${MIN_POST_REACH} accounts.`,
-      'Do not infer what works or doesn\'t from these numbers, and don\'t cite them as evidence in rationales. Follow the brief and the pillar mix, and vary formats so future weeks can be compared.',
+      `Do not infer what works or doesn't from any single post${groups.length ? ', only from the comparison of kinds of post below' : ''}, and don't cite these numbers as evidence in rationales${groups.length ? ' beyond what that comparison says' : ''}. Follow the brief and the pillar mix, and vary formats so future weeks can be compared.`,
       ...(scored.length ? ['For reference only:', ...scored.map(line)] : []),
+      ...groups,
       ...flops,
       ...reels,
     ].join('\n');
@@ -240,6 +244,7 @@ export function performanceSummary(posts: CalendarPost[], now = new Date()): str
     ...(byFollows
       ? [`Follows per 1k reach by hook: ${byTag('hookType')}.`, `Follows per 1k reach by CTA: ${byTag('ctaType')}.`, 'Groups with fewer than 3 posts are hints, not evidence.']
       : []),
+    ...groups,
     ...flops,
     ...reels,
   ].join('\n');

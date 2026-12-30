@@ -23,6 +23,9 @@ content/instagram/account-history.json. Sunday's report stores the week's profil
 account-metrics.json. The planner ranks posts on their 7-day numbers (Meta's can lag 48 hours),
 and only once 10 posts reaching at least 30 accounts each are measured, with 1,000 reached in all.
 It ranks by follows per 1,000 reach once there are 10 follows; before that, by engagement only.
+Posts too small to rank still count in groups: each topic, format, hook and ask with at least 4 posts is compared on reach
+with the other posts of its own weeks, and the planner hears of a gap only if it's 1.5x or more and very unlikely to be
+chance (`src/instagram/group-reach.ts`).
 ```
 
 **Posting schedule** (`src/instagram/calendar.ts` → `WEEKLY_SLOTS`), all at 13:00 UTC, each a named series shown as the cover kicker:

@@ -211,12 +211,23 @@ test('changing how a trial graduates needs a fresh preview', () => {
 
 test('discovery Reels are summarised apart from the weekly Reels', () => {
   const snap = { '7d': { fetchedAt: '2026-12-21T00:00:00Z', reach: 4200, saved: 30, shares: 12, likes: 90, comments: 6, avgWatchMs: 9100 } };
-  const text = performanceSummary([{ ...post(), status: 'published', insightSnapshots: snap }]);
+  const normal = buildDiscoveryPost('2026-W50', MONDAY, SUNDAY, sampleDiscovery(), IDEAS[0]);
+  const published = { mediaId: '1', publishedAt: '2026-12-13T13:07:00Z', imageUrls: [] };
+  const text = performanceSummary([{ ...normal, status: 'published', insightSnapshots: snap, published }]);
   assert.match(text, /Discovery Reels \(made for non-followers/);
   assert.match(text, /- sun, "Five losses in a row\. What's \*\*left\*\*\?"|sun, "Five losses in a row\. What's left\?" — at 7 days: reach 4200/);
   assert.match(text, /, normal Reel/);
-  assert.match(performanceSummary([{ ...post(), status: 'published', insightSnapshots: snap, published: { mediaId: '1', publishedAt: '2026-12-13T13:07:00Z', imageUrls: [], trial: 'SS_PERFORMANCE' } }]), /, trial Reel \(non-followers first\)/);
+  assert.match(performanceSummary([{ ...post(), status: 'published', insightSnapshots: snap, published: { ...published, trial: 'SS_PERFORMANCE' } }]), /, trial Reel \(non-followers first\)/);
   assert.doesNotMatch(text, /the weekly carousel retold/);
+});
+
+test('a trial Reel recovered after a crash is not counted as normal or trial', () => {
+  const snap = { '7d': { fetchedAt: '2026-12-21T00:00:00Z', reach: 4200 } };
+  // What the publisher records when it finds the Reel already live: no `trial`, though one was planned.
+  const recovered: CalendarPost = { ...post(), status: 'published', insightSnapshots: snap, published: { mediaId: '1', publishedAt: '2026-12-13T13:07:00Z', imageUrls: [], videoUrl: 'https://example.com/v.mp4' } };
+  const text = performanceSummary([recovered]);
+  assert.match(text, /unknown mode[^\n]*leave them out of any trial or normal comparison\):\n- sun, .*reach 4200/);
+  assert.doesNotMatch(text, /, normal Reel|, trial Reel \(|Discovery Reels \(made for/);
 });
 
 test('discovery Reels keep the charts and backgrounds they ask for, like the weekly Reel', () => {

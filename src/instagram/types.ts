@@ -309,7 +309,7 @@ export interface CalendarPost extends Omit<PlannedPost, 'slot' | 'topicId'> {
     imageUrls: string[];
     /** Reels: the video Instagram was given (imageUrls then holds the cover). */
     videoUrl?: string;
-    /** Discovery Reels: published as a trial Reel, with this graduation. */
+    /** Discovery Reels: published as a trial Reel, with this graduation. Absent on a planned trial: recovered after a crash, mode unknown. */
     trial?: TrialGraduation;
     /** The Story that points at this post (see STORY_RESHARE_PILLARS in the publisher), if one went out. */
     storyMediaId?: string;

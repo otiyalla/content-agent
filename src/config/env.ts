@@ -38,6 +38,18 @@ const envSchema = z.object({
   SMTP_PASS: z.string().optional(),
   EMAIL_FROM: z.string().default('Zenlot Agent <info@zenlot.net>'),
   EMAIL_TO: z.string().default('info@zenlot.net'),
+  // Times in the review emails are shown in this zone (an IANA name) as well as UTC. A bad name falls back to
+  // Toronto with a warning: a typo in how an email looks must not stop posts from publishing.
+  EMAIL_TIME_ZONE: z.string().default('').transform((tz) => {
+    if (!tz) return 'America/Toronto';
+    try {
+      new Intl.DateTimeFormat('en', { timeZone: tz });
+      return tz;
+    } catch {
+      console.warn(`⚠️ EMAIL_TIME_ZONE "${tz}" is not a time zone name like America/Toronto; using America/Toronto.`);
+      return 'America/Toronto';
+    }
+  }),
   // Gets the comment digest and stopped-Worker warnings too while OWNER_AWAY is true. Never log or commit it (docs/INCIDENTS.md).
   SAFETY_BACKUP_EMAIL: z.string().optional(),
   // Comma-separated names kept out of saved plans. A secret: the list itself must not be public.

@@ -60,6 +60,7 @@ env:
   SMTP_PASS: ${{ secrets.SMTP_PASS }}
   EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
   EMAIL_TO: ${{ secrets.EMAIL_TO }}
+  EMAIL_TIME_ZONE: ${{ vars.EMAIL_TIME_ZONE || 'America/Toronto' }} # times in the review emails (docs/INSTAGRAM.md)
   OWNER_AWAY: ${{ vars.OWNER_AWAY }} # "true" = nothing publishes; comment digest continues (docs/INCIDENTS.md)
   SAFETY_BACKUP_EMAIL: ${{ secrets.SAFETY_BACKUP_EMAIL }}
   RADAR_COMPETITOR_NAMES: ${{ secrets.RADAR_COMPETITOR_NAMES }} # kept out of saved plans (src/content/claims-lint.ts)

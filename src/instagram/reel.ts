@@ -187,6 +187,22 @@ export function chunkStarts(text: string, spoken: number, heard: Heard[] | null)
   return { starts, aligned: missed.length === 0, missed };
 }
 
+/** The share of a line's words that must be heard for its captions to count as following the voice. */
+const MIN_HEARD = 0.8;
+
+/**
+ * Why a line's captions don't properly follow the voice, or null if they do: no word times, a caption whose first
+ * word wasn't heard, or too few words heard overall (the caption highlight guesses the rest).
+ */
+export function timingProblem(text: string, spoken: number, heard: Heard[] | null): string | null {
+  if (!heard?.length) return 'no word timings';
+  const words = text.trim().split(/\s+/).filter((w) => pieces(w).length);
+  const found = heardAt(words, heard).filter((t) => t !== undefined).length;
+  if (found < words.length * MIN_HEARD) return `heard only ${found} of ${words.length} words`;
+  const { missed } = chunkStarts(text, spoken, heard);
+  return missed.length ? `didn't hear ${missed.map((m) => `"${m}"`).join(', ')}` : null;
+}
+
 type Style = Record<string, string | number>;
 interface El {
   type: string;
@@ -1009,8 +1025,15 @@ export function heardFrom(response: unknown): Heard[] {
     .flatMap((step) => step.content ?? [])
     .flatMap((block) => block.annotations ?? [])
     .filter((a) => a.type === 'word_info')
-    .flatMap((a) => pieces(a.text ?? '').map((text) => ({ text, start: parseFloat(a.start_offset ?? '') })))
-    .filter((h) => Number.isFinite(h.start));
+    .flatMap((a) => pieces(a.text ?? '').map((text) => ({ text, start: parseFloat(a.start_offset ?? '0') })));
+}
+
+/** How far a time may stray past the take's end or behind the word before it: times come rounded to 0.1s. */
+const TIME_SLACK = 0.15;
+
+/** Whether every time is inside the take and none goes backwards. One wild time would drag every later caption with it. */
+export function plausibleTimes(heard: Heard[], seconds: number): boolean {
+  return heard.every((h, i) => h.start >= 0 && h.start <= seconds + TIME_SLACK && (i === 0 || h.start >= heard[i - 1].start - TIME_SLACK));
 }
 
 /** When each word of a take was heard, as word pieces with their start times. Null if it couldn't be read. */
@@ -1032,8 +1055,8 @@ export async function hear(wav: Buffer, waits: readonly number[] = [0, 4_000, 15
       });
       if (res.ok) {
         const heard = heardFrom(await res.json());
-        if (heard.length) return heard;
-        last = 'no words heard';
+        if (heard.length && plausibleTimes(heard, wavSeconds(wav))) return heard;
+        last = heard.length ? 'the word times are out of order or outside the recording' : 'no words heard';
         break;
       }
       last = `${res.status}: ${(await res.text()).slice(0, 200)}`;
@@ -1197,9 +1220,9 @@ export async function renderReel(post: Pick<CalendarPost, 'id' | 'slides' | 'ree
       const take = fs.readFileSync(wav);
       const spoken = wavSeconds(take);
       const heard = await hear(take);
-      const { starts, missed } = chunkStarts(scene.say, spoken, heard);
-      if (!heard) unaligned.push(`scene ${k + 1} (no word timings)`);
-      else if (missed.length) unaligned.push(`scene ${k + 1} (didn't hear ${missed.map((m) => `"${m}"`).join(', ')})`);
+      const { starts } = chunkStarts(scene.say, spoken, heard);
+      const problem = timingProblem(scene.say, spoken, heard);
+      if (problem) unaligned.push(`scene ${k + 1} (${problem})`);
       const len = spoken + REEL_VOICE.gap + (k === scenes.length - 1 ? 0.8 : 0);
       timed.push({ scene, len, spoken, chunks: starts, words: wordStarts(scene.say, spoken, heard) });
     }

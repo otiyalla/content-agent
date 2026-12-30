@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { env } from '../src/config/env';
-import { chunkStarts, hear, pcmToWav, readVerbatim, wavSeconds } from '../src/instagram/reel';
+import { chunkStarts, hear, pcmToWav, readVerbatim, timingProblem, wavSeconds } from '../src/instagram/reel';
 
 test('a take is accepted only when it says the script and nothing else', () => {
   const script = "On a 10,000 balance, that's 1.25% at your stop.";
@@ -33,14 +33,14 @@ const answer = (...words: Array<[string, string]>) => () =>
   });
 
 /** Runs `hear` with a key set and the network answering from `replies`, one per request. */
-async function hearing(replies: Array<() => Response>, key = 'k') {
+async function hearing(replies: Array<() => Response>, key = 'k', seconds = 3.2) {
   const real = globalThis.fetch;
   const before = env.GEMINI_API_KEY;
   let calls = 0;
   env.GEMINI_API_KEY = key;
   globalThis.fetch = (async () => replies[calls++]()) as typeof fetch;
   try {
-    return { heard: await hear(pcmToWav(Buffer.alloc(4_800)), [0, 1, 1]), calls };
+    return { heard: await hear(pcmToWav(Buffer.alloc(seconds * 48_000)), [0, 1, 1]), calls };
   } finally {
     globalThis.fetch = real;
     env.GEMINI_API_KEY = before;
@@ -68,4 +68,26 @@ test('a busy service is tried again; a refusal or silence is not', async () => {
   assert.deepEqual(await hearing([() => new Response('bad key', { status: 401 })]), { heard: null, calls: 1 });
   assert.deepEqual(await hearing([answer()]), { heard: null, calls: 1 });
   assert.deepEqual(await hearing([], ''), { heard: null, calls: 0 }); // no key: captions are timed by length
+});
+
+test('word times outside the recording or running backwards are not used', async () => {
+  const line = (...at: string[]) => answer(...['Worth', '$2.', 'Zenlot', 'does', 'that.'].map((w, i): [string, string] => [w, at[i]]));
+  const heard = async (...at: string[]) => (await hearing([line(...at)])).heard;
+  assert.equal(await heard('0s', '0.4s', '20s', '2.5s', '2.7s'), null); // past the end of a 3.2s take
+  assert.equal(await heard('0s', '0.4s', '2.0s', '1.0s', '2.7s'), null); // backwards
+  assert.equal(await heard('-1s', '0.4s', '2.0s', '2.5s', '2.7s'), null);
+  assert.equal(await heard('0s', '0.4s', 'soon', '2.5s', '2.7s'), null);
+  assert.equal((await heard('0s', '0.4s', '2.0s', '1.9s', '3.3s'))?.length, 5); // rounding
+});
+
+test('captions only count as following the voice when most words were heard', () => {
+  const line = "Lose 10%, and 10,000 becomes 9,000. Zenlot shows it's 11.1% to get back.";
+  const at = (words: string[]) => words.map((text, i) => ({ text, start: i * 0.4 }));
+  const all = ['lose', '10', 'and', '10', '000', 'becomes', '9', '000', 'zenbot', 'shows', 'it', 's', '11', '1', 'to', 'get', 'back'];
+  assert.equal(timingProblem(line, 7.5, at(all)), null); // a misheard brand name still counts
+  // Every caption's first word is there, but little else is.
+  const few = [{ text: 'and', start: 1 }, { text: 'zenlot', start: 4 }, { text: 'to', start: 6 }, { text: 'get', start: 6.5 }, { text: 'back', start: 6.9 }];
+  assert.equal(chunkStarts(line, 7.5, few).aligned, true);
+  assert.match(timingProblem(line, 7.5, few)!, /heard only 5 of 13 words/);
+  assert.equal(timingProblem(line, 7.5, null), 'no word timings');
 });

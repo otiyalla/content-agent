@@ -8,7 +8,7 @@ import { ZENLOT_LINKS } from '../config/zenlot';
 import { isoWeekId, loadCalendar } from '../instagram/calendar';
 import { refreshMarketData } from '../instagram/market-data';
 import { qaPost } from '../instagram/qa';
-import { chunkStarts, hear, speak, wavSeconds } from '../instagram/reel';
+import { hear, speak, timingProblem, wavSeconds } from '../instagram/reel';
 import type { CalendarPost } from '../instagram/types';
 
 // ---------------------------------------------------------------------------
@@ -182,10 +182,8 @@ async function checkReelVoice() {
   const line = "Lose 10%, and 10,000 becomes 9,000. Zenlot shows it's 11.1% to get back.";
   try {
     const take = await speak(line);
-    const heard = await hear(take);
-    const { missed } = chunkStarts(line, wavSeconds(take), heard);
-    if (!heard) add('WARN', 'Reels', 'Word timings are unavailable, so captions are timed by length (check GEMINI_API_KEY)');
-    else if (missed.length) add('WARN', 'Reels', `Some words of the test line weren't matched, so their captions are timed by length: ${missed.join(', ')}`);
+    const problem = timingProblem(line, wavSeconds(take), await hear(take));
+    if (problem) add('WARN', 'Reels', `Captions won't properly follow the voice: ${problem} (check GEMINI_API_KEY and the log above)`);
     else add('PASS', 'Reels', 'The voice records and captions follow its words');
   } catch (err) {
     add('FAIL', 'Reels', `The voice can't be recorded: ${err instanceof Error ? err.message : err}`);

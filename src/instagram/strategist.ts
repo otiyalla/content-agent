@@ -262,7 +262,7 @@ function reelSummary(posts: CalendarPost[]): string[] {
       ? ['Reels (the weekly carousel retold as a video; not in the rankings or totals above, because Instagram reports no follows for Reels. Compare them only with each other):', ...weekly.map(line)]
       : []),
     ...(discovery.length
-      ? ['Discovery Reels (trial Reels shown to non-followers first; compare them only with each other, never with the weekly Reels):', ...discovery.map(line)]
+      ? ['Discovery Reels (made for non-followers; compare them only with each other, never with the weekly Reels, and trial with trial):', ...discovery.map((p) => `${line(p)}, ${p.published?.trial ? 'trial Reel (non-followers first)' : 'normal Reel'}`)]
       : []),
   ];
 }

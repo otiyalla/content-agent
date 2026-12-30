@@ -35,7 +35,7 @@ It ranks by follows per 1,000 reach once there are 10 follows; before that, by e
 | Thu | single | Trader's Mind | psychology (often a hypothetical scenario) |
 | Sat | carousel | Weekend Review | journaling and weekly review |
 | Fri | Reel | (the source carousel's) | a carousel from that week, retold as a video |
-| Sun | Discovery Reel (trial) | the series for its pillar | one lesson for people who don't follow us yet |
+| Sun | Discovery Reel | the series for its pillar | one lesson for people who don't follow us yet |
 
 Founder posts ("From the Founder") are first person and use only the founder story in `src/config/zenlot.ts`. Their
 caption is signed "— Otonye, founder of Zenlot" by code (`FOUNDER_SIGN_OFF`). They may show the founder's original
@@ -185,8 +185,11 @@ To veto a Reel, set its `"status"` to `"skipped"` like any post. To fix a line, 
 ## Discovery Reels
 
 Every week, besides Friday's Reel, the planner writes a **discovery Reel**: made for people who have never seen the
-account, and published on Sunday at 13:00 UTC as an Instagram **trial Reel** (`src/instagram/discovery.ts`).
+account, and published on Sunday at 13:00 UTC (`src/instagram/discovery.ts`).
 
+- **Normal or trial**: under 200 followers, or if the count can't be read when the week is planned, it's a normal
+  Reel, which followers see too. From 200 it's planned as an Instagram **trial Reel**
+  (`src/instagram/trial-eligibility.ts`). The preview email says which. The next two points are about trial Reels.
 - **Who sees it**: a trial Reel is a normal Reel on the account, shown to non-followers first. It doesn't go to
   followers' feeds at first. It's a post, not a message: nothing is sent to anyone's inbox.
 - **Graduation**: published with `trial_params: {"graduation_strategy": "SS_PERFORMANCE"}`, so Instagram shares it
@@ -208,7 +211,7 @@ account, and published on Sunday at 13:00 UTC as an Instagram **trial Reel** (`s
 - **Topics**: the next unused idea in `content/instagram/discovery-ideas.json`, in file order. The five risk and
   discipline ideas alternate with three price-movement ones (`"market": true`). Add ideas at the end;
   never change an id once used. An idea is used once a discovery Reel is made from it, unless you skip that Reel by
-  hand (then it comes back next week). When the list runs out, the planner picks a topic and the plan email says so.
+  hand or it's missed (then it comes back next week). When the list runs out, the planner picks a topic and the plan email says so.
 - **More a week**: each entry in `DISCOVERY_SLOTS` (`src/instagram/calendar.ts`) is one discovery Reel a week. To post
   two, add a second day, e.g. `{ day: 'wed', hourUtc: 18 }`. Use a day and time with no other post: the post id is
   `<week>-<day>`, and the planner skips a slot whose day already has a post.

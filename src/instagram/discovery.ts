@@ -14,9 +14,11 @@ import { DiscoveryReelSchema, type CalendarPost, type DiscoveryReel, type TrialG
 
 // ---------------------------------------------------------------------------
 // Discovery Reels: one a week per DISCOVERY_SLOTS entry, made for people who
-// don't follow the account yet. They publish as Instagram trial Reels: shown to
-// non-followers first, and shared with followers by Instagram itself if they
-// perform (graduation SS_PERFORMANCE). The weekly Reel (reel-script.ts) retells
+// don't follow the account yet. Once the account may post trial Reels
+// (trial-eligibility.ts) they publish as those: shown to non-followers first, and
+// shared with followers by Instagram itself if they perform (graduation
+// SS_PERFORMANCE). Until then they publish as normal Reels, which reach followers
+// and non-followers alike. The weekly Reel (reel-script.ts) retells
 // a carousel for followers; a discovery Reel is written from scratch, slides and
 // script together, from the next idea in content/instagram/discovery-ideas.json.
 // It's a calendar post like the others (format "reel", with "discovery"):
@@ -54,11 +56,11 @@ export function loadIdeas(file = IDEAS_FILE): DiscoveryIdea[] {
 
 /**
  * The ideas to use next, in file order: those no discovery Reel has used. An idea counts as used once a Reel was
- * made from it, unless someone skipped that Reel by hand (then it comes back). One the planner held still counts:
+ * made from it, unless that Reel was skipped by hand or missed (it never ran). One the planner held still counts:
  * it waits in the calendar to be fixed, and a held idea coming back every week would never let the list move on.
  */
 export function unusedIdeas(ideas: DiscoveryIdea[], posts: CalendarPost[]): DiscoveryIdea[] {
-  const used = new Set(posts.filter((p) => p.discovery?.ideaId && !(p.status === 'skipped' && !p.held?.length)).map((p) => p.discovery!.ideaId!));
+  const used = new Set(posts.filter((p) => p.discovery?.ideaId && p.status !== 'missed' && !(p.status === 'skipped' && !p.held?.length)).map((p) => p.discovery!.ideaId!));
   return ideas.filter((i) => !used.has(i.id));
 }
 
@@ -68,7 +70,7 @@ export function seriesFor(pillar: CalendarPost['pillar']): string {
 }
 
 /** The prompt for one discovery Reel. Market charts are offered only for a market idea with a FRED key (`opts` overrides). */
-export function discoveryPrompt(idea: DiscoveryIdea | null, recent: CalendarPost[], opts: { market?: boolean; today?: Date } = {}): string {
+export function discoveryPrompt(idea: DiscoveryIdea | null, recent: CalendarPost[], opts: { market?: boolean; today?: Date; trial?: boolean } = {}): string {
   const market = opts.market ?? marketAllowed(idea);
   const series = [...new Set(WEEKLY_SLOTS.filter((s) => !s.pillars.includes('product')).map((s) => `${s.series} (${s.pillars.join(', ')})`))].join('; ');
   const earlier = recent
@@ -91,7 +93,11 @@ Choose one yourself: a single, concrete risk or discipline lesson a stranger can
 different from these earlier discovery Reels:
 ${earlier || '(none yet)'}`;
   return `You write a "discovery Reel" for Zenlot's Instagram: a short video made for people who have NEVER seen the account.
-Instagram shows it to non-followers first, as a trial Reel. Followers only see it if strangers like it. So it must
+${
+    opts.trial
+      ? 'Instagram shows it to non-followers first, as a trial Reel. Followers only see it if strangers like it.'
+      : 'It is posted as a normal Reel, which Instagram can recommend to people who don\'t follow the account.'
+  } So it must
 work cold: no "as we covered", no series in-jokes, no assumed context. It earns a follow by teaching one useful thing
 fast. You write its slides (the visuals, laid out 9:16) and the voiceover script together.
 ${BRAND_BRIEF}
@@ -160,8 +166,8 @@ export function writeDiscovery(prompt: string): Promise<DiscoveryReel> {
   return runChain<DiscoveryReel>('writeDiscoveryReel', openAIFirst<DiscoveryReel>({ name: 'anthropic', run: () => writeWithClaude(prompt) }, backups));
 }
 
-/** The discovery Reel as a calendar post of its own. */
-export function buildDiscoveryPost(week: string, weekMonday: Date, slot: Pick<Slot, 'day' | 'hourUtc'>, reel: DiscoveryReel, idea: DiscoveryIdea | null): CalendarPost {
+/** The discovery Reel as a calendar post of its own: a trial Reel with `trial`, otherwise a normal Reel. */
+export function buildDiscoveryPost(week: string, weekMonday: Date, slot: Pick<Slot, 'day' | 'hourUtc'>, reel: DiscoveryReel, idea: DiscoveryIdea | null, trial = false): CalendarPost {
   const id = `${week}-${slot.day}`;
   const series = seriesFor(reel.pillar);
   let caption = reel.caption.trim();
@@ -188,7 +194,7 @@ export function buildDiscoveryPost(week: string, weekMonday: Date, slot: Pick<Sl
       scenes: storedScenes(reel.scenes),
       ...reelArt(reel.art),
     },
-    discovery: { graduation: DISCOVERY_GRADUATION, ...(idea ? { ideaId: idea.id } : {}) },
+    discovery: { ...(trial ? { graduation: DISCOVERY_GRADUATION } : {}), ...(idea ? { ideaId: idea.id } : {}) },
   };
 }
 
@@ -243,12 +249,15 @@ export async function planDiscoveryReels(
     check?: typeof discoveryProblems;
     /** Fetches each market chart's rates (attachMarketData); tests pass a fake. */
     attach?: typeof attachMarketData;
+    /** The account may post trial Reels (canScheduleTrialReel). Without it they're planned as normal Reels. */
+    trial?: boolean;
   } = {},
 ): Promise<PlannedDiscovery> {
   const write = opts.write ?? writeDiscovery;
   const check = opts.check ?? discoveryProblems;
   const slots = opts.slots ?? DISCOVERY_SLOTS;
   const attach = opts.attach ?? attachMarketData;
+  const trial = opts.trial ?? false;
   const out: CalendarPost[] = [];
   const warnings: string[] = [];
   let ideas: DiscoveryIdea[];
@@ -269,7 +278,7 @@ export async function planDiscoveryReels(
     try {
       const market = marketAllowed(idea);
       if (idea?.market && !market) warnings.push(`The ${slot.day} discovery Reel ("${idea.id}") is about how a pair moved, but there's no FRED_API_KEY, so it has no market chart.`);
-      const prompt = discoveryPrompt(idea, [...history, ...out], { market });
+      const prompt = discoveryPrompt(idea, [...history, ...out], { market, trial });
       const others = [...weekPosts, ...out];
       // As for the weekly Reel: market charts get their rates and the caption its FRED credit before the checks.
       const checked = async (p: CalendarPost) => {
@@ -277,7 +286,7 @@ export async function planDiscoveryReels(
         if (market) creditMarketData(p);
         return [...new Set([...fetched, ...(await check(p, others, weekMonday, { market }))])];
       };
-      let post = buildDiscoveryPost(week, weekMonday, slot, await write(prompt), idea);
+      let post = buildDiscoveryPost(week, weekMonday, slot, await write(prompt), idea, trial);
       let problems = await checked(post);
       if (problems.length) {
         console.warn(`[Discovery] ${post.id} issues: ${problems.join('; ')} — asking for a corrected version`);
@@ -285,7 +294,7 @@ export async function planDiscoveryReels(
           const art = post.reel!.art && { hook: post.reel!.art.hook.prompt, rest: post.reel!.art.rest.prompt };
           const previous = { pillar: post.pillar, topic: post.topic, topicId: post.topicId, hookType: post.hookType, slides: post.slides, scenes: asWritten(post), art, caption: post.caption, hashtags: post.hashtags, altText: post.altText };
           const retry = `${prompt}\n\n# Your previous version\n${JSON.stringify(previous)}\n\nIt has these problems:\n- ${problems.join('\n- ')}${realRatesNote(post)}\n\nReturn the whole Reel again. Fix every problem and leave the rest as it is.`;
-          const fixed = buildDiscoveryPost(week, weekMonday, slot, await write(retry), idea);
+          const fixed = buildDiscoveryPost(week, weekMonday, slot, await write(retry), idea, trial);
           const fixedProblems = await checked(fixed);
           if (fixedProblems.length <= problems.length) [post, problems] = [fixed, fixedProblems];
         } catch (err) {

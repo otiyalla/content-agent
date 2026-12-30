@@ -85,8 +85,10 @@ function reelHtml(post: CalendarPost): string {
   const lines = reel.scenes
     .map((s) => `<li><span style="color:#667">slide ${s.slide + 1}${s.cards?.length ? `, cards: ${s.cards.map((c) => `${esc(c.label)} ${esc(c.value)}`).join(' · ')}` : ''}${chartNote(s)}:</span> ${esc(s.say)}</li>`)
     .join('');
-  const trial = post.discovery
+  const trial = post.discovery?.graduation
     ? `<p style="background:#eef6ff;border:1px solid #bfdbfe;padding:8px 10px;border-radius:6px;font-size:13px;margin:6px 0"><b>Trial Reel:</b> shown to people who don't follow us first. ${post.discovery.graduation === 'SS_PERFORMANCE' ? 'Instagram shares it with followers by itself if it performs well.' : 'It reaches followers only if someone shares it to them in the Instagram app.'}</p>`
+    : post.discovery
+    ? `<p style="background:#eef6ff;border:1px solid #bfdbfe;padding:8px 10px;border-radius:6px;font-size:13px;margin:6px 0"><b>Discovery Reel:</b> made for people who don't follow us yet. It publishes as a normal Reel, so followers can see it too.</p>`
     : '';
   return `${watch}${trial}${artNote(reel)}
 <div style="font-size:13px;color:#667;margin:4px 0">Voiceover (also the on-screen captions). Published with Instagram's "AI info" label because the voice is AI.</div>

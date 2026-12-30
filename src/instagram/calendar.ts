@@ -41,6 +41,7 @@ export const WEEKLY_SLOTS: Slot[] = [
 export const REEL_SLOT: Pick<Slot, 'day' | 'hourUtc'> = { day: 'fri', hourUtc: 13 };
 
 // Discovery Reels: made for people who don't follow the account yet, published as Instagram trial Reels
+// once the account may post them and as normal Reels until then
 // (discovery.ts). One a week per entry here. To post more, add a day: each entry is one more discovery Reel
 // a week. Use days with no other post, so each one gets its own day.
 export const DISCOVERY_SLOTS: Array<Pick<Slot, 'day' | 'hourUtc'>> = [{ day: 'sun', hourUtc: 13 }];

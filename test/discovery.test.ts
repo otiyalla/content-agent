@@ -5,12 +5,13 @@ import { env } from '../src/config/env';
 import { FRED_NOTICE, attachMarketData } from '../src/instagram/market-data';
 import { DISCOVERY_SLOTS, REEL_SLOT, WEEKLY_SLOTS, loadCalendar } from '../src/instagram/calendar';
 import { buildDiscoveryPost, discoveryProblems, discoveryPrompt, discoveryRuleIssues, loadIdeas, planDiscoveryReels, unusedIdeas, type DiscoveryIdea } from '../src/instagram/discovery';
+import { postSectionHtml } from '../src/instagram/preview';
 import { performanceSummary } from '../src/instagram/strategist';
 import type { CalendarPost, DiscoveryReel } from '../src/instagram/types';
 import { instagramService } from '../src/services/social/instagram.service';
 import { sampleDiscovery } from './fixtures/discovery-sample';
 
-// Discovery Reels: written for non-followers and published as Instagram trial Reels. Nothing here calls a model,
+// Discovery Reels: written for non-followers, published as trial Reels once the account qualifies. Nothing here calls a model,
 // records a voice or reaches the network.
 
 const MONDAY = new Date('2026-12-07T00:00:00Z'); // 2026-W50
@@ -19,7 +20,7 @@ const IDEAS: DiscoveryIdea[] = [
   { id: 'five-losses-account', idea: 'What happens to your account after five consecutive losses?', angle: '' },
   { id: 'lot-size-over-entry', idea: 'Why your lot size matters more than your entry.', angle: '' },
 ];
-const post = (o: Partial<DiscoveryReel> = {}, idea: DiscoveryIdea | null = IDEAS[0]) => buildDiscoveryPost('2026-W50', MONDAY, SUNDAY, { ...sampleDiscovery(), ...o }, idea);
+const post = (o: Partial<DiscoveryReel> = {}, idea: DiscoveryIdea | null = IDEAS[0]) => buildDiscoveryPost('2026-W50', MONDAY, SUNDAY, { ...sampleDiscovery(), ...o }, idea, true);
 // The full checks render every slide and frame, which takes a lot of memory per call. The planning tests use the
 // discovery rules alone; the full checks run on the sample once, and once to show they're wired in.
 const rulesOnly = async (p: CalendarPost, others: CalendarPost[], _w: Date, opts: { market?: boolean } = {}) => discoveryRuleIssues(p, others, opts);
@@ -42,11 +43,12 @@ test('the ideas file: the five owner topics with three price-movement ones in be
   assert.ok(ideas.every((i) => i.angle.length > 0));
 });
 
-test('ideas are used in order; one skipped by hand comes back, one the planner held does not', () => {
+test('ideas are used in order; one skipped by hand or missed comes back, one the planner held does not', () => {
   const made = (ideaId: string, o: Partial<CalendarPost> = {}): CalendarPost => ({ ...post(), discovery: { graduation: 'SS_PERFORMANCE', ideaId }, ...o });
   assert.deepEqual(unusedIdeas(IDEAS, []).map((i) => i.id), ['five-losses-account', 'lot-size-over-entry']);
   assert.deepEqual(unusedIdeas(IDEAS, [made('five-losses-account', { status: 'published' })]).map((i) => i.id), ['lot-size-over-entry']);
   assert.deepEqual(unusedIdeas(IDEAS, [made('five-losses-account', { status: 'skipped' })]).map((i) => i.id), ['five-losses-account', 'lot-size-over-entry']);
+  assert.deepEqual(unusedIdeas(IDEAS, [made('five-losses-account', { status: 'missed' })]).map((i) => i.id), ['five-losses-account', 'lot-size-over-entry']);
   assert.deepEqual(unusedIdeas(IDEAS, [made('five-losses-account', { status: 'skipped', held: ['maths'] })]).map((i) => i.id), ['lot-size-over-entry']);
 });
 
@@ -94,6 +96,23 @@ test('discovery Reels never sell, and keep their own shape and caption', () => {
 
   const twin = { ...post(), id: '2026-W50-mon' };
   assert.match(discoveryRuleIssues(post(), [twin]).join(), /opens like 2026-W50-mon/);
+});
+
+test('until the account may post trial Reels, the discovery Reel is planned and published as a normal one', async () => {
+  const prompts: string[] = [];
+  const plan = (trial?: boolean) => planDiscoveryReels('2026-W50', MONDAY, [], [], { check: rulesOnly, ideas: IDEAS, trial, write: async (p) => (prompts.push(p), sampleDiscovery()) });
+  const normal = (await plan()).posts[0];
+  assert.equal(normal.status, 'scheduled');
+  assert.deepEqual(normal.discovery, { ideaId: 'five-losses-account' });
+  assert.match(prompts[0], /posted as a normal Reel/);
+  assert.doesNotMatch(prompts[0], /trial Reel/);
+  const trial = (await plan(true)).posts[0];
+  assert.deepEqual(trial.discovery, { graduation: 'SS_PERFORMANCE', ideaId: 'five-losses-account' });
+  assert.match(prompts[1], /as a trial Reel/);
+  // The reviewer is told which it is, and switching needs a fresh preview.
+  assert.match(postSectionHtml(normal, [], [], []), /publishes as a normal Reel/);
+  assert.match(postSectionHtml(trial, [], [], []), /Trial Reel:/);
+  assert.notEqual(contentHash(normal), contentHash(trial));
 });
 
 test('planning: uses the next idea, retries once, holds what still breaks, and never stops the week', async () => {
@@ -173,6 +192,9 @@ test('a trial Reel publishes with trial_params, and still shares to the feed onc
     assert.deepEqual(JSON.parse(create.get('trial_params')!), { graduation_strategy: 'SS_PERFORMANCE' });
     assert.equal(create.get('share_to_feed'), 'true');
     assert.equal(create.get('is_ai_generated'), 'true');
+    sent.length = 0;
+    await instagramService.publishReel('https://social.zenlot.net/d.mp4', 'caption', undefined, {}, undefined);
+    assert.equal(sent[0].get('trial_params'), null); // a normal Reel never asks for a trial
   } finally {
     globalThis.fetch = real;
   }
@@ -190,8 +212,10 @@ test('changing how a trial graduates needs a fresh preview', () => {
 test('discovery Reels are summarised apart from the weekly Reels', () => {
   const snap = { '7d': { fetchedAt: '2026-12-21T00:00:00Z', reach: 4200, saved: 30, shares: 12, likes: 90, comments: 6, avgWatchMs: 9100 } };
   const text = performanceSummary([{ ...post(), status: 'published', insightSnapshots: snap }]);
-  assert.match(text, /Discovery Reels \(trial Reels shown to non-followers first/);
+  assert.match(text, /Discovery Reels \(made for non-followers/);
   assert.match(text, /- sun, "Five losses in a row\. What's \*\*left\*\*\?"|sun, "Five losses in a row\. What's left\?" — at 7 days: reach 4200/);
+  assert.match(text, /, normal Reel/);
+  assert.match(performanceSummary([{ ...post(), status: 'published', insightSnapshots: snap, published: { mediaId: '1', publishedAt: '2026-12-13T13:07:00Z', imageUrls: [], trial: 'SS_PERFORMANCE' } }]), /, trial Reel \(non-followers first\)/);
   assert.doesNotMatch(text, /the weekly carousel retold/);
 });
 

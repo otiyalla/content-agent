@@ -179,8 +179,9 @@ export interface ReelImage {
 
 // ---------------------------------------------------------------------------
 // Discovery Reels. Made for people who don't follow the account yet, and
-// published as Instagram trial Reels: shown to non-followers first, and shared
-// with followers only if they perform (discovery.ts). Unlike the weekly Reel,
+// published as Instagram trial Reels (shown to non-followers first, and shared
+// with followers only if they perform) once the account may post them, and as
+// normal Reels until then (discovery.ts). Unlike the weekly Reel,
 // there's no carousel behind one: the model writes its slides and script together.
 // ---------------------------------------------------------------------------
 
@@ -281,9 +282,10 @@ export interface CalendarPost extends Omit<PlannedPost, 'slot' | 'topicId'> {
   /** Set on Reels (made from a carousel, see reel-script.ts). Feed posts have neither field. */
   format?: 'reel';
   reel?: ReelPlan;
-  /** Discovery Reels only: published as an Instagram trial Reel (non-followers first). */
+  /** Discovery Reels only (made for non-followers). */
   discovery?: {
-    graduation: TrialGraduation;
+    /** Set: published as an Instagram trial Reel (non-followers first). Absent: published as a normal Reel. */
+    graduation?: TrialGraduation;
     /** The idea from content/instagram/discovery-ideas.json it was made from; absent when the model chose the topic. */
     ideaId?: string;
   };

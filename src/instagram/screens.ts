@@ -2,8 +2,8 @@ import fs from 'fs';
 import path from 'path';
 
 // ---------------------------------------------------------------------------
-// Real Zenlot app screenshots (dark theme, EN/FR/ES), taken on 2026-12-30 from the app at version 1.8.0. They
-// come from its web build at iPhone width, running on a local server with made-up trades, so there is no phone
+// Real Zenlot app screenshots (dark theme, EN/FR/ES), taken on 2026-12-30 from the app's dev branch
+// (a4af4e69). They come from its web build at iPhone width, running on a local server with made-up trades, so there is no phone
 // status bar. The blank band at the top is padding, to keep every image 738x1600.
 //
 // Rules (from the site's infographic brief):
@@ -23,6 +23,8 @@ export const SCREEN_IDS = [
   'journal',
   'trade-entry',
   'verdict',
+  'mt4-import',
+  'excel-export',
   'analysis',
 ] as const;
 
@@ -103,13 +105,29 @@ export const SCREENS: Record<ScreenId, ScreenInfo> = {
     shows:
       'Verdict on a closed winning trade, marked LUCKY: "You won — but this was luck, not process. You won this one. +1.5R. But the process was broken. The market paid you this time. It won\'t always." Process score 39/100, R-multiple +1.5R, "Focus next on: the rules this win covered up".',
   },
+  'mt4-import': {
+    rowEnds: [740, 862, 971, 1092, 1205],
+    alt: 'Zenlot Review import screen with example data: 200 trades found in a MetaTrader 4 report, 200 ready to import, and a step to link the MetaTrader account.',
+    file: '09-import.png',
+    quality: 'good',
+    shows:
+      'Review import, before anything is added: "200 trades found, 200 ready to import", tiles 200 To import / 2 Need you / 0 Not imported, "Matches the report\'s Closed Trade P/L of 122.7 USD", then "Link this MetaTrader account". It reads a saved MT4 report; never call it a broker connection or sync.',
+  },
+  'excel-export': {
+    rowEnds: [660, 817, 990, 1283],
+    alt: 'Zenlot Export reports screen with trade history, journal, calendar and analytics switched on for one Excel file, and a choice of date range.',
+    file: '10-export.png',
+    quality: 'good',
+    shows:
+      'Export reports: "Pick reports and dates. We\'ll email a download link for one Excel file to your account address. The link works for 24 hours." Trade history, Journal, Calendar and Analytics all switched on. The date range below can be cut off on the slide, so do not rely on it.',
+  },
   analysis: {
     rowEnds: [900, 1055, 1200, 1310],
     alt: 'Zenlot home screen with example data: a monthly analysis card with 11 trades above an empty open-trades state.',
     file: '05-analysis.png',
     quality: 'weak',
     shows:
-      'Home screen: Monthly Analysis card (11 trades, gain 608.00, loss 253.50, net 354.5) above an empty state "Nothing is open right now — use the quiet space to prepare your next setup" with Start First Trade / Build Trading Plan buttons.',
+      'Home screen: Monthly Analysis card (11 trades, gain 539.00, loss 253.50, net 285.5) above an empty state "Nothing is open right now — use the quiet space to prepare your next setup" with Start First Trade / Build Trading Plan buttons.',
   },
 };
 

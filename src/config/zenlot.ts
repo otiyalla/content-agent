@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 // Single source of truth for what Zenlot is, used by every content prompt.
-// Sources: the app and server code at version 1.8.0 (checked 2026-12-30), https://info.zenlot.net (checked
-// 2026-11-18) and the founder (2026-11-22). Update this file when the product changes — every agent picks it
+// Sources: the app and server code on their dev branches, a4af4e69 and 6be4c9d (checked 2026-12-30; the founder
+// says it ships soon), https://info.zenlot.net (checked 2026-11-18) and the founder (2026-11-22). Update this file when the product changes — every agent picks it
 // up automatically. Journal attachments are left out until they are confirmed on in production.
 // ---------------------------------------------------------------------------
 
@@ -44,10 +44,16 @@ What it does:
 - History calendar: closed-trade results day by day, with the month's profit or loss and win-loss count.
 - Verdicts can label a winning trade "Lucky" when the process score was poor ("You won, but this was
   luck, not process"), with coaching on what to focus on next.
+- MetaTrader 4 import: bring in closed trades from the history report you save in MT4 on a computer (.htm or
+  .html file). You review the totals before anything is added, and each import can be undone. Imported
+  figures stay read-only; you can add notes and tags. It never changes your balance or drawdown in Zenlot.
+- Excel export: pick trade history, journal, calendar and analytics and a date range. Zenlot emails a link to
+  one Excel file, a sheet per report. The link works for 24 hours.
 - Tracked trades can close automatically in the app when stop-loss or take-profit is reached (record only).
 
 What it does NOT do (never claim otherwise):
-- It does not connect to brokers or place, modify or close real orders.
+- It does not connect to brokers or place, modify or close real orders. MT4 import reads a report file you
+  upload; it is not a live sync, and other platforms (MT5, cTrader, TradingView) can't be imported.
 - It does not control your broker account. Its limits act inside the app: it recommends, warns,
   asks you to confirm, and records. It never stops you from logging a trade, so don't say it blocks, locks
   or prevents trades, and don't call it "enforcement".

@@ -12,7 +12,8 @@ import path from 'path';
 //   - Only pair a screen with claims the screen visibly supports.
 //
 // Journal and verdict are cut above "Attachments" (not confirmed on in production) and the coaching text (still
-// loading in the capture). The History calendar isn't used: its amounts are cut short in FR/ES.
+// loading in the capture). Risk Profile is cut above "Max Daily Drawdown": its help text says Zenlot can "warn or
+// block trades", and it only warns. Add the lower rows back once the app's text is fixed and the screen retaken. The History calendar isn't used: its amounts are cut short in FR/ES.
 // ---------------------------------------------------------------------------
 
 export const SCREEN_IDS = [
@@ -57,13 +58,13 @@ export const SCREENS: Record<ScreenId, ScreenInfo> = {
       'Journals → Insights tab. "16 trades analyzed over 90 days". Top priority card marked Critical: "Rule-breaking streak — Several trades in a row broke your plan. 5 consecutive trades with a major plan violation. Seen in 5 of 16 trades", followed by the evidence list of those trades (GBPUSD, EURUSD, AUDUSD...).',
   },
   'risk-profile': {
-    rowEnds: [817, 1044, 1300],
+    rowEnds: [817, 1044],
     figures: { accountBalance: 5000, accountCurrency: 'USD', riskPerTradePct: 1 },
-    alt: 'Zenlot Risk Profile screen with example data: account balance USD 5,000, max risk per trade 1%, max portfolio exposure 3%, max daily drawdown 4%, max weekly drawdown 8%.',
+    alt: 'Zenlot Risk Profile screen with example data: account balance USD 5,000, max risk per trade 1%, max portfolio exposure 3%.',
     file: '06-risk-profile.png',
     quality: 'hero',
     shows:
-      'Risk Profile settings: "Set your account balance and governance limits. These size your positions and check every trade." Fields: account balance, max risk per trade 1%, max portfolio exposure 3%, max daily drawdown 4%, max weekly drawdown 8%. Zenlot warns when a trade breaks a limit; never say it blocks the trade.',
+      'Risk Profile settings: "Set your account balance and governance limits. These size your positions and check every trade." Fields: account balance, max risk per trade 1%, max portfolio exposure 3%. The daily and weekly loss limits are further down and are NOT visible on the slide. Zenlot warns when a trade breaks a limit; never say it blocks the trade.',
   },
   'trading-rules': {
     rowEnds: [708, 885, 944, 1006, 1300],

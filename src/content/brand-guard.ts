@@ -6,15 +6,41 @@
 // the draft goes to the owner instead.
 // ---------------------------------------------------------------------------
 
+// Words that turn a blocking claim into a true statement: "Zenlot never blocks a trade", "warns instead of blocking".
+const NEGATED = String.raw`\b(?:not|never|no|nothing|cannot|without|instead|rather)\b|n['’]t\b`;
+const BLOCKS = String.raw`(?:blocks?|blocked|blocking|locks?|locked|locking)`;
+const NEW_TRADES = String.raw`(?:(?:any|all|new|more|further|your|the|next|extra)\s+)*(?:trades?|entry|entries|orders?|positions?|trading)`;
+
 interface Rule {
   pattern: RegExp;
   why: string;
 }
 
+const BLOCKING = 'claims Zenlot blocks trades; it warns, asks for confirmation and still lets you log the trade';
+
 const RULES: Rule[] = [
   // Overclaiming what the product does (zenlot.ts: "Don't call it enforcement").
   { pattern: /\benforc\w*/i, why: 'enforcement language; Zenlot recommends, warns, asks for confirmation and records' },
   { pattern: /\bzenlot\s+(forces|makes|stops|prevents|won't let|will not let)\b/i, why: 'claims Zenlot controls the trader' },
+  // Zenlot warns and asks for confirmation; a trade that breaks a rule can still be logged.
+  {
+    // "Zenlot blocks new entries", "the app will lock you out". Not nouns ("your mental blocks") or "locks in".
+    pattern: new RegExp(
+      String.raw`\b(?:zenlot|the app)\b(?:(?!${NEGATED})[^.!?;\n]){0,80}?(?<!\b(?:your|a|an|the|mental|time|building|road)\s)\b${BLOCKS}\b(?!\s+(?:in|screen)\b)`,
+      'i',
+    ),
+    why: BLOCKING,
+  },
+  {
+    // "Zenlot tracks your limit. Then it blocks new trades."
+    pattern: new RegExp(String.raw`\bzenlot\b[\s\S]{0,200}?\bit\s+(?:(?:can|will|then|also|even|automatically)\s+)*(?:blocks?|locks?)\s+(?:you\s+out|${NEW_TRADES})\b`, 'i'),
+    why: BLOCKING,
+  },
+  {
+    // "New entries are blocked in Zenlot."
+    pattern: new RegExp(String.raw`\b(?:trades?|entry|entries|orders?|positions?|trading|you|you['’]re)\s+(?:(?:is|are|get|gets|will|can|be|automatically)\s+)*(?:blocked|locked)\b[^.!?;\n]{0,40}?\b(?:by|in|inside)\s+(?:zenlot|the app)\b`, 'i'),
+    why: BLOCKING,
+  },
   { pattern: /\bforces you to\b/i, why: '"forces you to" overclaims; say "asks you to" or "shows you"' },
   { pattern: /\b(connects?|syncs?|links?) (to|with) (your )?brokers?\b/i, why: 'Zenlot does not connect to brokers' },
   { pattern: /\b(auto[- ]?(trades?|executes?|sizes|sizing)|places? (real )?orders? for you)\b/i, why: 'Zenlot does not place or size real orders' },

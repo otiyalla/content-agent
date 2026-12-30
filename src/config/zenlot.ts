@@ -37,8 +37,9 @@ What it does:
   trade against your risk profile, and warns when a trade falls outside it.
 - Journal: your written reasoning stored with each trade, drafts, emotion and rule tags, favourites, and
   optional reflections after a trade closes. Search with combined filters, sorting and date ranges.
-- Trade verdicts on every closed trade: R-multiple, setup-quality grade and plan-adherence grade.
-- Behavioural Insights: after 10 evaluated trades, flags recurring habits with supporting evidence.
+- Trade verdicts when you close a trade you logged in Zenlot: R-multiple, setup-quality grade and
+  plan-adherence grade. Trades that exist only because of an MT4 import get none of these.
+- Behavioural Insights: after 10 evaluated trades (imported trades don't count), flags recurring habits with supporting evidence.
 - Trade history searchable by pair, execution type, status or journal content, with quick filters
   (wins, losses, recent, this week), plus weekly and monthly pip-based analysis.
 - History calendar: closed-trade results day by day, with the month's profit or loss and win-loss count.
@@ -46,7 +47,8 @@ What it does:
   luck, not process"), with coaching on what to focus on next.
 - MetaTrader 4 import: bring in closed trades from the history report you save in MT4 on a computer (.htm or
   .html file). You review the totals before anything is added, and each import can be undone. Imported
-  figures stay read-only; you can add notes and tags. It never changes your balance or drawdown in Zenlot.
+  trades keep the broker's figures, read-only, and you can add notes and tags; they are history to search and
+  review, not trades Zenlot has judged. Forex pairs, gold and silver are imported; other symbols are left out. It never changes your balance or drawdown in Zenlot.
 - Excel export: pick trade history, journal, calendar and analytics and a date range. Zenlot emails a link to
   one Excel file, a sheet per report. The link works for 24 hours.
 - Tracked trades can close automatically in the app when stop-loss or take-profit is reached (record only).
@@ -57,7 +59,8 @@ What it does NOT do (never claim otherwise):
 - It does not control your broker account. Its limits act inside the app: it recommends, warns,
   asks you to confirm, and records. It never stops you from logging a trade, so don't say it blocks, locks
   or prevents trades, and don't call it "enforcement".
-- It is forex only (currency pairs, pips, lots).
+- It does not cover stocks, indices or crypto. It covers forex pairs, plus gold and silver (XAU, XAG). Posts
+  stay about forex, but never say Zenlot is forex only.
 - It gives no financial advice or trade recommendations and does not guarantee results.
 
 Founder story (told by the founder, 2026-11-22, extended 2026-11-29). Use ONLY these facts; never add details such as

@@ -6,7 +6,7 @@ import type { CalendarPost } from './types';
 // A group is reported only if shuffling the posts within their weeks almost never gives a gap as large.
 
 export const MIN_GROUP_POSTS = 4; // fewer can't show a pattern
-export const MIN_GROUP_GAP = 1.5; // times the reach of the rest of the week, or that much less
+export const MIN_GROUP_GAP = 1.5; // smallest score worth reporting (or 1/1.5 for a group that trails)
 const CHANCE = 0.05; // of any false finding in one report, shared between all the groups tested
 const SHUFFLES = 20_000;
 
@@ -14,8 +14,11 @@ export interface GroupReach {
   /** What the posts share. Several when they always go together, e.g. topic "process" is always the checklist. */
   names: string[];
   posts: number;
-  /** Typical reach against the other posts of the same week: 2 is double. */
-  ratio: number;
+  /**
+   * Smoothed relative reach against the other posts of the same weeks: the geometric mean ratio of (reach + 1).
+   * 1 is no difference. Not a literal multiple of accounts, least of all near zero: 1 account against 2 scores 1.5.
+   */
+  score: number;
 }
 
 const kinds = (p: CalendarPost): string[] => [
@@ -78,18 +81,21 @@ export function compareGroups(posts: CalendarPost[]): { tested: number; clear: G
     const by = size(list[mirror].inWeek) - size(t.inWeek);
     return by > 0 || (by === 0 && k < mirror);
   });
-  // Mean gap, in logs, between a group's posts and the other posts of their weeks.
+  // Mean gap, in logs, between a group's posts and the other posts of their weeks. Each week weighs in by in*out/all,
+  // the same for a group and its mirror, so the mirror's gap is exactly the negative and its chance is the same.
   const gap = (values: number[][], inWeek: number[][]) => {
     let sum = 0;
-    let n = 0;
+    let weights = 0;
     inWeek.forEach((own, w) => {
       if (!own.length) return;
-      const total = values[w].reduce((a, b) => a + b, 0);
+      const others = values[w].length - own.length;
       const mine = own.reduce((a, i) => a + values[w][i], 0);
-      sum += mine - (own.length * (total - mine)) / (values[w].length - own.length);
-      n += own.length;
+      const theirs = values[w].reduce((a, b) => a + b, 0) - mine;
+      const weight = (own.length * others) / values[w].length;
+      sum += weight * (mine / own.length - theirs / others);
+      weights += weight;
     });
-    return sum / n;
+    return sum / weights;
   };
   const real = tests.map((t) => gap(logs, t.inWeek));
   const asLarge = tests.map(() => 0);
@@ -107,10 +113,10 @@ export function compareGroups(posts: CalendarPost[]): { tested: number; clear: G
     });
   }
   const clear = tests
-    .map((t, k) => ({ names: t.names, posts: size(t.inWeek), ratio: Math.exp(real[k]), chance: (asLarge[k] + 1) / (SHUFFLES + 1) }))
-    .filter((g) => g.chance <= CHANCE / tests.length && Math.abs(Math.log(g.ratio)) >= Math.log(MIN_GROUP_GAP))
-    .sort((a, b) => b.ratio - a.ratio)
-    .map(({ names, posts: n, ratio }) => ({ names, posts: n, ratio }));
+    .map((t, k) => ({ names: t.names, posts: size(t.inWeek), score: Math.exp(real[k]), chance: (asLarge[k] + 1) / (SHUFFLES + 1) }))
+    .filter((g) => g.chance <= CHANCE / tests.length && Math.abs(Math.log(g.score)) >= Math.log(MIN_GROUP_GAP))
+    .sort((a, b) => b.score - a.score)
+    .map(({ names, posts: n, score }) => ({ names, posts: n, score }));
   return { tested: tests.length, clear };
 }
 
@@ -122,7 +128,8 @@ export function groupReachLines(posts: CalendarPost[]): string[] {
   if (!clear.length) return [intro, '- No kind of post clearly reached more or fewer accounts than the rest. Don\'t favour or avoid one because of its reach.'];
   return [
     intro,
-    ...clear.map((g) => `- ${g.names.join(' + ')}: about ${g.ratio.toFixed(1)}x the reach of the other posts that week (${g.posts} posts).`),
+    ...clear.map((g) => `- ${g.names.join(' + ')}: reached clearly ${g.score > 1 ? 'more' : 'fewer'} accounts, relative-reach score ${g.score.toFixed(2)} (${g.posts} posts).`),
+    'The score is smoothed: 1 means the same as the other posts of those weeks, and above 1 means more. It is worked out on reach + 1, so with small numbers it is not a literal multiple of accounts; don\'t quote it as one.',
     'These gaps are too steady to be chance, so you may lean on them where a slot leaves you a choice. They don\'t say why: posts of one kind often share a weekday. They are about reach, not follows. Keep the pillar mix, and keep trying other kinds.',
   ];
 }

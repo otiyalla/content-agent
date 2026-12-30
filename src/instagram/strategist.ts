@@ -256,13 +256,20 @@ function reelSummary(posts: CalendarPost[]): string[] {
     return `- ${p.id.split('-').pop()}${from}, "${(p.slides[0]?.title ?? '').replace(/\*\*/g, '')}" — at 7 days: reach ${i.reach ?? '?'}, saves ${i.saved ?? 0}, shares ${i.shares ?? 0}, likes ${i.likes ?? 0}, comments ${i.comments ?? 0}, avg watch ${watch}`;
   };
   const weekly = measured.filter((p) => !p.discovery);
-  const discovery = measured.filter((p) => p.discovery);
+  // A Reel planned as a trial but recorded without the mode was found live after a crash (see publishReel in the
+  // publisher), and Instagram doesn't tell us which mode it went out in. It's no evidence for either kind.
+  const modeUnknown = (p: CalendarPost) => Boolean(p.discovery?.graduation && !p.published?.trial);
+  const discovery = measured.filter((p) => p.discovery && !modeUnknown(p));
+  const unknown = measured.filter(modeUnknown);
   return [
     ...(weekly.length
       ? ['Reels (the weekly carousel retold as a video; not in the rankings or totals above, because Instagram reports no follows for Reels. Compare them only with each other):', ...weekly.map(line)]
       : []),
     ...(discovery.length
       ? ['Discovery Reels (made for non-followers; compare them only with each other, never with the weekly Reels, and trial with trial):', ...discovery.map((p) => `${line(p)}, ${p.published?.trial ? 'trial Reel (non-followers first)' : 'normal Reel'}`)]
+      : []),
+    ...(unknown.length
+      ? ['Discovery Reels with an unknown mode (planned as trial Reels, but how they went out was not recorded; leave them out of any trial or normal comparison):', ...unknown.map(line)]
       : []),
   ];
 }

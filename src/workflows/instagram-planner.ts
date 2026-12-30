@@ -23,7 +23,7 @@ import { MIN_TRIAL_REEL_FOLLOWERS, canScheduleTrialReel } from '../instagram/tri
 import { reelCover } from '../instagram/reel';
 import { qaPost } from '../instagram/qa';
 import { markPreviewed } from '../instagram/approval';
-import { editLink, repoLink, esc, postSectionHtml, previewImages, type Attachment } from '../instagram/preview';
+import { editLink, repoLink, esc, planEmailHtml, previewImages, type Attachment, type PlanEntry } from '../instagram/preview';
 import { planWeek } from '../instagram/strategist';
 import { reportSent, markReportSent } from '../instagram/report-state';
 import type { CalendarPost, WeekCalendar } from '../instagram/types';
@@ -230,7 +230,7 @@ async function main() {
   // 5. Render + email preview
   console.log('🎨 Rendering preview...');
   const attachments: Attachment[] = [];
-  const sections: string[] = [];
+  const entries: PlanEntry[] = [];
   const fingerprints = new Map<CalendarPost, string>();
   for (const post of calendar.posts) {
     try {
@@ -238,35 +238,19 @@ async function main() {
       // A Reel's video is recorded here, once, and that take is what publishes. A held Reel shows only its cover.
       const images = post.reel && post.held ? [await reelCover(post)] : await previewImages(week, post);
       const qa = await qaPost(post);
-      sections.push(postSectionHtml(post, images, attachments, [...new Set([...(post.held ?? []), ...qa.blocking])]));
+      entries.push({ post, images, blocking: [...new Set([...(post.held ?? []), ...qa.blocking])] });
       // Held posts aren't marked as previewed, so releasing one sends a fresh preview and waits 3 hours.
       if (!post.held) fingerprints.set(post, fingerprint);
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       console.error(`  ❌ ${post.id} could not be rendered: ${message}`);
-      sections.push(`<p style="color:#991b1b"><b><code>${esc(post.id)}</code> could not be rendered and won't publish until fixed:</b> ${[...(post.held ?? []), message].map(esc).join('; ')}</p>`);
+      entries.push({ post, images: [], blocking: post.held ?? [], error: message });
     }
   }
 
-  const edit = editLink(week);
   const ready = calendar.posts.filter((p) => !p.reel && !p.held).length; // feed posts; the Reels are extra
-  const heldHtml = heldPosts.length
-    ? `<p style="background:#fef2f2;border:1px solid #fca5a5;color:#991b1b;padding:10px 12px;border-radius:8px;font-size:14px"><b>Held, won't publish:</b> ${heldPosts.map((p) => `<code>${esc(p.id)}</code>`).join(', ')}. The reason is on each post below. Fix it in the calendar file and set <code>"status"</code> to <code>"scheduled"</code>; you'll get a fresh preview and it waits 3 hours.</p>`
-    : '';
-  const warningsHtml = plan.warnings.length
-    ? `<div style="background:#fffbeb;border:1px solid #fde68a;padding:10px 12px;border-radius:8px;font-size:14px"><b>Worth a look</b> (these don't stop anything):<ul style="margin:6px 0 0">${plan.warnings.map((w) => `<li>${esc(w)}</li>`).join('')}</ul></div>`
-    : '';
-  const html = `<div style="font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;max-width:900px;color:#111">
-<h2 style="margin-bottom:4px">Instagram plan for ${esc(weekLabel)}</h2>
-<p style="margin-top:0;color:#445">Theme: <b>${esc(calendar.theme)}</b>${account ? ` · ${esc(account)}` : ''}</p>
-<p style="background:#fff7ed;border:1px solid #fed7aa;padding:10px 12px;border-radius:8px;font-size:14px">
-These posts publish automatically at the times shown. To stop one, set its <code>"status"</code> to <code>"skipped"</code>
-${edit ? `in <a href="${edit}">the calendar file</a>` : `in <code>content/instagram/calendar/${week}.json</code>`}.
-You can also edit any slide text or caption there. If a post changes after this email, you'll get a new preview of it
-and it waits 3 hours before publishing.</p>
-${heldHtml}${warningsHtml}
-${sections.join('\n')}
-</div>`;
+  const day = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const html = planEmailHtml({ dates: `${day(weekMonday)} to ${day(weekEnd)}`, theme: calendar.theme, account, entries, warnings: plan.warnings.filter((w) => !plan.missing.includes(w)), missing: plan.missing, edit: editLink(week) }, attachments);
 
   const ok = await emailService.sendHtml(
     `[Zenlot IG] ${ready < WEEKLY_SLOTS.length ? `⚠️ ${ready} of ${WEEKLY_SLOTS.length} posts ready · ` : ''}Plan for ${week}: ${calendar.theme}`,

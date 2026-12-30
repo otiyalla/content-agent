@@ -53,7 +53,8 @@ to November and December 2027; the plan email says when to add more.
 
 ## Reviewing and vetoing posts
 
-The Sunday email shows every slide and caption. Posts then go out automatically. To change anything,
+The Sunday email opens with whether anything needs fixing and the week at a glance, then shows every slide and caption.
+Times are in Toronto time (`EMAIL_TIME_ZONE`) and UTC. Posts then go out automatically. To change anything,
 edit `content/instagram/calendar/<week>.json` on GitHub (the email links straight to it):
 
 | You want to | Do this |

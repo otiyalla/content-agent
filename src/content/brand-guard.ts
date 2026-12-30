@@ -13,7 +13,7 @@ interface Rule {
 
 const RULES: Rule[] = [
   // Overclaiming what the product does (zenlot.ts: "Don't call it enforcement").
-  { pattern: /\benforc\w*/i, why: 'enforcement language; Zenlot recommends, warns, records and can block entries in the app' },
+  { pattern: /\benforc\w*/i, why: 'enforcement language; Zenlot recommends, warns, asks for confirmation and records' },
   { pattern: /\bzenlot\s+(forces|makes|stops|prevents|won't let|will not let)\b/i, why: 'claims Zenlot controls the trader' },
   { pattern: /\bforces you to\b/i, why: '"forces you to" overclaims; say "asks you to" or "shows you"' },
   { pattern: /\b(connects?|syncs?|links?) (to|with) (your )?brokers?\b/i, why: 'Zenlot does not connect to brokers' },

@@ -2,17 +2,17 @@ import fs from 'fs';
 import path from 'path';
 
 // ---------------------------------------------------------------------------
-// Real Zenlot app screenshots (dark theme, EN/FR/ES), copied from the
-// zenlot-site repo (assets/screenshots/<lang>/dark). Used in "screen" slides.
+// Real Zenlot app screenshots (dark theme, EN/FR/ES), taken on 2026-12-30 from the app at version 1.8.0. They
+// come from its web build at iPhone width, running on a local server with made-up trades, so there is no phone
+// status bar. The blank band at the top is padding, to keep every image 738x1600.
 //
 // Rules (from the site's infographic brief):
 //   - Never edit the UI itself; explanations go in callouts outside the phone.
 //   - Label screenshots "Example data".
 //   - Only pair a screen with claims the screen visibly supports.
 //
-// 07-verdict is deliberately excluded: the captured screen shows "NaNR" as the
-// R-multiple (an app bug) and untranslated coaching text in FR/ES. Re-capture
-// it after the fix, then add it here.
+// Journal and verdict are cut above "Attachments" (not confirmed on in production) and the coaching text (still
+// loading in the capture). The History calendar isn't used: its amounts are cut short in FR/ES.
 // ---------------------------------------------------------------------------
 
 export const SCREEN_IDS = [
@@ -22,6 +22,7 @@ export const SCREEN_IDS = [
   'history',
   'journal',
   'trade-entry',
+  'verdict',
   'analysis',
 ] as const;
 
@@ -46,61 +47,69 @@ interface ScreenInfo {
 
 export const SCREENS: Record<ScreenId, ScreenInfo> = {
   insights: {
-    rowEnds: [822, 899, 1043, 1136, 1230],
-    alt: 'Zenlot Insights screen with example data: 13 trades analysed over 90 days and a Critical card flagging a rule-breaking streak in 5 of 13 trades.',
+    rowEnds: [836, 935, 1028, 1122, 1216, 1345],
+    alt: 'Zenlot Insights screen with example data: 16 trades analysed over 90 days and a Critical card flagging a rule-breaking streak in 5 of 16 trades.',
     file: '08-insights.png',
     quality: 'hero',
     shows:
-      'Journals → Insights tab. "13 trades analyzed over 90 days". Top priority card marked Critical: "Rule-breaking streak — Several trades in a row broke your plan. 5 consecutive trades with a major plan violation. Seen in 5 of 13 trades", followed by the evidence list of those trades (NZDCHF, USDJPY, GBPCAD...).',
+      'Journals → Insights tab. "16 trades analyzed over 90 days". Top priority card marked Critical: "Rule-breaking streak — Several trades in a row broke your plan. 5 consecutive trades with a major plan violation. Seen in 5 of 16 trades", followed by the evidence list of those trades (GBPUSD, EURUSD, AUDUSD...).',
   },
   'risk-profile': {
-    rowEnds: [773, 844, 1065, 1312],
-    figures: { accountBalance: 2064.48, accountCurrency: 'CAD', riskPerTradePct: 2 },
-    alt: 'Zenlot Risk Profile screen with example data: account balance CAD 2,064.48, max risk per trade 2%, max portfolio exposure 5%, max daily drawdown 5%, max weekly drawdown 8%.',
+    rowEnds: [817, 1044, 1300],
+    figures: { accountBalance: 5000, accountCurrency: 'USD', riskPerTradePct: 1 },
+    alt: 'Zenlot Risk Profile screen with example data: account balance USD 5,000, max risk per trade 1%, max portfolio exposure 3%, max daily drawdown 4%, max weekly drawdown 8%.',
     file: '06-risk-profile.png',
     quality: 'hero',
     shows:
-      'Risk Profile settings: "Set your account balance and governance limits. These size your positions and check every trade." Fields: account balance, max risk per trade 2%, max portfolio exposure 5%, max daily drawdown 5% (Zenlot uses it to warn or block trades after losses reach this level for the day), max weekly drawdown 8%.',
+      'Risk Profile settings: "Set your account balance and governance limits. These size your positions and check every trade." Fields: account balance, max risk per trade 1%, max portfolio exposure 3%, max daily drawdown 4%, max weekly drawdown 8%. Zenlot warns when a trade breaks a limit; never say it blocks the trade.',
   },
   'trading-rules': {
-    rowEnds: [721, 863, 1064, 1283],
-    alt: 'Zenlot Trading Rules screen with example data: default take profit 75 pips and stop loss 45 pips, with a toggle to show results in pips or account currency.',
+    rowEnds: [708, 885, 944, 1006, 1300],
+    alt: 'Zenlot Trade preferences screen with example data: a EURUSD buy with take profit 40 pips and stop loss 20 pips, a choice of pips or account currency, and saved stop-loss distances of 20, 30 and 45 pips.',
     file: '02-trading-rules.png',
     quality: 'good',
     shows:
-      'Trading Rules: save standard stop-loss and take-profit pip values that are suggested for every trade (example: TP 75 pips, SL 45 pips); toggle gain/loss display between pips and account currency.',
+      'Trade preferences: an illustrative EURUSD buy at 1.1000 with take profit 1.1040 (+40 pips) and stop loss 1.0980 (-20 pips); choose gain/loss in account currency or pips; "Customize presets" with saved stop-loss distances 20, 30 and 45 pips (3 of 5).',
   },
   history: {
-    rowEnds: [872, 1181],
-    alt: 'Zenlot Trade History screen with example data: 36 trades with search, filters for wins and losses, and trade cards showing R:R, profit or loss, pips and notes.',
+    rowEnds: [730, 1026, 1322],
+    alt: 'Zenlot History screen with example data: 16 trades with search, filters for wins and losses, and trade cards showing R:R, profit or loss, pips and notes.',
     file: '04-history.png',
     quality: 'good',
     shows:
-      'Trade History (36 trades): search by symbol, status or journal content; quick filters All/Wins/Losses/Recent; trade cards with R:R, P/L, pips and status (open, reached S/L) plus the note attached to the trade ("Market in range").',
+      'Trade History (16 trades): List and Calendar tabs; search by symbol, status or journal content; quick filters All/Wins/Losses/Recent; trade cards with R:R, P/L, pips and status (closed in profit, closed in loss) plus the note attached to the trade ("Market in range. Waited for the retest.").',
   },
   journal: {
-    rowEnds: [795, 919, 1081, 1220],
-    alt: 'Zenlot journal entry with example data titled Trading Plan, listing a written weekly plan and review notes.',
+    rowEnds: [782, 942, 1040],
+    alt: 'Zenlot journal entry with example data titled Weekly plan, with a written review of last week and a plan for this week.',
     file: '03-journal.png',
     quality: 'good',
     shows:
-      'A journal entry titled "Trading Plan" with a written weekly plan: review last week\'s trades and mistakes, check why a stop was hit early (news or bad luck), plan for the week. Pin/archive/edit actions.',
+      'A journal entry titled "Weekly plan": which trades broke my rules last week and why, two pairs only this week, risk 1% a trade, no new trade after two losses in a day, and what to check before each entry. Favourite/pin/archive/edit actions.',
   },
   'trade-entry': {
-    rowEnds: [782, 1000],
-    alt: 'Zenlot Enter Trade Details form with empty fields for currency pair, entry price, pip value, lot size, stop loss and take profit.',
+    rowEnds: [656, 866, 904, 1236, 1364],
+    alt: 'Zenlot Enter Trade Details form with example data: EURUSD buy at 1.1000, stop loss 20 pips, take profit 40 pips, reward-to-risk 2:1, and a card marked Approved with a recommended lot of 0.25.',
     file: '01-trade-entry.png',
-    quality: 'weak',
+    quality: 'good',
     shows:
-      'Empty "Enter Trade Details" form: currency search, entry price, pip value, lot size, stop loss and take profit fields, Show Note / Confirm buttons. Fields are blank, so only use it to explain the workflow.',
+      '"Enter Trade Details" form filled in: EURUSD buy, entry 1.1000, 0.01 lot, reward-to-risk 2:1, stop loss 1.0980 (20 pips, loss $2.00), take profit 1.1040 (40 pips, gain $4.00). Below, "Position & Governance: Approved" with recommended lot 0.25; that card can be cut off on the slide, so do not rely on it.',
+  },
+  verdict: {
+    rowEnds: [728, 891, 975],
+    alt: 'Zenlot trade verdict with example data, marked Lucky: You won, but this was luck, not process. Process score 39 out of 100 and an R-multiple of +1.5R.',
+    file: '07-verdict.png',
+    quality: 'hero',
+    shows:
+      'Verdict on a closed winning trade, marked LUCKY: "You won — but this was luck, not process. You won this one. +1.5R. But the process was broken. The market paid you this time. It won\'t always." Process score 39/100, R-multiple +1.5R, "Focus next on: the rules this win covered up".',
   },
   analysis: {
-    rowEnds: [897, 1042, 1170],
-    alt: 'Zenlot home screen with example data: monthly pips and monthly analysis cards above an empty open-trades state.',
+    rowEnds: [900, 1055, 1200, 1310],
+    alt: 'Zenlot home screen with example data: a monthly analysis card with 11 trades above an empty open-trades state.',
     file: '05-analysis.png',
     quality: 'weak',
     shows:
-      'Home screen: Monthly Pips and Monthly Analysis cards (2 trades) above an empty state "Nothing is open right now — use the quiet space to prepare your next setup" with Start First Trade / Build Trading Plan buttons.',
+      'Home screen: Monthly Analysis card (11 trades, gain 608.00, loss 253.50, net 354.5) above an empty state "Nothing is open right now — use the quiet space to prepare your next setup" with Start First Trade / Build Trading Plan buttons.',
   },
 };
 

@@ -1,7 +1,8 @@
 // ---------------------------------------------------------------------------
 // Single source of truth for what Zenlot is, used by every content prompt.
-// Sources: https://info.zenlot.net (checked 2026-11-18) and the founder (2026-11-22). Update this file when
-// the product changes — every agent picks it up automatically.
+// Sources: the app and server code at version 1.8.0 (checked 2026-12-30), https://info.zenlot.net (checked
+// 2026-11-18) and the founder (2026-11-22). Update this file when the product changes — every agent picks it
+// up automatically. Journal attachments are left out until they are confirmed on in production.
 // ---------------------------------------------------------------------------
 
 export const ZENLOT_LINKS = {
@@ -17,26 +18,30 @@ export const ZENLOT_LINKS = {
 export const FOUNDER_SIGN_OFF = '— Otonye, founder of Zenlot';
 
 export const ZENLOT_PRODUCT = `
-Zenlot is a free forex trading journal app for iOS and Android, in English, French and Spanish.
+Zenlot is a free forex trading journal app for iOS and Android, in English, French, Spanish and
+Hindi.
 Tagline: "Build discipline. Trade by your rules." It helps traders plan, record and review trades
 against their own rules. It is for every experience level: beginners building a recording habit,
 traders working on consistency, and experienced traders who want a mobile review process.
 
 What it does:
-- Reusable rules: save up to 3 standard stop-loss and take-profit pip values; Zenlot suggests levels when
-  you log a trade. Gain/loss can be shown in pips or account currency.
+- Trade preferences: save up to 5 stop-loss and up to 5 take-profit distances in pips, try them on an
+  example EUR/USD trade, and Zenlot suggests levels when you log a trade. Gain/loss can be shown in pips
+  or account currency.
 - Risk profiles (Prudent, Balanced, Dynamic) and an optional trading plan.
 - Risk Profile settings: account balance, max risk per trade %, max portfolio exposure %, max daily
-  and weekly drawdown %. These size positions and check every trade; once the daily loss limit is
-  reached, Zenlot warns or blocks new trade entries in the app.
-- Pre-trade checklist shown before confirming a trade.
+  and weekly drawdown %. These size positions and check every trade. When a trade breaks a rule or
+  a loss limit, Zenlot warns and asks you to confirm. You can still log it.
+- Pre-trade checklist shown before confirming a trade, and help icons that explain pip value and lot size.
 - Position & Governance: shows the recommended lot size, capital exposure and reward-to-risk for the
   trade against your risk profile, and warns when a trade falls outside it.
-- Journal notes: your written reasoning stored with each trade.
+- Journal: your written reasoning stored with each trade, drafts, emotion and rule tags, favourites, and
+  optional reflections after a trade closes. Search with combined filters, sorting and date ranges.
 - Trade verdicts on every closed trade: R-multiple, setup-quality grade and plan-adherence grade.
 - Behavioural Insights: after 10 evaluated trades, flags recurring habits with supporting evidence.
 - Trade history searchable by pair, execution type, status or journal content, with quick filters
   (wins, losses, recent, this week), plus weekly and monthly pip-based analysis.
+- History calendar: closed-trade results day by day, with the month's profit or loss and win-loss count.
 - Verdicts can label a winning trade "Lucky" when the process score was poor ("You won, but this was
   luck, not process"), with coaching on what to focus on next.
 - Tracked trades can close automatically in the app when stop-loss or take-profit is reached (record only).
@@ -44,7 +49,8 @@ What it does:
 What it does NOT do (never claim otherwise):
 - It does not connect to brokers or place, modify or close real orders.
 - It does not control your broker account. Its limits act inside the app: it recommends, warns,
-  records, and can block new entries in Zenlot after your daily loss limit. Don't call it "enforcement".
+  asks you to confirm, and records. It never stops you from logging a trade, so don't say it blocks, locks
+  or prevents trades, and don't call it "enforcement".
 - It is forex only (currency pairs, pips, lots).
 - It gives no financial advice or trade recommendations and does not guarantee results.
 

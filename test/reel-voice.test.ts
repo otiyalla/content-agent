@@ -26,7 +26,7 @@ test('Realtime PCM becomes a WAV of the right length', () => {
 });
 
 /** A Gemini answer that heard `words`, in the shape its docs give and the live API returned. */
-const answer = (...words: Array<[string, string]>) => () =>
+const answer = (...words: Array<[string, string | undefined]>) => () =>
   Response.json({
     status: 'completed',
     steps: [{ type: 'model_output', content: [{ type: 'text', text: '', annotations: words.map(([text, start_offset]) => ({ type: 'word_info', text, start_offset })) }] }],
@@ -70,14 +70,30 @@ test('a busy service is tried again; a refusal or silence is not', async () => {
   assert.deepEqual(await hearing([], ''), { heard: null, calls: 0 }); // no key: captions are timed by length
 });
 
-test('word times outside the recording or running backwards are not used', async () => {
-  const line = (...at: string[]) => answer(...['Worth', '$2.', 'Zenlot', 'does', 'that.'].map((w, i): [string, string] => [w, at[i]]));
-  const heard = async (...at: string[]) => (await hearing([line(...at)])).heard;
-  assert.equal(await heard('0s', '0.4s', '20s', '2.5s', '2.7s'), null); // past the end of a 3.2s take
-  assert.equal(await heard('0s', '0.4s', '2.0s', '1.0s', '2.7s'), null); // backwards
-  assert.equal(await heard('-1s', '0.4s', '2.0s', '2.5s', '2.7s'), null);
-  assert.equal(await heard('0s', '0.4s', 'soon', '2.5s', '2.7s'), null);
-  assert.equal((await heard('0s', '0.4s', '2.0s', '1.9s', '3.3s'))?.length, 5); // rounding
+test('word times that are unreadable, out of order, bunched up or outside the recording are not used', async () => {
+  const text = 'Worth $2. Zenlot does that.';
+  const heard = async (...at: Array<string | undefined>) =>
+    (await hearing([answer(...text.split(' ').map((w, i): [string, string | undefined] => [w, at[i]]))])).heard;
+  const bad: Record<string, Array<string | undefined>> = {
+    'past the end of a 3.2s take': ['0s', '0.4s', '20s', '2.5s', '2.7s'],
+    backwards: ['0s', '0.4s', '2.0s', '1.0s', '2.7s'],
+    'drifting backwards a little at a time': ['2.6s', '2.5s', '2.4s', '2.3s', '2.2s'],
+    negative: ['-1s', '0.4s', '2.0s', '2.5s', '2.7s'],
+    'all missing': [undefined, undefined, undefined, undefined, undefined],
+    'one missing': ['0s', '0.4s', undefined, '2.5s', '2.7s'],
+    'the first missing': [undefined, '0.4s', '2.0s', '2.5s', '2.7s'],
+    'trailing junk': ['0s', '0.4s', '2garbage', '2.5s', '2.7s'],
+    'no unit': ['0s', '0.4s', '2.0', '2.5s', '2.7s'],
+    'all the same': ['1s', '1s', '1s', '1s', '1s'],
+    'bunched within the slack': ['2.6s', '2.5s', '2.5s', '2.5s', '2.5s'],
+  };
+  for (const [why, at] of Object.entries(bad)) {
+    const h = await heard(...at);
+    assert.equal(h, null, why);
+    assert.equal(timingProblem(text, 3.2, h), 'no word timings', why); // so the go-live check warns
+  }
+  // Rounding is smoothed out: never backwards, never past the end.
+  assert.deepEqual((await heard('0s', '0.4s', '2.0s', '1.9s', '3.3s'))?.map((h) => h.start), [0, 0.4, 2, 2, 3.2]);
 });
 
 test('captions only count as following the voice when most words were heard', () => {

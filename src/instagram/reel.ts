@@ -1018,22 +1018,33 @@ const WORD_TIMER = {
   timeoutMs: 60_000,
 };
 
-/** The word pieces in a transcription answer, with their start times ("0.400s") in seconds. */
-export function heardFrom(response: unknown): Heard[] {
-  const steps = (response as { steps?: Array<{ content?: Array<{ annotations?: Array<{ type?: string; text?: string; start_offset?: string }> }> }> })?.steps ?? [];
+/** The words in a transcription answer, with their start times ("0.400s") in seconds: NaN if missing or not exactly that. */
+export function wordsFrom(response: unknown): Heard[] {
+  const steps = (response as { steps?: Array<{ content?: Array<{ annotations?: Array<{ type?: string; text?: string; start_offset?: unknown }> }> }> })?.steps ?? [];
   return steps
     .flatMap((step) => step.content ?? [])
     .flatMap((block) => block.annotations ?? [])
-    .filter((a) => a.type === 'word_info')
-    .flatMap((a) => pieces(a.text ?? '').map((text) => ({ text, start: parseFloat(a.start_offset ?? '0') })));
+    .filter((a) => a.type === 'word_info' && pieces(a.text ?? '').length)
+    .map((a) => ({ text: a.text!, start: Number(/^(\d+(?:\.\d+)?)s$/.exec(String(a.start_offset))?.[1] ?? NaN) }));
 }
 
-/** How far a time may stray past the take's end or behind the word before it: times come rounded to 0.1s. */
+/** How far a time may stray past the take's end or behind the latest one before it: times come rounded to 0.1s. */
 const TIME_SLACK = 0.15;
 
-/** Whether every time is inside the take and none goes backwards. One wild time would drag every later caption with it. */
-export function plausibleTimes(heard: Heard[], seconds: number): boolean {
-  return heard.every((h, i) => h.start >= 0 && h.start <= seconds + TIME_SLACK && (i === 0 || h.start >= heard[i - 1].start - TIME_SLACK));
+/**
+ * The words with rounding jitter smoothed out (in order, inside the take), or null if their times can't be trusted:
+ * one is unreadable, outside the take or well behind an earlier one, or half the words or more share another's time.
+ */
+export function trustedTimes(words: Heard[], seconds: number): Heard[] | null {
+  let latest = 0;
+  const out: Heard[] = [];
+  for (const { text, start } of words) {
+    if (!(start >= latest - TIME_SLACK && start <= seconds + TIME_SLACK)) return null; // NaN fails too
+    latest = Math.min(seconds, Math.max(latest, start));
+    out.push({ text, start: latest });
+  }
+  const distinct = new Set(out.map((w) => w.start)).size;
+  return out.length > 1 && distinct * 2 <= out.length ? null : out;
 }
 
 /** When each word of a take was heard, as word pieces with their start times. Null if it couldn't be read. */
@@ -1054,9 +1065,10 @@ export async function hear(wav: Buffer, waits: readonly number[] = [0, 4_000, 15
         signal: AbortSignal.timeout(WORD_TIMER.timeoutMs),
       });
       if (res.ok) {
-        const heard = heardFrom(await res.json());
-        if (heard.length && plausibleTimes(heard, wavSeconds(wav))) return heard;
-        last = heard.length ? 'the word times are out of order or outside the recording' : 'no words heard';
+        const words = wordsFrom(await res.json());
+        const timed = trustedTimes(words, wavSeconds(wav));
+        if (timed?.length) return timed.flatMap((w) => pieces(w.text).map((text) => ({ text, start: w.start })));
+        last = words.length ? 'the word times are missing, out of order, bunched up or outside the recording' : 'no words heard';
         break;
       }
       last = `${res.status}: ${(await res.text()).slice(0, 200)}`;

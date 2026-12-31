@@ -157,6 +157,32 @@
         "imageUrls": [
           "https://social.zenlot.net/instagram/2026-W53/2026-W53-tue/1-6fdd0da3773e.jpg"
         ]
+      },
+      "insights": {
+        "fetchedAt": "2026-12-31T14:07:48.070Z",
+        "reach": 8,
+        "saved": 0,
+        "shares": 0,
+        "likes": 2,
+        "comments": 0,
+        "views": 20,
+        "follows": 0,
+        "profileVisits": 1,
+        "linkTaps": 0
+      },
+      "insightSnapshots": {
+        "48h": {
+          "fetchedAt": "2026-12-31T14:07:48.070Z",
+          "reach": 8,
+          "saved": 0,
+          "shares": 0,
+          "likes": 2,
+          "comments": 0,
+          "views": 20,
+          "follows": 0,
+          "profileVisits": 1,
+          "linkTaps": 0
+        }
       }
     },
     {

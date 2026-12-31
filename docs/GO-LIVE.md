@@ -31,6 +31,7 @@ It is read-only and prints one line per item:
 | Instagram | The token works and publishing is allowed. |
 | Profile | There is a link in bio (posts say "link in bio"), set to `info.zenlot.net/ig` so installs are tracked. The bio says Zenlot never DMs for money. See [PROFILE.md](PROFILE.md). |
 | Insights | Published posts don't show 0 reach in the calendar (the planner learns from these numbers). |
+| Reels | The voice can record a test line and its words can be timed for the captions. Uses a fraction of a cent of OpenAI and Gemini credit per run. |
 | Images / Email | R2 hosting and SMTP are configured, so previews, change notices and drafts actually arrive. |
 | Approval | A second person gets the previews. |
 | Comments | Someone owns replying to comments in the first hours after each post. |

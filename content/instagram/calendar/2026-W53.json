@@ -234,7 +234,7 @@
     {
       "id": "2026-W53-thu",
       "scheduledAt": "2026-12-31T13:00:00.000Z",
-      "status": "scheduled",
+      "status": "published",
       "pillar": "psychology",
       "topic": "Hypothetical scenario about the urge to change a setup rule after seeing someone else's winning trade.",
       "topicId": "discipline",
@@ -262,7 +262,15 @@
       "rationale": "A group-chat screenshot is a recognizable trigger, and the one-sentence prompt asks readers to rehearse a response without disclosing their results.",
       "previewHash": "715401b374e45d26",
       "previewRenderHash": "31f2f3f719ba89c6",
-      "previewedAt": "2026-12-27T16:07:06.306Z"
+      "previewedAt": "2026-12-27T16:07:06.306Z",
+      "published": {
+        "mediaId": "17960363502039015",
+        "permalink": "https://www.instagram.com/p/DhnTF8tj3Zo/",
+        "publishedAt": "2026-12-31T13:08:04.395Z",
+        "imageUrls": [
+          "https://social.zenlot.net/instagram/2026-W53/2026-W53-thu/1-e0ea67768705.jpg"
+        ]
+      }
     },
     {
       "id": "2026-W53-sat",

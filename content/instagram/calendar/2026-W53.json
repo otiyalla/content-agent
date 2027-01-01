@@ -386,7 +386,7 @@
       "id": "2026-W53-fri",
       "format": "reel",
       "scheduledAt": "2027-01-01T13:00:00.000Z",
-      "status": "scheduled",
+      "status": "published",
       "pillar": "risk-math",
       "topic": "Reel: Calculate remaining daily loss room before applying your usual per-trade risk cap.",
       "topicId": "drawdown",
@@ -534,7 +534,16 @@
       },
       "previewHash": "cd4e02b49435730a",
       "previewRenderHash": "8fa0edc86e208c9a",
-      "previewedAt": "2026-12-27T16:07:06.306Z"
+      "previewedAt": "2026-12-27T16:07:06.306Z",
+      "published": {
+        "mediaId": "17999723829118761",
+        "permalink": "https://www.instagram.com/reel/Dhp36U7BiKo/",
+        "publishedAt": "2027-01-01T13:09:24.278Z",
+        "imageUrls": [
+          "https://social.zenlot.net/instagram/2026-W53/2026-W53-fri/reel-cover-a88cfcac18cd.jpg"
+        ],
+        "videoUrl": "https://social.zenlot.net/instagram/2026-W53/2026-W53-fri/reel-838dd1586a00.mp4"
+      }
     }
   ]
 }

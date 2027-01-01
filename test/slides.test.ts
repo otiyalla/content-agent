@@ -75,3 +75,7 @@ test('repeated hashtags, a closing screen and a mismatched closing title are war
   check.posts.forEach((p) => (p.held = []));
   assert.ok(usableWeek('x', check, 0).warnings.some((w) => w.includes('#forex (3 posts)')));
 });
+test('the Risk Profile slide never reaches the "warn or block trades" help text', () => {
+  // "Max Daily Drawdown" starts at 1060 px in English, and lower in French and Spanish.
+  assert.ok(Math.max(...SCREENS['risk-profile'].rowEnds) < 1060);
+});

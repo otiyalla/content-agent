@@ -255,6 +255,32 @@
           "https://social.zenlot.net/instagram/2026-W53/2026-W53-wed/3-771c8c61f9a5.jpg",
           "https://social.zenlot.net/instagram/2026-W53/2026-W53-wed/4-81039c9b903b.jpg"
         ]
+      },
+      "insights": {
+        "fetchedAt": "2027-01-01T14:12:36.784Z",
+        "reach": 9,
+        "saved": 0,
+        "shares": 0,
+        "likes": 2,
+        "comments": 0,
+        "views": 24,
+        "follows": 0,
+        "profileVisits": 1,
+        "linkTaps": 0
+      },
+      "insightSnapshots": {
+        "48h": {
+          "fetchedAt": "2027-01-01T14:12:36.784Z",
+          "reach": 9,
+          "saved": 0,
+          "shares": 0,
+          "likes": 2,
+          "comments": 0,
+          "views": 24,
+          "follows": 0,
+          "profileVisits": 1,
+          "linkTaps": 0
+        }
       }
     },
     {

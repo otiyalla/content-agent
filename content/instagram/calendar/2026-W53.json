@@ -327,7 +327,7 @@
     {
       "id": "2026-W53-sat",
       "scheduledAt": "2027-01-02T13:00:00.000Z",
-      "status": "scheduled",
+      "status": "published",
       "pillar": "journaling",
       "topic": "Use a weekend journal review to rewrite and retest one ambiguous trading rule.",
       "topicId": "journaling",
@@ -406,7 +406,20 @@
       "rationale": "The carousel gives readers a weekend exercise they can finish with one journal entry and one rule. Keeping and dating the old wording makes the rewrite useful without changing how past decisions are judged.",
       "previewHash": "305295400a85f16d",
       "previewRenderHash": "e919093e980590de",
-      "previewedAt": "2026-12-27T16:07:06.306Z"
+      "previewedAt": "2026-12-27T16:07:06.306Z",
+      "published": {
+        "mediaId": "17911815060673658",
+        "permalink": "https://www.instagram.com/p/DhscuTxDSAw/",
+        "publishedAt": "2027-01-02T13:08:31.553Z",
+        "imageUrls": [
+          "https://social.zenlot.net/instagram/2026-W53/2026-W53-sat/1-183541a4776d.jpg",
+          "https://social.zenlot.net/instagram/2026-W53/2026-W53-sat/2-6d3d64e407f5.jpg",
+          "https://social.zenlot.net/instagram/2026-W53/2026-W53-sat/3-041d4aaca964.jpg",
+          "https://social.zenlot.net/instagram/2026-W53/2026-W53-sat/4-e8d60074ab87.jpg",
+          "https://social.zenlot.net/instagram/2026-W53/2026-W53-sat/5-3bd934e4ec36.jpg",
+          "https://social.zenlot.net/instagram/2026-W53/2026-W53-sat/6-32a596d5d09d.jpg"
+        ]
+      }
     },
     {
       "id": "2026-W53-fri",
